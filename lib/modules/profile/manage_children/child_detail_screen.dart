@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../../models/child_model.dart';
-import '../../../widgets/app_bottom_nav.dart';
 import '../../../widgets/app_buttons.dart';
 
 class ChildDetailScreen extends StatefulWidget {
@@ -168,7 +167,6 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 

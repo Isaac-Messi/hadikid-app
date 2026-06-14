@@ -5,9 +5,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-
 import '../../routes/app_routes.dart';
-import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/logout_button.dart';
+
 
 class AppSettingsScreen extends StatefulWidget {
   const AppSettingsScreen({super.key});
@@ -127,7 +127,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               iconColor: Colors.transparent,
               title: 'Account',
               children: [
-                _buildLogoutBtn(context),
+               const LogoutButton(backgroundColor: Color(0xFFFFFBEB)),
                 SizedBox(height: 8.h),
                 _buildDeleteBtn(),
               ],
@@ -139,7 +139,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
       ),
     ),
     ],),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 
@@ -273,31 +272,6 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
           SizedBox(width: 5.w),
           Icon(Icons.arrow_forward_ios, size: 20.sp, color:const Color(0xFF99A1AF)),
         ],
-      ),
-    );
-  }
-
-
-  Widget _buildLogoutBtn(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        context.go(AppRoutes.signIn);
-      },
-      child: Container(
-        height: 49.h,
-        margin: EdgeInsets.symmetric(horizontal: 20.w),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFF8E7),
-          borderRadius: BorderRadius.circular(14.r)),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.logout, color:const Color(0xFFBB4D00), size: 22.sp),
-            SizedBox(width: 8.w),
-            Text('Logout',
-                style: AppTextStyles.display.copyWith(color: const Color(0xFFBB4D00),fontWeight: FontWeight.w600)),
-          ],
-        ),
       ),
     );
   }

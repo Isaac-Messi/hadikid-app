@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
-import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -110,10 +109,6 @@ class _ContactListScreenState extends State<ContactListScreen> {
           ],
         ),
       ),
-
-      bottomNavigationBar: widget.isFromCreateCarpool
-          ? const AppBottomNav(currentIndex: 1)
-          : null,
     );
   }
 

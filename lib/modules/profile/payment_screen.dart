@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
 
@@ -102,7 +101,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
     }
 
     AppData().cardData.value = {
-      'holder': _holderCtrl.text.trim(),
+      'holder': _holderCtrl.text.trim().toUpperCase(),
       'number': _cardCtrl.text.trim(),
       'expiry': _mmyyCtrl.text.trim(),
       'cvv':    _cvvCtrl.text.trim(),
@@ -154,7 +153,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 controller: _holderCtrl,
                 keyboardType: TextInputType.name,
                 fillColor: const Color(0xFFF9FAFB),
-                borderRadius: 10.r),
+                borderRadius: 10.r,
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
+            ),
             SizedBox(height: 16.h),
 
             // Card Number
@@ -206,7 +207,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 

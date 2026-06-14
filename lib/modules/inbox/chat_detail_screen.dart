@@ -20,6 +20,7 @@ class ChatDetailScreen extends StatefulWidget {
 
   @override
   State<ChatDetailScreen> createState() => _ChatDetailScreenState();
+
 }
 
 class _ChatDetailScreenState extends State<ChatDetailScreen> {

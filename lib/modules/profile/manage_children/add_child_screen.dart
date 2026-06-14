@@ -2,12 +2,13 @@ import 'dart:io';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../models/child_model.dart';
-import '../../../widgets/app_bottom_nav.dart';
 import '../../../widgets/app_buttons.dart';
+import '../../../widgets/app_snackbar.dart';
 import '../../../widgets/app_text_field.dart';
 
 class AddChildScreen extends StatefulWidget {
@@ -24,7 +25,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
   final _relationCtrl = TextEditingController();
 
   String? _photoPath;
-  bool _showForm = false;
+
 
   @override
   void dispose() {
@@ -81,6 +82,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
                 hintText: "Enter child's name",
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/person_outline.svg', width: 20.sp, height: 20.sp,
                     colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
@@ -94,6 +96,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
                 hintText: "Enter school name",
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]'))],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
                     colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
@@ -107,6 +110,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
                 hintText: "e.g., 3rd Grade",
+                inputFormatters: [LengthLimitingTextInputFormatter(15)],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
                     colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
@@ -119,6 +123,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
               fillColor: Colors.white,
               borderColor: const Color(0xFFD1D5DC),
               hintText: "Mother",
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
               prefixIcon: SvgPicture.asset(
                   'assets/icons/group_outlined.svg',
                   width: 20.sp,
@@ -135,7 +140,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                     backgroundColor:const Color(0xFFE5E7EB),
                     textColor: const Color(0xFF364153),
                     text: 'Cancel',
-                    onPressed: () => setState(() => _showForm = false),
+                    onPressed: () => Navigator.pop(context),
                   ),
                 ),
 
@@ -144,18 +149,29 @@ class _AddChildScreenState extends State<AddChildScreen> {
                   child: PrimaryButton(
                     text: 'Add Child',
                     onPressed: () {
-                      if (_nameCtrl.text.isNotEmpty) {
+                      if (_nameCtrl.text.trim().isEmpty ||
+                          _schoolCtrl.text.trim().isEmpty ||
+                          _gradeCtrl.text.trim().isEmpty ||
+                          _relationCtrl.text.trim().isEmpty) {
+                     AppSnackBar.show(
+                     context: context,
+                      message: 'Please fill in all the fields',
+                      backgroundColor: Colors.red,
+                      position: SnackPosition.bottom,
+                       );
+                    return;
+                         }
+
                         final newChild = ChildModel(
                           id: DateTime.now().toIso8601String(),
-                          fullName: _nameCtrl.text,
-                          schoolName: _schoolCtrl.text,
-                          grade: _gradeCtrl.text,
-                          relationship: _relationCtrl.text,
+                          fullName: _nameCtrl.text.trim(),
+                          schoolName: _schoolCtrl.text.trim(),
+                          grade: _gradeCtrl.text.trim(),
+                          relationship: _relationCtrl.text.trim(),
                           photoPath: _photoPath,
                         );
                         Navigator.pop(context, newChild);
                       }
-                    },
                   ),
                 ),
               ],
@@ -163,7 +179,6 @@ class _AddChildScreenState extends State<AddChildScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 

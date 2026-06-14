@@ -6,7 +6,6 @@ import 'package:flutter_svg/svg.dart';
 import '../../../data/app_data.dart';
 import '../../../models/child_model.dart';
 import '../../../theme/app_colors.dart';
-import '../../../widgets/app_bottom_nav.dart';
 import '../../../widgets/custom_delete_dialog.dart';
 import '../../child/child_card.dart';
 import 'add_child_screen.dart';
@@ -27,6 +26,7 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
   @override
   void initState() {
     super.initState();
+    _children = AppData().children;
   }
 
   @override
@@ -146,7 +146,7 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                           });
                         }
                       },
-                      onDelete: () => _confirmDeleteChild(i, isFromDetailScreen: true),
+                      onDelete: () => _confirmDeleteChild(child, isFromDetailScreen: true),
                     ),
                   ),
                 );
@@ -166,18 +166,17 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
               },
 
             //Delete button
-              onDelete: () => _confirmDeleteChild(i,isFromDetailScreen: false),
+              onDelete: () => _confirmDeleteChild(child, isFromDetailScreen: false),
 
 
             ).animate().fadeIn(delay: (i * 80).ms, duration: 300.ms),
           );
         },
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 
-  void _confirmDeleteChild(int index, {bool isFromDetailScreen = false}) {
+  void _confirmDeleteChild(ChildModel childToDelete, {bool isFromDetailScreen = false}) {
     CustomDeleteDialog.show(
       context: context,
       title: 'Delete Child',
@@ -185,8 +184,8 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
       'Are you sure you want to remove this child from your profile? This action cannot be undone.',
       onConfirm: () {
         setState(() {
-          _children.removeAt(index);
-          AppData().children.removeAt(index);
+          _children.removeWhere((c) => c.id == childToDelete.id);
+          AppData().children.removeWhere((c) => c.id == childToDelete.id);
         });
         if (isFromDetailScreen) {
           Navigator.pop(context);

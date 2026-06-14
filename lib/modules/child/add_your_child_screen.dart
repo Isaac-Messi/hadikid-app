@@ -1,5 +1,6 @@
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -10,6 +11,7 @@ import '../../data/app_data.dart';
 import '../../models/child_model.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/dashed_outline_button.dart';
 import '../profile/manage_children/manage_children_screen.dart';
@@ -25,6 +27,7 @@ class AddYourChildScreen extends StatefulWidget {
 class _AddYourChildScreenState extends State<AddYourChildScreen> {
   final List<ChildModel> _children = [];
   bool _showForm = false;
+  bool _isEditMode = false;
 
   // Form controllers
   final _nameCtrl  = TextEditingController();
@@ -44,24 +47,40 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
   }
 
   void _addChild() {
-    if (_nameCtrl.text.isEmpty) return;
+    if (_nameCtrl.text.trim().isEmpty) {
+      AppSnackBar.show(context: context, message: "Please enter child's name", backgroundColor: Colors.red);
+      return;
+    }
+    if (_schoolCtrl.text.trim().isEmpty) {
+      AppSnackBar.show(context: context, message: "Please enter school name", backgroundColor: Colors.red);
+      return;
+    }
+    if (_gradeCtrl.text.trim().isEmpty) {
+      AppSnackBar.show(context: context, message: "Please enter child's grade", backgroundColor: Colors.red);
+      return;
+    }
+
     final newChild = ChildModel(
       id: DateTime.now().toIso8601String(),
-      fullName: _nameCtrl.text,
-      schoolName: _schoolCtrl.text,
-      grade: _gradeCtrl.text,
+      fullName: _nameCtrl.text.trim(),
+      schoolName: _schoolCtrl.text.trim(),
+      grade: _gradeCtrl.text.trim(),
       relationship: _relationship,
       photoPath: _photoPath,
     );
+
     setState(() {
       _children.add(newChild);
       AppData().children.add(newChild);
       _showForm = false;
+      _isEditMode = false;
       _nameCtrl.clear();
       _schoolCtrl.clear();
       _gradeCtrl.clear();
       _photoPath = null;
+      _relationship = 'Mother';
     });
+    AppSnackBar.show(context: context, message: "Child added successfully!", backgroundColor: Colors.green);
   }
 
   @override
@@ -83,8 +102,12 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: 8.h),
-              Text('Add Your Child',
-                  style:AppTextStyles.headlineMedium),
+              Text(
+                  _showForm
+                      ? (_isEditMode ? 'Edit Child' : 'Add Your Child')
+                      : 'Add Your Child',
+                  style: AppTextStyles.headlineMedium
+              ),
               SizedBox(height: 9.h),
               Text('Add at least one child to start using HadiKid',
                   style: AppTextStyles.emptyText.copyWith(color:const Color(0xFF4A5565))),
@@ -110,7 +133,10 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                     child: DashedOutlineButton(
                       text: '+ Add Child',
                       borderColor: const Color(0xFF8EC5FF),
-                      onPressed: () => setState(() => _showForm = true),
+                      onPressed: () => setState(() {
+                        _isEditMode = false;
+                        _showForm = true;
+                      }),
                     ),
                   ),
                 )
@@ -186,8 +212,12 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             _relationship    = c.relationship;
             _photoPath       = c.photoPath;
             _children.removeAt(i);
-            setState(() => _showForm = true);
+            setState(() {
+              _isEditMode = true;
+              _showForm = true;
+            });
           },
+
           onView: () => Navigator.push(
             context,
             MaterialPageRoute(
@@ -292,6 +322,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
                 hintText: "Enter child's name",
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/person_outline.svg', width: 20.sp, height: 20.sp,
                     colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
@@ -304,6 +335,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
                 hintText: "Enter school name",
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]'))],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
                     colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
@@ -316,6 +348,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
                 hintText: "e.g., 3rd Grade",
+                inputFormatters: [LengthLimitingTextInputFormatter(15)],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
                     colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
@@ -366,10 +399,11 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                     onPressed: () => setState(() => _showForm = false),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
                 Expanded(
                   child: PrimaryButton(
-                    text: 'Add Child',
+                    fontSize: 14.sp,
+                    text: _isEditMode ? 'Save Changes' : 'Add Child',
                     onPressed: _addChild,
                   ),
                 ),

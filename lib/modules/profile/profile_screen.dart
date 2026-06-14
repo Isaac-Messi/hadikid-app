@@ -12,6 +12,7 @@ import 'package:go_router/go_router.dart';
 import '../../data/app_data.dart';
 import '../../routes/app_routes.dart';
 import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/logout_button.dart';
 import '../carpools/contact_list_screen.dart';
 import 'app_settings_screen.dart';
 import 'change_password_screen.dart';
@@ -90,7 +91,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       MaterialPageRoute(builder: (_) => const HelpSupportScreen()))),
             ]),
             SizedBox(height: 20.h),
-            _buildLogout(context),
+            const LogoutButton(),
             SizedBox(height: 30.h),
           ],
         ),
@@ -491,31 +492,4 @@ class _ProfileScreenState extends State<ProfileScreen> {
     child: Text('Upgrade',
         style: AppTextStyles.status.copyWith(color:const Color(0xFFBB4D00))),
   );
-
-  // ─── Logout ───────────────────────────────────────────────────────────────
-
-  Widget _buildLogout(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        context.go(AppRoutes.signIn);
-      },
-      child: Container(
-        margin: EdgeInsets.symmetric(horizontal: 24.w),
-        padding: EdgeInsets.symmetric(vertical: 15.h),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
-          borderRadius: BorderRadius.circular(14.r)),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            SvgPicture.asset('assets/icons/logout.svg', width: 20.sp, height: 20.sp,
-                colorFilter: const ColorFilter.mode(Color(0xFFFE9A00), BlendMode.srcIn)),
-            SizedBox(width: 7.w),
-            Text('Logout',
-                style: AppTextStyles.cs.copyWith(color:const Color(0xFFE7000B))),
-          ],
-        ),
-      ),
-    );
-  }
 }

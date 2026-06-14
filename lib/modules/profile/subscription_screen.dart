@@ -4,8 +4,6 @@ import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
-
-import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/app_buttons.dart';
 
 class SubscriptionScreen extends StatefulWidget {
@@ -96,7 +94,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           ),
         ],
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 

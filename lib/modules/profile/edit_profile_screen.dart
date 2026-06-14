@@ -2,14 +2,14 @@ import 'dart:io';
 import 'package:carpooling/data/app_data.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
-import 'package:carpooling/widgets/app_bottom_nav.dart';
 import 'package:carpooling/widgets/app_text_field.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
-
 import '../../widgets/app_buttons.dart';
+import '../../widgets/app_snackbar.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -57,7 +57,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (picked != null) setState(() => _photoPath = picked.path);
   }
 
-  void _save() {
+
+    void _save() {
+      if (_nameCtrl.text.trim().isEmpty) {
+        AppSnackBar.show(
+          context: context,
+          message: 'Please enter your name',
+          backgroundColor: Colors.red,
+          position: SnackPosition.bottom,
+        );
+        return;
+      }
+
+      if (_phoneCtrl.text.trim().length < 11) {
+        AppSnackBar.show(
+          context: context,
+          message: 'Please enter a valid 11-digit phone number',
+          backgroundColor: Colors.red,
+          position: SnackPosition.bottom,
+        );
+        return;
+      }
     AppData().userProfile.value = {
       'name':      _nameCtrl.text.trim(),
       'phone':     _phoneCtrl.text.trim(),
@@ -148,8 +168,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         color: const Color(0xFF4A5565)))),
             SizedBox(height: 24.h),
 
-            _buildField('Full Name',         _nameCtrl,    'assets/icons/person_outline.svg'),
-            _buildField('Phone Number',      _phoneCtrl,     'assets/icons/phone_outlined.svg'),
+            _buildField('Full Name',         _nameCtrl,    'assets/icons/person_outline.svg',
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))]),
+
+            _buildField('Phone Number',      _phoneCtrl,     'assets/icons/phone_outlined.svg',
+              keyboardType: TextInputType.phone, inputFormatters: [ FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)]),
+
             _buildField('Address',           _addressCtrl,   'assets/icons/location.svg'),
             _buildField('School Preference', _schoolCtrl,    'assets/icons/school_outlined.svg'),
 
@@ -225,15 +249,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 
   Widget _buildLabel(String text) => Padding(
       padding: EdgeInsets.only(bottom: 2.h),
       child: Text(text, style: AppTextStyles.mark.copyWith(color:const Color(0xFF364153))));
-
-  Widget _buildField(String label, TextEditingController ctrl, String svgPath) {
+  Widget _buildField(
+      String label,
+      TextEditingController ctrl,
+      String svgPath, {
+        List<TextInputFormatter>? inputFormatters,
+        TextInputType? keyboardType,
+      }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -244,6 +272,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           borderColor:const Color(0xFFD1D5DC),
           borderRadius: 14.23.r,
           controller: ctrl,
+          inputFormatters: inputFormatters,
+          keyboardType: keyboardType,
           fillColor: const Color(0xFFF9FAFB),
           prefixIcon: Padding(
             padding: EdgeInsets.symmetric(vertical: 15.h),

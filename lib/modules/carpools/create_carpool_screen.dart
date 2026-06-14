@@ -1,10 +1,10 @@
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../data/app_data.dart';
-import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
@@ -60,6 +60,21 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     }
     if (_destCtrl.text.trim().isEmpty) {
       AppSnackBar.show(context: context, message: 'Please enter destination', backgroundColor: Colors.redAccent);
+      return;
+    }
+
+    if (_selectedDate.isEmpty || _selectedStartTime.isEmpty || _selectedArrivalTime.isEmpty) {
+      AppSnackBar.show(context: context, message: 'Please select Date, Start Time, and Arrival Time', backgroundColor: Colors.red);
+      return;
+    }
+
+    if (_selectedChildren.isEmpty) {
+      AppSnackBar.show(context: context, message: 'Please select at least one child', backgroundColor: Colors.red);
+      return;
+    }
+
+    if (_selectedSchedule == 'Custom' && _selectedDays.isEmpty) {
+      AppSnackBar.show(context: context, message: 'Please select at least one day for custom schedule', backgroundColor: Colors.red);
       return;
     }
 
@@ -188,6 +203,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
               AppTextField(
                 controller: _titleCtrl,
                 hintText: 'E.g., Morning School Run',
+                  inputFormatters: [LengthLimitingTextInputFormatter(50)],
                 fillColor: const Color(0xFFF9FAFB),
                 borderColor: const Color(0xFFD1D5DC),
                 borderRadius: 14.66.r),
@@ -199,6 +215,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
               AppTextField(
                 controller: _pickupCtrl,
                 hintText: 'Enter pickup address',
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\s,.-]'))],
                 fillColor: const Color(0xFFF9FAFB),
                 borderRadius: 14.66.r,
                 borderColor: const Color(0xFFD1D5DC),
@@ -216,6 +233,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
               AppTextField(
                   controller: _destCtrl,
                   hintText: 'Enter destination address',
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9\s,.-]'))],
                   fillColor: const Color(0xFFF9FAFB),
                   borderRadius: 14.66.r,
                   borderColor: const Color(0xFFD1D5DC),
@@ -312,6 +330,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
               AppTextField(
                 controller: _notesCtrl,
                 hintText: 'Add any additional information...',
+                  inputFormatters: [LengthLimitingTextInputFormatter(300)],
                 maxLines: 4,
                 fillColor: const Color(0xFFF9FAFB),
                 borderRadius: 14.66.r,
@@ -393,7 +412,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 1),
     );
   }
 

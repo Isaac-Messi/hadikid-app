@@ -5,7 +5,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 
-import '../../widgets/app_bottom_nav.dart';
 
 class LegalDocumentScreen extends StatelessWidget {
   final String title;
@@ -98,7 +97,6 @@ class LegalDocumentScreen extends StatelessWidget {
           }).toList(),
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 }
@@ -306,7 +304,6 @@ class _CommunityGuidelinesScreen extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 

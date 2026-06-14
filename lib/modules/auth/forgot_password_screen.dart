@@ -3,11 +3,13 @@ import 'package:carpooling/modules/auth/success_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
 import 'package:country_picker/country_picker.dart';
 
@@ -120,7 +122,24 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           PrimaryButton(
             text: 'Next',
             onPressed: () {
-              if (_phoneCtrl.text.isNotEmpty) _goToStep(2);
+              if (_phoneCtrl.text.trim().isEmpty) {
+                AppSnackBar.show(
+                    context: context,
+                    message: 'Please enter your phone number',
+                    backgroundColor: Colors.red
+                );
+                return;
+              }
+
+              if (_phoneCtrl.text.trim().length < 9) {
+                AppSnackBar.show(
+                    context: context,
+                    message: 'Enter a valid phone number',
+                    backgroundColor: Colors.red
+                );
+                return;
+              }
+              _goToStep(2);
             },
           ).animate().fadeIn(delay: 100.ms),
 
@@ -169,6 +188,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
             hintText: 'Mobile Phone Number...',
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(15)],
             fillColor: const Color(0xFFFCFCFC),
           ),
         ),
@@ -208,6 +228,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           Pinput(
             controller: _otpCtrl,
             length: 4,
+            keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             defaultPinTheme: defaultPinTheme,
             focusedPinTheme: focusedPinTheme,
             onCompleted: (_) {},

@@ -1,6 +1,7 @@
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
@@ -31,17 +32,17 @@ class _EmailSupportScreenState extends State<EmailSupportScreen> {
   }
 
   void _sendEmail() {
-    if (_nameCtrl.text.isEmpty ||
-        _emailCtrl.text.isEmpty ||
-        _subjectCtrl.text.isEmpty ||
-        _messageCtrl.text.isEmpty) {
+    final emailRegex = RegExp(r'^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$');
+    if (_nameCtrl.text.trim().isEmpty ||
+        _emailCtrl.text.trim().isEmpty ||
+        _subjectCtrl.text.trim().isEmpty ||
+        _messageCtrl.text.trim().isEmpty) {
+      AppSnackBar.show(context: context, message: 'Please fill in all fields', backgroundColor: Colors.red);
+      return;
+    }
 
-      AppSnackBar.show(
-        context: context,
-        message: 'Please fill in all fields',
-        backgroundColor: Colors.red,
-
-      );
+    if (!emailRegex.hasMatch(_emailCtrl.text.trim())) {
+      AppSnackBar.show(context: context, message: 'Please enter a valid email address', backgroundColor: Colors.red);
       return;
     }
     AppSnackBar.show(
@@ -49,6 +50,11 @@ class _EmailSupportScreenState extends State<EmailSupportScreen> {
       message: 'Email sent successfully!',
       backgroundColor: Colors.orange,
     );
+    Future.delayed(const Duration(seconds: 1), () {
+      if (mounted) {
+        Navigator.pop(context);
+      }
+    });
 
     _nameCtrl.clear();
     _emailCtrl.clear();
@@ -127,6 +133,7 @@ class _EmailSupportScreenState extends State<EmailSupportScreen> {
             AppTextField(
               controller: _nameCtrl,
               hintText: 'Enter your name',
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
               fillColor:const Color(0xFFF9FAFB),
               borderColor:const Color(0xFFD1D5DC),
               prefixIcon: SvgPicture.asset(
@@ -141,6 +148,7 @@ class _EmailSupportScreenState extends State<EmailSupportScreen> {
             AppTextField(
               controller: _emailCtrl,
               hintText: 'Enter your email',
+              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9@._-]'))],
               fillColor:const Color(0xFFF9FAFB),
               borderColor:const Color(0xFFD1D5DC),
               keyboardType: TextInputType.emailAddress,
@@ -158,6 +166,7 @@ class _EmailSupportScreenState extends State<EmailSupportScreen> {
             AppTextField(
               controller: _subjectCtrl,
               hintText: 'What is this about?',
+              inputFormatters: [LengthLimitingTextInputFormatter(50)],
               fillColor:const Color(0xFFF9FAFB),
               borderColor:const Color(0xFFD1D5DC),
               prefixIcon: SvgPicture.asset(
@@ -174,6 +183,7 @@ class _EmailSupportScreenState extends State<EmailSupportScreen> {
             AppTextField(
               controller: _messageCtrl,
               hintText: 'Describe your issue or question in detail...',
+              inputFormatters: [LengthLimitingTextInputFormatter(500)],
               fillColor:const Color(0xFFF9FAFB),
               borderColor:const Color(0xFFD1D5DC),
               maxLines: 6,

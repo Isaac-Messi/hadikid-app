@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
-import '../../widgets/app_bottom_nav.dart';
 
 class ReviewsRatingsScreen extends StatefulWidget {
   const ReviewsRatingsScreen({super.key});
@@ -125,7 +124,6 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 4),
     );
   }
 

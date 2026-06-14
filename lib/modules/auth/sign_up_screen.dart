@@ -1,6 +1,7 @@
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -8,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
 import 'package:country_picker/country_picker.dart';
 
@@ -30,7 +32,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool _agreedToTerms   = false;
 
   void _submit() async {
-    if (_formKey.currentState!.validate() && _agreedToTerms) {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (!_agreedToTerms) {
+      AppSnackBar.show(
+          context: context,
+          message: 'You must agree to the Terms & Conditions to continue.',
+          backgroundColor: Colors.red
+      );
+      return;
+    }
+
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -40,11 +52,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
       if (!mounted) return;
       context.pop();
 
-      context.push(AppRoutes.otp, extra: {
-        'phone': '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}',
-        'isSignUp': true,
-      });
-    }
+    context.push(AppRoutes.otp, extra: {
+      'phone': '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}',
+      'isSignUp': true,
+    });
   }
 
   @override
@@ -79,6 +90,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 AppTextField(
                   controller: _firstNameCtrl,
                   hintText: 'First Name',
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
                   validator: (v) => (v == null || v.isEmpty) ? 'Enter first name' : null,
                 ).animate().fadeIn(delay: 100.ms, duration: 400.ms).slideY(begin: 0.1),
 
@@ -87,6 +99,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 AppTextField(
                   controller: _lastNameCtrl,
                   hintText: 'Last Name',
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
                   validator: (v) => (v == null || v.isEmpty) ? 'Enter last name' : null,
                 ).animate().fadeIn(delay: 150.ms, duration: 400.ms).slideY(begin: 0.1),
 
@@ -99,13 +112,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 AppTextField(
                   controller: _passwordCtrl,
                   hintText: 'Password',
+                  inputFormatters: [LengthLimitingTextInputFormatter(20)],
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
                       icon: Icon(
                           _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                           color: AppColors.muted, size: 24.sp),
                       onPressed: () => setState(() => _obscurePassword = !_obscurePassword)),
-                  validator: (v) => (v == null || v.length < 6) ? 'Min 6 characters' : null,
+                  validator: (v) => (v == null || v.length < 6) ? 'Min 6 characters required' : null,
                 ).animate().fadeIn(delay: 250.ms, duration: 400.ms).slideY(begin: 0.1),
 
 
@@ -236,7 +250,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
             keyboardType: TextInputType.phone,
             hintText: 'Mobile Phone Number...',
             fillColor:AppColors.bg,
-            validator: (v) => (v == null || v.isEmpty) ? 'Enter phone number' : null,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(15)],
+            validator: (v) => (v == null || v.length < 9) ? 'Enter a valid phone number' : null,
           ),
         ),
       ],

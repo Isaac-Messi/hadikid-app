@@ -1,6 +1,7 @@
 import 'package:carpooling/modules/auth/success_screen.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import 'package:pinput/pinput.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/app_snackbar.dart';
 
 class OtpScreen extends StatefulWidget {
   final String phone;
@@ -23,12 +25,21 @@ class _OtpScreenState extends State<OtpScreen> {
   final _otpCtrl = TextEditingController();
 
   void _verify() async {
-    if (_otpCtrl.text.length == 4) {
-      showDialog(
+
+    if (_otpCtrl.text.trim().isEmpty || _otpCtrl.text.length < 4) {
+      AppSnackBar.show(
         context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
+        message: 'Please enter the 4-digit code',
+        backgroundColor: Colors.red,
       );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
 
       await Future.delayed(const Duration(milliseconds: 1500));
       if (!mounted) return;
@@ -43,15 +54,12 @@ class _OtpScreenState extends State<OtpScreen> {
           context.push(AppRoutes.home);
         }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('The OTP code is incorrect! (Use 1234 for testing)'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        AppSnackBar.show(
+          context: context,
+            message: 'The OTP code is incorrect! (Use 1234 for testing)',
+            backgroundColor: Colors.red);
         _otpCtrl.clear();
       }
-    }
   }
 
   @override
@@ -125,13 +133,20 @@ class _OtpScreenState extends State<OtpScreen> {
               length: 4,
               defaultPinTheme: defaultPinTheme,
               focusedPinTheme: focusedPinTheme,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               onCompleted: (_) => _verify(),
             ).animate().fadeIn(delay: 200.ms, duration: 400.ms).scale(begin: const Offset(0.9, 0.9)),
 
              SizedBox(height: 24.h),
 
             GestureDetector(
-              onTap: () {},
+              onTap: () {
+                AppSnackBar.show(
+                  context: context,
+                  message: 'A new OTP has been sent to your phone!',
+                  backgroundColor: Colors.green,
+                );
+              },
               child: Text('Resend',
                   style: AppTextStyles.buttonText.copyWith(color: AppColors.primary)),
             ).animate().fadeIn(delay: 300.ms, duration: 400.ms),

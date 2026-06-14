@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -217,7 +218,12 @@ class _SignInScreenState extends State<SignInScreen> {
             keyboardType: TextInputType.phone,
             hintText: 'Mobile Phone Number...',
             fillColor: AppColors.bg,
-            validator: (v) => (v == null || v.isEmpty) ? 'Enter phone number' : null,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(15)],
+            validator: (v) {
+              if (v == null || v.isEmpty) return 'Enter phone number';
+              if (v.length < 9) return 'Enter a valid phone number';
+              return null;
+            },
           ),
         ),
       ],
