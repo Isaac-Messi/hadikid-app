@@ -128,25 +128,13 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
 
               // View button
               onView: () async {
-                final childToEdit = child;
                 await Navigator.push(
                   context,
                   MaterialPageRoute(
                     builder: (_) => ChildDetailScreen(
-                      child: childToEdit,
-                      onEdit: () async {
-                        final result = await Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (_) => EditChildScreen(child: childToEdit)));
-
-                        if (result != null && result is ChildModel) {
-                          setState(() {
-                            final index = AppData().children.indexWhere((c) => c.id == childToEdit.id);
-                            if (index != -1) AppData().children[index] = result;
-                          });
-                        }
-                      },
-                      onDelete: () => _confirmDeleteChild(child, isFromDetailScreen: true),
+                      child: child,
+                      onDelete: () => _confirmDeleteChild(child,
+                          isFromDetailScreen: true),
                     ),
                   ),
                 );
@@ -161,8 +149,9 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                   MaterialPageRoute(
                       builder: (_) => EditChildScreen(child: child)),
                 );
-                if (result != null)
+                if (result != null && result is ChildModel) {
                   setState(() => _children[i] = result);
+                }
               },
 
             //Delete button
