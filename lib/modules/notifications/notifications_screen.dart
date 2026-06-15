@@ -1,4 +1,3 @@
-import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -29,54 +28,63 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       valueListenable: AppData().notifications,
       builder: (context, _, __) {
         return Scaffold(
-          backgroundColor:const Color(0xFFF9FAFB),
-          appBar: AppBar(
-            backgroundColor:const Color(0xFFF9FAFB),
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            automaticallyImplyLeading: false,
-            centerTitle: false,
-            title: Text('Notifications', style: AppTextStyles.heading),
-            actions: [
-              TextButton(
-                onPressed: () => AppData().markAllRead(),
-                child: Text('Mark all read',
-                    style: AppTextStyles.mark),
+          backgroundColor: const Color(0xFFF9FAFB),
+          body: CustomScrollView(
+            slivers: [
+              // AppBar
+              SliverAppBar(
+                backgroundColor: const Color(0xFFF9FAFB),
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                automaticallyImplyLeading: false,
+                centerTitle: false,
+                title: Text('Notifications', style: AppTextStyles.heading),
+                actions: [
+                  TextButton(
+                    onPressed: () => AppData().markAllRead(),
+                    child: Text('Mark all read', style: AppTextStyles.mark),
+                  ),
+                ],
+                floating: true,
+                snap: true,
               ),
-            ],
-          ),
-          body: SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding:
-                  EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
-                  child: _buildToggle()),
 
-                SizedBox(height: 4.h),
-                Divider( color: Colors.grey.shade300, height: 2, thickness: 2),
-                SizedBox(height: 12.h),
-
-                Expanded(
-                  child: _filtered.isEmpty
-                      ? Center(
-                    child: Text('No notifications',
-                        style: AppTextStyles.medium
-                            .copyWith(color: Colors.grey)))
-                      : ListView.builder(
-                    padding: EdgeInsets.symmetric(
-                        horizontal: 24.w, vertical: 4.h),
-                    itemCount: _filtered.length,
-                    itemBuilder: (_, i) {
-                      final n = _filtered[i];
-                      final globalIndex =
-                      AppData().notifications.value.indexOf(n);
-                      return _notificationCard(n, i, globalIndex);
-                    },
+              // টগল এবং ডিভাইডার সেকশন
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+                  child: Column(
+                    children: [
+                      _buildToggle(),
+                      SizedBox(height: 12.h),
+                      Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+
+              // নোটিফিকেশন কার্ড লিস্ট
+              _filtered.isEmpty
+                  ? SliverFillRemaining(
+                child: Center(
+                  child: Text('No notifications',
+                      style: AppTextStyles.medium.copyWith(color: Colors.grey)),
+                ),
+              )
+                  : SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 4.h),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                        (_, i) {
+                      final n = _filtered[i];
+                      final globalIndex = AppData().notifications.value.indexOf(n);
+                      return _notificationCard(n, i, globalIndex);
+                    },
+                    childCount: _filtered.length,
+                  ),
+                ),
+              ),
+            ],
           ),
           bottomNavigationBar: const AppBottomNav(currentIndex: 3),
         );

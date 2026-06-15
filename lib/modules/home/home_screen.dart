@@ -42,11 +42,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor:const Color(0xFFF9FAFB),
-      body: Column(
+      body:SingleChildScrollView(
+        child: Column(
         children: [
           _buildHeaderWithStats(),
-          Expanded(
-            child: SingleChildScrollView(
+              Padding(
               padding: EdgeInsets.symmetric(horizontal: 24.37.w, vertical: 24.38.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,8 +60,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
+        ]
           ),
-        ],
       ),
 
       floatingActionButton: Container(

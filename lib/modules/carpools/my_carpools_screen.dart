@@ -68,62 +68,75 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFFF9FAFB),
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleSpacing: 24.w,
-        title: Text('My Carpools', style: AppTextStyles.heading),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding:
-              EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+      body: CustomScrollView(
+        slivers: [
+          // AppBar
+          SliverAppBar(
+            backgroundColor: const Color(0xFFF9FAFB),
+            elevation: 0,
+            scrolledUnderElevation: 0,
+            centerTitle: false,
+            pinned: false,
+            floating: true,
+            title: Text('My Carpools', style: AppTextStyles.heading),
+            titleSpacing: 24.w,
+          ),
+
+          // সার্চ বার এবং ফিল্টার সেকশন
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
               child: Column(
                 children: [
                   _buildSearchBar(),
                   SizedBox(height: 16.h),
                   _buildFilterRow(),
+
+                  SizedBox(height: 20.h),
+                  Divider( color: Colors.grey.shade300, height: 2, thickness: 2),
+                  SizedBox(height: 8.h),
+
                 ],
               ),
             ),
-            Expanded(
-              child: ValueListenableBuilder(
-                valueListenable: AppData().carpools,
-                builder: (context, _, __) {
-                  final list = _filtered;
-                  if (list.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SvgPicture.asset('assets/icons/search_outlined.svg',
-                              width: 48.sp, height: 48.sp,
-                              colorFilter: const ColorFilter.mode(
-                                  Color(0xFFD1D5DC), BlendMode.srcIn)),
-                          SizedBox(height: 12.h),
-                          Text('No carpools found',
-                              style: AppTextStyles.medium.copyWith(color: Colors.grey)),
-                        ],
-                      ),
-                    );
-                  }
-                  return ListView.builder(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w),
-                    itemCount: list.length,
-                    itemBuilder: (_, i) => CarpoolCard(carpool: list[i])
+          ),
+
+          // লিস্ট অংশ
+          ValueListenableBuilder(
+            valueListenable: AppData().carpools,
+            builder: (context, _, __) {
+              final list = _filtered;
+              if (list.isEmpty) {
+                return SliverFillRemaining(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SvgPicture.asset('assets/icons/search_outlined.svg', width: 48.sp, height: 48.sp,
+                            colorFilter: const ColorFilter.mode(Color(0xFFD1D5DC), BlendMode.srcIn)),
+                        SizedBox(height: 12.h),
+                        Text('No carpools found',
+                            style: AppTextStyles.medium.copyWith(color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              return SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                        (_, i) => CarpoolCard(carpool: list[i])
                         .animate()
                         .fadeIn(delay: (i * 80).ms, duration: 300.ms)
                         .slideY(begin: 0.1),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
+                    childCount: list.length,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       bottomNavigationBar: const AppBottomNav(currentIndex: 1),
     );
