@@ -5,31 +5,27 @@ class ChildModel {
   final String grade;
   final String relationship;
   final String? photoPath;
+  final String? photoId;
+  final String? photoUrl;
 
-  const ChildModel({
+  ChildModel({
     required this.id,
     required this.fullName,
     required this.schoolName,
     required this.grade,
     required this.relationship,
     this.photoPath,
+    this.photoId,
+    this.photoUrl,
   });
 
-
-  ChildModel copyWith({
-    String? fullName,
-    String? schoolName,
-    String? grade,
-    String? relationship,
-    String? photoPath,
-  }) {
-    return ChildModel(
-      id: id,
-      fullName: fullName ?? this.fullName,
-      schoolName: schoolName ?? this.schoolName,
-      grade: grade ?? this.grade,
-      relationship: relationship ?? this.relationship,
-      photoPath: photoPath ?? this.photoPath,
-    );
-  }
+  factory ChildModel.fromJson(Map<String, dynamic> json) => ChildModel(
+    id: json['id'] ?? '',
+    fullName: json['name'] ?? '',
+    schoolName: json['school']?['name'] ?? '',
+    grade: json['grade'] ?? '',
+    relationship: json['relationship'] ?? '',
+    photoId: json['photoId'],
+    photoUrl: json['photo'] != null ? json['photo']['url'] : null,
+  );
 }

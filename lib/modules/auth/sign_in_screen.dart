@@ -5,10 +5,14 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/app_storage.dart';
+import '../../models/user_model.dart';
 import '../../routes/app_routes.dart';
+import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
 import 'package:country_picker/country_picker.dart';
 
@@ -20,35 +24,63 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
-  final _formKey        = GlobalKey<FormState>();
-  final _phoneCtrl      = TextEditingController();
-  final _passwordCtrl   = TextEditingController();
-  String _selectedCode = '+90';
-  String _selectedFlag = '🇹🇷';
+  final _formKey      = GlobalKey<FormState>();
+  final _phoneCtrl    = TextEditingController();
+  final _passwordCtrl = TextEditingController();
+  String _selectedCode = '+880';
+  String _selectedFlag = '🇧🇩';
   bool _obscurePassword = true;
   bool _rememberMe      = false;
 
   void _submit() async {
-    if (_formKey.currentState!.validate()) {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(
-          child: CircularProgressIndicator(
-            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-          ),
+    if (!_formKey.currentState!.validate()) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
         ),
+      ),
+    );
+
+    final phone =
+        '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}';
+
+    final response = await AuthService.login(
+      phone: phone,
+      password: _passwordCtrl.text,
+    );
+
+    if (!mounted) return;
+    context.pop();
+
+    if (response['success'] == true) {
+      final user = UserModel.fromLoginJson(response);
+      print('ACCESS TOKEN: ${user.tokens?.accessToken}');
+      await AppStorage.saveLoginData(
+        accessToken: user.tokens?.accessToken ?? '',
+        refreshToken: user.tokens?.refreshToken ?? '',
+        userId: user.id?.toString() ?? '',
+        userName: user.name ?? '',
+        hasChildren: user.hasChildren ?? false,
       );
-      await Future.delayed(const Duration(seconds: 2));
+
       if (!mounted) return;
-      context.pop();
-      context.push(AppRoutes.otp, extra: {
-        'phone': '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}',
-        'isSignUp': false,
-      });
+      if (user.hasChildren == true) {
+        context.go(AppRoutes.home);
+      } else {
+        context.go(AppRoutes.addChild);
+      }
+    } else {
+      AppSnackBar.show(
+        context: context,
+        message: response['message'] ?? 'Login failed. Please try again.',
+        backgroundColor: Colors.red,
+      );
     }
   }
-
 
   @override
   void dispose() {
@@ -69,19 +101,43 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                 SizedBox(height: 100.h),
+                SizedBox(height: 100.h),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: SvgPicture.asset(
+                        'assets/icons/signup.svg',
+                        height: 150.sp,
+                        width: 150.sp,
+                        alignment: Alignment.center,
+                      ),
+                    ),
+                  ],
+                ),
 
                 Center(
                   child: Text(
                     'Sign In Your Account',
-                      style: AppTextStyles.large.copyWith(fontWeight: FontWeight.w600)),
+                    style: AppTextStyles.large.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ).animate().fadeIn(duration: 400.ms),
+
+                SizedBox(height: 12.h),
+
+                Text(
+                  'Create your account by filling in the information below',
+                  style: AppTextStyles.medium.copyWith(fontSize: 13),
+                ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
 
                 SizedBox(height: 24.h),
 
-                _buildPhoneField().animate().fadeIn(delay: 100.ms, duration: 400.ms),
+                _buildPhoneField()
+                    .animate()
+                    .fadeIn(delay: 100.ms, duration: 400.ms),
 
-                 SizedBox(height: 16.h),
+                SizedBox(height: 16.h),
 
                 AppTextField(
                   controller: _passwordCtrl,
@@ -89,13 +145,20 @@ class _SignInScreenState extends State<SignInScreen> {
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
                     icon: Icon(
-                      _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                      color: AppColors.muted, size: 24),
-                    onPressed: () => setState(() => _obscurePassword = !_obscurePassword)),
-                  validator: (v) => (v == null || v.isEmpty) ? 'Enter password' : null,
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      color: AppColors.muted,
+                      size: 24,
+                    ),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                  validator: (v) =>
+                  (v == null || v.isEmpty) ? 'Enter password' : null,
                 ).animate().fadeIn(delay: 150.ms, duration: 400.ms),
 
-                 SizedBox(height: 12.h),
+                SizedBox(height: 12.h),
 
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -105,36 +168,44 @@ class _SignInScreenState extends State<SignInScreen> {
                       children: [
                         Checkbox(
                           value: _rememberMe,
-                          visualDensity: const VisualDensity(horizontal: -4, vertical: -4),
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: const VisualDensity(
+                              horizontal: -4, vertical: -4),
+                          materialTapTargetSize:
+                          MaterialTapTargetSize.shrinkWrap,
                           side: const BorderSide(
-                            color: AppColors.primary,
-                            width: 1.5),
+                              color: AppColors.primary, width: 1.5),
                           activeColor: const Color(0xFF3B8677),
                           checkColor: Colors.white,
-                          onChanged: (v) => setState(() => _rememberMe = v ?? false),
+                          onChanged: (v) =>
+                              setState(() => _rememberMe = v ?? false),
                         ),
                         SizedBox(width: 8.w),
-                        Text( 'Remember me',
-                          style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF707070))),
+                        Text(
+                          'Remember me',
+                          style: AppTextStyles.buttonText
+                              .copyWith(color: const Color(0xFF707070)),
+                        ),
                       ],
                     ),
-
-                    // ── Forgot Password  ──
                     GestureDetector(
                       onTap: () => context.push(AppRoutes.forgotPassword),
-                      child: Text('Forgot password?',
-                        style: AppTextStyles.buttonText.copyWith( color: AppColors.primary))),
+                      child: Text(
+                        'Forgot password?',
+                        style: AppTextStyles.buttonText
+                            .copyWith(color: AppColors.primary),
+                      ),
+                    ),
                   ],
                 ).animate().fadeIn(delay: 200.ms, duration: 400.ms),
 
                 SizedBox(height: 24.h),
+
                 PrimaryButton(
-                  text: 'Next',
+                  text: 'Sign In',
                   onPressed: _submit,
                 ).animate().fadeIn(delay: 250.ms, duration: 400.ms),
 
-                 SizedBox(height: 32.h),
+                SizedBox(height: 32.h),
 
                 Center(
                   child: RichText(
@@ -144,31 +215,14 @@ class _SignInScreenState extends State<SignInScreen> {
                         const TextSpan(text: "Don't have an account? "),
                         TextSpan(
                           text: 'Sign Up',
-                          style: AppTextStyles.buttonText.copyWith(color: AppColors.primary),
+                          style: AppTextStyles.buttonText
+                              .copyWith(color: AppColors.primary),
                           recognizer: TapGestureRecognizer()
-                            ..onTap = () { context.push(AppRoutes.signUp);
-                            },
+                            ..onTap = () => context.push(AppRoutes.signUp),
                         ),
                       ],
                     ),
                   ),
-                ),
-
-                SizedBox(height: 32.h),
-                _orDivider(),
-                SizedBox(height: 12.h),
-
-                SocialButton(
-                  icon: SvgPicture.asset(
-                      'assets/icons/google.svg', width: 24.w, height: 24.w),
-                  text: 'Continue with Google',
-                  onPressed: () {},
-                ),
-                SizedBox(height: 12.h),
-                SocialButton(
-                  icon: const SizedBox.shrink(),
-                  text: 'Continue with Phone',
-                  onPressed: () {},
                 ),
               ],
             ),
@@ -200,25 +254,24 @@ class _SignInScreenState extends State<SignInScreen> {
             children: [
               Text(_selectedFlag, style: TextStyle(fontSize: 24.sp)),
               SizedBox(width: 4.w),
-              Icon(Icons.keyboard_arrow_down, size: 18.sp, color:const Color(0xFF707070)),
+              Icon(Icons.keyboard_arrow_down,
+                  size: 18.sp, color: const Color(0xFF707070)),
               SizedBox(width: 4.w),
-              Text(
-                _selectedCode,
-                style: AppTextStyles.hintText,
-              ),
+              Text(_selectedCode, style: AppTextStyles.hintText),
             ],
           ),
         ),
-
         SizedBox(width: 8.w),
-
         Expanded(
           child: AppTextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
             hintText: 'Mobile Phone Number...',
             fillColor: AppColors.bg,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(15)],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(15),
+            ],
             validator: (v) {
               if (v == null || v.isEmpty) return 'Enter phone number';
               if (v.length < 9) return 'Enter a valid phone number';
@@ -229,14 +282,4 @@ class _SignInScreenState extends State<SignInScreen> {
       ],
     );
   }
-
-  Widget _orDivider() => Row(
-    children: [
-      const Expanded(child: Divider(color: Color(0xFFCDD0D5))),
-      Padding(
-          padding: EdgeInsets.symmetric(horizontal:8.h),
-          child: Text('Or', style: TextStyle(color:const Color(0xFF868C98), fontSize: 12.sp))),
-      const Expanded(child: Divider(color: Color(0xFFCDD0D5))),
-    ],
-  );
 }

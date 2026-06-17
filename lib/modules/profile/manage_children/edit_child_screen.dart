@@ -1,15 +1,17 @@
 import 'dart:io';
-import 'package:carpooling/theme/app_colors.dart';
-import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../models/child_model.dart';
+import '../../../services/child_service.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_buttons.dart';
 import '../../../widgets/app_snackbar.dart';
 import '../../../widgets/app_text_field.dart';
+import '../../../widgets/child_relationship_type.dart';
 
 class EditChildScreen extends StatefulWidget {
   final ChildModel child;
@@ -20,37 +22,76 @@ class EditChildScreen extends StatefulWidget {
 }
 
 class _EditChildScreenState extends State<EditChildScreen> {
-  late final TextEditingController _nameCtrl;
-  late final TextEditingController _schoolCtrl;
-  late final TextEditingController _gradeCtrl;
-  late final TextEditingController _relationCtrl;
+  final _nameCtrl = TextEditingController();
+  final _schoolCtrl = TextEditingController();
+  final _gradeCtrl = TextEditingController();
 
+  late ChildRelationshipType _selectedRelationship;
   String? _photoPath;
-
+  String? _existingPhotoId;
 
   @override
   void initState() {
     super.initState();
     _photoPath = widget.child.photoPath;
-    _nameCtrl = TextEditingController(text: widget.child.fullName);
-    _schoolCtrl = TextEditingController(text: widget.child.schoolName);
-    _gradeCtrl = TextEditingController(text: widget.child.grade);
-    _relationCtrl = TextEditingController(text: widget.child.relationship);
+    _existingPhotoId = widget.child.photoId;
+    _nameCtrl.text = widget.child.fullName;
+    _schoolCtrl.text = widget.child.schoolName;
+    _gradeCtrl.text = widget.child.grade;
+    _selectedRelationship = ChildRelationshipType.values.firstWhere(
+          (e) => e.displayName.toLowerCase() == widget.child.relationship.toLowerCase(),
+      orElse: () => ChildRelationshipType.values.first,
+    );
   }
 
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    _schoolCtrl.dispose();
-    _gradeCtrl.dispose();
-    _relationCtrl.dispose();
-    super.dispose();
+  Future<void> _submitEdit() async {
+    if (_nameCtrl.text.trim().isEmpty || _schoolCtrl.text.trim().isEmpty || _gradeCtrl.text.trim().isEmpty) {
+      AppSnackBar.show(context: context, message: 'Please fill in all the fields', backgroundColor: Colors.red);
+      return;
+    }
+
+    showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator()));
+
+    String? photoId = _existingPhotoId;
+    print("Current photoPath: $_photoPath");
+    if (_photoPath != null && !_photoPath!.startsWith('http')) {
+      final uploadRes = await ChildService.uploadPhoto(_photoPath!);
+      if (uploadRes['success'] == true) {
+        photoId = uploadRes['data']?['id'];
+        print("New Photo ID: $photoId");
+      }
+    }
+
+    final response = await ChildService.updateChild(
+      childId: widget.child.id,
+      name: _nameCtrl.text.trim(),
+      schoolName: _schoolCtrl.text.trim(),
+      grade: _gradeCtrl.text.trim(),
+      relationship: _selectedRelationship.displayName,
+      photoId: photoId,
+    );
+
+    if (!mounted) return;
+    Navigator.pop(context);
+
+    if (response['success'] == true) {
+      print("Updated Data: ${response['data']}");
+      final updatedChild = ChildModel.fromJson(response['data']);
+      AppSnackBar.show(context: context, message: 'Child updated successfully!', backgroundColor: Colors.green);
+      Navigator.pop(context, updatedChild);
+    } else {
+      AppSnackBar.show(context: context, message: response['message'] ?? 'Failed to update.', backgroundColor: Colors.red);
+    }
   }
 
   Future<void> _pickPhoto() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
-    if (picked != null) setState(() => _photoPath = picked.path);
+    if (picked != null) {
+      setState(() {
+        _photoPath = picked.path;
+      });
+    }
   }
 
 
@@ -129,17 +170,45 @@ class _EditChildScreenState extends State<EditChildScreen> {
             SizedBox(height: 16.h),
             _fieldLabel("Your Relationship"),
             SizedBox(height: 8.13.h),
-            AppTextField(
-              controller: _relationCtrl,
-              fillColor: Colors.white,
-              borderColor: const Color(0xFFD1D5DC),
-              hintText: "Mother",
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
-              prefixIcon: SvgPicture.asset(
-                  'assets/icons/group_outlined.svg',
-                  width: 20.sp,
-                  height: 20.sp,
-                  colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
+            Container(
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFFD1D5DC)),
+                  borderRadius: BorderRadius.circular(14.r)),
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Row(
+                children: [
+                  SvgPicture.asset(
+                      'assets/icons/group_outlined.svg',
+                      width: 20.sp,
+                      height: 20.sp,
+                      colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn)),
+                  SizedBox(width: 14.w),
+
+                  Expanded(
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<ChildRelationshipType>(
+                        isExpanded: true,
+                        value: _selectedRelationship,
+                        icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF99A1AF)),
+                        style: AppTextStyles.dropHitText,
+                        borderRadius: BorderRadius.circular(14.r),
+                        items: ChildRelationshipType.values.map((type) {
+                          return DropdownMenuItem<ChildRelationshipType>(
+                            value: type,
+                            child: Text(
+                              type.displayName,
+                              style: AppTextStyles.dropHitText.copyWith(color: AppColors.heading),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (v) => setState(() => _selectedRelationship = v!),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
 
             SizedBox(height: 24.h),
             Row(
@@ -160,31 +229,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
                 Expanded(
                   child: PrimaryButton(
                     text: 'Save Changes',
-                    onPressed: () {
-                      FocusScope.of(context).unfocus();
-                      if (_nameCtrl.text.trim().isEmpty ||
-                      _schoolCtrl.text.trim().isEmpty ||
-                          _gradeCtrl.text.trim().isEmpty ||
-                           _relationCtrl.text.trim().isEmpty) {
-
-                          AppSnackBar.show(
-                         context: context,
-                         message: 'Please fill in all the fields',
-                            backgroundColor: Colors.red,
-                              position: SnackPosition.bottom,
-                                      );
-                                       return;
-                                       }
-                        final updatedChild = ChildModel(
-                          id: widget.child.id,
-                          fullName: _nameCtrl.text.trim(),
-                          schoolName: _schoolCtrl.text.trim(),
-                          grade: _gradeCtrl.text.trim(),
-                          relationship: _relationCtrl.text.trim(),
-                          photoPath: _photoPath ?? widget.child.photoPath,
-                        );
-                        Navigator.pop(context, updatedChild);
-                      }
+                    onPressed: _submitEdit,
                   ),
                 ),
               ],
@@ -221,14 +266,22 @@ class _EditChildScreenState extends State<EditChildScreen> {
                     ],
                   ),
                   child: CircleAvatar(
-                      radius: 58.r,
-                      backgroundColor: const Color(0x3366B2A3),
-                      backgroundImage: _photoPath != null ? FileImage(File(_photoPath!)) : null,
-                      child: _photoPath == null
-                          ? SvgPicture.asset(
-                          'assets/icons/person_outline.svg', width: 58.w, height: 58.w,
-                          colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn))
-                          : null)),
+                    radius: 58.r,
+                    backgroundColor: const Color(0x3366B2A3),
+                    backgroundImage: _photoPath != null
+                        ? (_photoPath!.startsWith('http')
+                        ? NetworkImage(_photoPath!) as ImageProvider
+                        : FileImage(File(_photoPath!)) as ImageProvider)
+                        : null,
+                    child: _photoPath == null
+                        ? SvgPicture.asset(
+                        'assets/icons/person_outline.svg',
+                        width: 58.w,
+                        height: 58.w,
+                        colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn)
+                    )
+                        : null,
+                  )),
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(

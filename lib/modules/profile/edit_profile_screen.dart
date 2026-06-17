@@ -188,7 +188,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: EdgeInsets.only(left: 14.w, top: 14.h, right: 4.w),
+                    padding: EdgeInsets.only(left: 10.w, top: 14.h,),
                     child: SvgPicture.asset(
                       'assets/icons/description_outlined.svg',
                       width: 20.sp, height: 20.sp,
@@ -210,8 +210,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         focusedBorder: InputBorder.none,
                         errorBorder: InputBorder.none,
                         disabledBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(
-                            horizontal: 8.w, vertical: 14.h),
+                        contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 14.h),
                       ),
                     ),
                   ),
@@ -276,7 +275,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           keyboardType: keyboardType,
           fillColor: const Color(0xFFF9FAFB),
           prefixIcon: Padding(
-            padding: EdgeInsets.symmetric(vertical: 15.h),
+            padding:const EdgeInsets.all(0),
             child: SvgPicture.asset(
               svgPath,
               colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn),

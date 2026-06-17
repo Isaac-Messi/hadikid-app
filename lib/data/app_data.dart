@@ -6,7 +6,7 @@ class AppData {
   factory AppData() => _instance;
   AppData._internal();
 
-  final List<ChildModel> children = [];
+  List<ChildModel> children = [];
 
   // ── User profile ──
   final ValueNotifier<Map<String, String>> userProfile = ValueNotifier({

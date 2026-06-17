@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
+import '../core/app_storage.dart';
 import '../routes/app_routes.dart';
+import '../services/auth_service.dart';
 import '../theme/app_text_styles.dart';
 import 'custom_delete_dialog.dart';
 
@@ -12,6 +14,20 @@ class LogoutButton extends StatelessWidget {
     super.key,
     this.backgroundColor = const Color(0xFFFEF2F2),
   });
+
+  Future<void> _doLogout(BuildContext context) async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    await AuthService.logout(); // fail হলেও proceed করব
+    await AppStorage.clearAll();
+
+    if (!context.mounted) return;
+    context.go(AppRoutes.signIn);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +50,7 @@ class LogoutButton extends StatelessWidget {
                       width: 32.sp, height: 32.sp,
                       colorFilter: const ColorFilter.mode(
                           Color(0xFFE7000B), BlendMode.srcIn)))),
-          onConfirm: () => context.go(AppRoutes.signIn),
+          onConfirm: () => _doLogout(context), // ← API call হবে এখানে
         );
       },
       child: Container(
@@ -46,8 +62,10 @@ class LogoutButton extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SvgPicture.asset('assets/icons/logout.svg', width: 20.sp, height: 20.sp,
-                colorFilter: const ColorFilter.mode(Color(0xFFE7000B), BlendMode.srcIn)),
+            SvgPicture.asset('assets/icons/logout.svg',
+                width: 20.sp, height: 20.sp,
+                colorFilter: const ColorFilter.mode(
+                    Color(0xFFE7000B), BlendMode.srcIn)),
             SizedBox(width: 7.w),
             Text('Logout',
                 style: AppTextStyles.cs.copyWith(

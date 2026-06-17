@@ -7,6 +7,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../routes/app_routes.dart';
+import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
@@ -24,11 +25,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
   final _firstNameCtrl  = TextEditingController();
   final _lastNameCtrl   = TextEditingController();
+  final _emailCtrl      = TextEditingController();
   final _phoneCtrl      = TextEditingController();
   final _passwordCtrl   = TextEditingController();
-  String _selectedCode = '+90';
-  String _selectedFlag = '🇹🇷';
+  final _confirmPasswordCtrl = TextEditingController();
+
+
+  String _selectedCode = '+880';
+  String _selectedFlag = '🇧🇩';
   bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
   bool _agreedToTerms   = false;
 
   void _submit() async {
@@ -36,34 +42,56 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
     if (!_agreedToTerms) {
       AppSnackBar.show(
-          context: context,
-          message: 'You must agree to the Terms & Conditions to continue.',
-          backgroundColor: Colors.red
+        context: context,
+        message: 'You must agree to the Terms & Conditions to continue.',
+        backgroundColor: Colors.red,
       );
       return;
     }
 
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => const Center(child: CircularProgressIndicator()),
-      );
-      await Future.delayed(const Duration(seconds: 2));
-      if (!mounted) return;
-      context.pop();
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) =>
+      const Center(child: CircularProgressIndicator()),
+    );
 
-    context.push(AppRoutes.otp, extra: {
-      'phone': '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}',
-      'isSignUp': true,
-    });
+    final phone =
+        '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}';
+
+    final response = await AuthService.register(
+      firstName: _firstNameCtrl.text.trim(),
+      lastName: _lastNameCtrl.text.trim(),
+      phone: phone,
+      password: _passwordCtrl.text,
+      email: _emailCtrl.text.trim(),
+    );
+
+    if (!mounted) return;
+    context.pop();
+
+    if (response['success'] == true) {
+      context.push(AppRoutes.otp, extra: {
+        'phone': phone,
+        'isSignUp': true,
+      });
+    } else {
+      AppSnackBar.show(
+        context: context,
+        message: response['message'] ?? 'Registration failed.',
+        backgroundColor: Colors.red,
+      );
+    }
   }
 
   @override
   void dispose() {
     _firstNameCtrl.dispose();
     _lastNameCtrl.dispose();
+    _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _passwordCtrl.dispose();
+    _confirmPasswordCtrl.dispose();
     super.dispose();
   }
 
@@ -79,11 +107,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 40.h),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: SvgPicture.asset(
+                        'assets/icons/signin.svg',
+                        height: 150.sp,
+                        width: 150.sp,
+                        alignment: Alignment.center,
+                      ),
+                    ),
+                  ],
+                ),
+
                 Center(
                   child: Text( 'Sign up your account',
                       style: AppTextStyles.large),
                 ).animate().fadeIn(duration: 400.ms),
+
+                SizedBox(height: 12.h),
+                Text( 'Create your account by filling in the information below',
+                  style: AppTextStyles.medium.copyWith(fontSize: 13),
+                ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
 
                 SizedBox(height: 24.h),
 
@@ -103,9 +149,19 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   validator: (v) => (v == null || v.isEmpty) ? 'Enter last name' : null,
                 ).animate().fadeIn(delay: 150.ms, duration: 400.ms).slideY(begin: 0.1),
 
+
                 SizedBox(height: 16.h),
 
                 _buildPhoneField().animate().fadeIn(delay: 200.ms, duration: 400.ms).slideY(begin: 0.1),
+
+                SizedBox(height: 16.h),
+
+                AppTextField(
+                  controller: _emailCtrl,
+                  hintText: 'Email',
+                  keyboardType: TextInputType.emailAddress,
+                  validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+                ).animate().fadeIn(delay: 175.ms, duration: 400.ms).slideY(begin: 0.1),
 
                 SizedBox(height: 16.h),
 
@@ -119,8 +175,30 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                           color: AppColors.muted, size: 24.sp),
                       onPressed: () => setState(() => _obscurePassword = !_obscurePassword)),
-                  validator: (v) => (v == null || v.length < 6) ? 'Min 6 characters required' : null,
+                  validator: (v) => (v == null || v.length < 8) ? 'Min 8 characters required' : null,
                 ).animate().fadeIn(delay: 250.ms, duration: 400.ms).slideY(begin: 0.1),
+
+                SizedBox(height: 16.h),
+
+                AppTextField(
+                  controller: _confirmPasswordCtrl,
+                  hintText: 'Confirm Password',
+                  inputFormatters: [LengthLimitingTextInputFormatter(20)],
+                  obscureText: _obscureConfirmPassword,
+                  suffixIcon: IconButton(
+                      icon: Icon(
+                          _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                          color: AppColors.muted,
+                          size: 24.sp
+                      ),
+                      onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword)
+                  ),
+                  validator: (v) {
+                    if (v == null || v.isEmpty) return 'Please confirm your password';
+                    if (v != _passwordCtrl.text) return 'Passwords do not match';
+                    return null;
+                  },
+                ).animate().fadeIn(delay: 275.ms, duration: 400.ms).slideY(begin: 0.1),
 
 
                 // Terms checkbox
@@ -157,14 +235,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ],
                 ),
 
-                SizedBox(height: 24.h),
+                SizedBox(height: 16.h),
 
                 PrimaryButton(
                   text: 'Sign Up',
                   onPressed: _submit,
                 ).animate().fadeIn(delay: 350.ms, duration: 400.ms),
 
-                SizedBox(height: 32.h),
+                SizedBox(height: 12.h),
 
                 Center(
                   child: RichText(
@@ -183,24 +261,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     ),
                   ),
                 ),
-
-                SizedBox(height: 32.h),
-                _orDivider(),
-                SizedBox(height: 12.h),
-
-                SocialButton(
-                  icon: SvgPicture.asset(
-                      'assets/icons/google.svg', width: 24.w, height: 24.w),
-                  text: 'Continue with Google',
-                  onPressed: () {},
-                ),
-                SizedBox(height: 12.h),
-                SocialButton(
-                  icon: const SizedBox.shrink(),
-                  text: 'Continue with Phone',
-                  onPressed: () {},
-                ),
-
                 SizedBox(height: 24.h),
               ],
             ),
@@ -257,14 +317,4 @@ class _SignUpScreenState extends State<SignUpScreen> {
       ],
     );
   }
-
-  Widget _orDivider() => Row(
-    children: [
-      const Expanded(child: Divider(color: Color(0xFFCDD0D5))),
-      Padding(
-          padding: EdgeInsets.symmetric(horizontal:8.h),
-          child: Text('Or', style: TextStyle(color:const Color(0xFF868C98), fontSize: 12.sp))),
-      const Expanded(child: Divider(color: Color(0xFFCDD0D5))),
-    ],
-  );
 }

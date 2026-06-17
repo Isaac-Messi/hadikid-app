@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../../data/app_data.dart';
 import '../../../models/child_model.dart';
+import '../../../services/child_service.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/custom_delete_dialog.dart';
 import '../../child/child_card.dart';
@@ -19,148 +20,147 @@ class ManageChildrenScreen extends StatefulWidget {
   @override
   State<ManageChildrenScreen> createState() => _ManageChildrenScreenState();
 }
-
 class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
   List<ChildModel> _children = [];
+  bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _children = AppData().children;
+    _fetchChildren();
+  }
+
+  Future<void> _fetchChildren() async {
+    setState(() => _isLoading = true);
+    final response = await ChildService.getChildren();
+    if (response['success'] == true) {
+      final data = response['data'] as List<dynamic>;
+      setState(() {
+        _children = data.map((e) => ChildModel.fromJson(e)).toList();
+        AppData().children = _children;
+      });
+    }
+    setState(() => _isLoading = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    _children = widget.initialChildren.isNotEmpty
-        ? widget.initialChildren
-        : AppData().children;
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
-          backgroundColor: const Color(0xFFF9FAFB),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: false,
-          leadingWidth: 72.w,
-          titleSpacing: 8.w,
-          leading: Padding(
-              padding: EdgeInsets.only(left: 24.w),
-              child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(
-                      decoration: const BoxDecoration(
-                          color: Color(0xFFF3F4F6),
-                          shape: BoxShape.circle),
-                      child: Icon(Icons.arrow_back, size: 22.sp, color: const Color(0xFF364153))))),
-          title: Text('My Children', style: AppTextStyles.heading),
-
+        backgroundColor: const Color(0xFFF9FAFB),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        leadingWidth: 72.w,
+        titleSpacing: 8.w,
+        leading: Padding(
+          padding: EdgeInsets.only(left: 24.w),
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF3F4F6),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.arrow_back, size: 22.sp, color: const Color(0xFF364153)),
+            ),
+          ),
+        ),
+        title: Text('My Children', style: AppTextStyles.heading),
         actions: [
           GestureDetector(
             onTap: () async {
               final result = await Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const AddChildScreen()));
-
+                MaterialPageRoute(builder: (_) => const AddChildScreen()),
+              );
               if (result != null && result is ChildModel) {
-                setState(() {
-                  AppData().children.add(result);
-                });
+                setState(() => _children.add(result));
               }
             },
             child: Container(
               margin: EdgeInsets.only(right: 24.38.w),
-              padding:
-              EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 12.h),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [
-                    Color(0xFFFF6900),
-                    Color(0xFFF54900),
-                  ],
+                  colors: [Color(0xFFFF6900), Color(0xFFF54900)],
                 ),
                 borderRadius: BorderRadius.circular(14.26.r),
-
                 boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x1A000000),
-                    offset: Offset(0, 2.04),
-                    blurRadius: 4.07,
-                    spreadRadius: -2.04),
-                  BoxShadow(
-                    color: Color(0x1A000000),
-                    offset: Offset(0, 4.07),
-                    blurRadius: 6.11,
-                    spreadRadius: -1.02),
+                  BoxShadow(color: Color(0x1A000000), offset: Offset(0, 2.04), blurRadius: 4.07, spreadRadius: -2.04),
+                  BoxShadow(color: Color(0x1A000000), offset: Offset(0, 4.07), blurRadius: 6.11, spreadRadius: -1.02),
                 ],
               ),
               child: Row(
                 children: [
                   SvgPicture.asset(
-                      'assets/icons/carpool_outlined.svg', width: 24.sp, height: 24.sp,
-                      colorFilter: const ColorFilter.mode(AppColors.white, BlendMode.srcIn)),
+                    'assets/icons/carpool_outlined.svg',
+                    width: 24.sp, height: 24.sp,
+                    colorFilter: const ColorFilter.mode(AppColors.white, BlendMode.srcIn),
+                  ),
                   SizedBox(width: 4.w),
-                  Text('Add Child',
-                      style: AppTextStyles.action.copyWith(color: Colors.white)),
+                  Text('Add Child', style: AppTextStyles.action.copyWith(color: Colors.white)),
                 ],
               ),
             ),
           ),
         ],
-          bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(2.0),
-              child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2))),
-
-      body: _children.isEmpty
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2.0),
+          child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
+        ),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _children.isEmpty
           ? Center(
-        child: Text('No children added yet',
-            style: AppTextStyles.medium.copyWith(color: Colors.grey)))
-          : ListView.builder(
-        padding: EdgeInsets.all(16.w),
-        itemCount: _children.length,
-        itemBuilder: (_, i) {
-          final child = _children[i];
-          return Padding(
-            padding: EdgeInsets.only(bottom: 12.h),
-            child: ChildCard(
-              child: child,
-
-              // View button
-              onView: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ChildDetailScreen(
-                      child: child,
-                      onDelete: () => _confirmDeleteChild(child,
-                          isFromDetailScreen: true),
+          child: Text('No children added yet',
+              style: AppTextStyles.medium.copyWith(color: Colors.grey)))
+          : RefreshIndicator(
+        onRefresh: _fetchChildren,
+        child: ListView.builder(
+          padding: EdgeInsets.all(16.w),
+          itemCount: _children.length,
+          itemBuilder: (_, i) {
+            final child = _children[i];
+            return Padding(
+              padding: EdgeInsets.only(bottom: 12.h),
+              child: ChildCard(
+                child: child,
+                onView: () async {
+                  await Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ChildDetailScreen(
+                        child: child,
+                        onDelete: () => _confirmDeleteChild(child, isFromDetailScreen: true),
+                      ),
                     ),
-                  ),
-                );
-                setState(() {});
-              },
-
-
-              // edit button
-              onEdit: () async {
-                final result = await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => EditChildScreen(child: child)),
-                );
-                if (result != null && result is ChildModel) {
-                  setState(() => _children[i] = result);
-                }
-              },
-
-            //Delete button
-              onDelete: () => _confirmDeleteChild(child, isFromDetailScreen: false),
-
-
-            ).animate().fadeIn(delay: (i * 80).ms, duration: 300.ms),
-          );
-        },
+                  );
+                  setState(() {});
+                },
+                onEdit: () async {
+                  final result = await Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => EditChildScreen(child: child)),
+                  );
+                  if (result != null && result is ChildModel) {
+                    setState(() {
+                      int index = _children.indexWhere((c) => c.id == result.id);
+                      if (index != -1) {
+                        _children[index] = result;
+                      }
+                    });
+                  }
+                },
+                onDelete: () => _confirmDeleteChild(child, isFromDetailScreen: false),
+              ).animate().fadeIn(delay: (i * 80).ms, duration: 300.ms),
+            );
+          },
+        ),
       ),
     );
   }
@@ -169,15 +169,21 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
     CustomDeleteDialog.show(
       context: context,
       title: 'Delete Child',
-      message:
-      'Are you sure you want to remove this child from your profile? This action cannot be undone.',
-      onConfirm: () {
-        setState(() {
-          _children.removeWhere((c) => c.id == childToDelete.id);
-          AppData().children.removeWhere((c) => c.id == childToDelete.id);
-        });
-        if (isFromDetailScreen) {
-          Navigator.pop(context);
+      message: 'Are you sure you want to remove this child from your profile? This action cannot be undone.',
+      onConfirm: () async {
+        final response = await ChildService.deleteChild(childToDelete.id);
+        if (response['success'] == true) {
+          setState(() {
+            _children.removeWhere((c) => c.id == childToDelete.id);
+            AppData().children.removeWhere((c) => c.id == childToDelete.id);
+          });
+          if (isFromDetailScreen && mounted) Navigator.pop(context);
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(response['message'] ?? 'Failed to delete.')),
+            );
+          }
         }
       },
     );

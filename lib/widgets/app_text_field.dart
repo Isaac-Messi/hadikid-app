@@ -62,10 +62,10 @@ class AppTextField extends StatelessWidget {
         hintStyle: AppTextStyles.hintText,
         prefixIcon: prefixIcon != null
             ? Padding(
-            padding: EdgeInsets.symmetric(horizontal: 14.h),
+            padding: EdgeInsets.only(left: 10.w),
             child: prefixIcon)
             : null,
-        prefixIconConstraints: BoxConstraints(minWidth: 48.w, maxHeight: 48.w),
+        prefixIconConstraints: BoxConstraints(minWidth: 32.w, maxHeight: 48.w),
         suffixIcon: suffixIcon,
         filled: true,
         fillColor: fillColor ?? AppColors.bg,

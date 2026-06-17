@@ -30,12 +30,20 @@ class ChildCard extends StatelessWidget {
               CircleAvatar(
                 radius: 40.r,
                 backgroundColor: AppColors.primarySubtle,
-                backgroundImage: child.photoPath != null ? FileImage(File(child.photoPath!)) : null,
-                child: child.photoPath == null
-                    ? SvgPicture.asset(
-                  'assets/icons/person_outline.svg', width: 24.w, height: 24.w,
-                  colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))
+                backgroundImage: (child.photoUrl != null && child.photoUrl!.isNotEmpty)
+                    ? NetworkImage(child.photoUrl!) as ImageProvider
+                    : (child.photoPath != null && child.photoPath!.isNotEmpty
+                    ? FileImage(File(child.photoPath!)) as ImageProvider
                     : null),
+                child: ((child.photoUrl == null || child.photoUrl!.isEmpty) &&
+                    (child.photoPath == null || child.photoPath!.isEmpty))
+                    ? SvgPicture.asset(
+                  'assets/icons/person_outline.svg',
+                  width: 24.w, height: 24.w,
+                  colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn),
+                )
+                    : null,
+              ),
                SizedBox(width: 14.w),
               Expanded(
                 child: Column(

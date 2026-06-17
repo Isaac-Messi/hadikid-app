@@ -64,7 +64,6 @@ class SuccessScreen extends StatelessWidget {
     );
   }
 }
-
 void showSuccessDialog(BuildContext context, {required bool isPasswordReset}) {
   showDialog(
     context: context,
@@ -74,13 +73,13 @@ void showSuccessDialog(BuildContext context, {required bool isPasswordReset}) {
       message: isPasswordReset
           ? 'Your password has been successfully renewed!'
           : 'Your HadiKid account has been successfully created and verified!',
-      buttonText: isPasswordReset ? 'Home' : 'OK',
+      buttonText: isPasswordReset ? 'Home' : 'Sign In',
       onPressed: () {
         Navigator.pop(context);
         if (isPasswordReset) {
           context.go(AppRoutes.home);
         } else {
-          context.push(AppRoutes.addChild);
+          context.go(AppRoutes.signIn);
         }
       },
     ),

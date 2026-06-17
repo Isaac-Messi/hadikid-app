@@ -80,6 +80,7 @@ class _MessagesScreenState extends State<MessagesScreen>
         backgroundColor: const Color(0xFFF9FAFB),
         elevation: 0,
         scrolledUnderElevation: 0,
+        automaticallyImplyLeading: false,
         centerTitle: false,
         titleSpacing: 24.w,
         title: Text('Messages', style: AppTextStyles.heading),

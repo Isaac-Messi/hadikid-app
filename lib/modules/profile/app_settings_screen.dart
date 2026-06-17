@@ -23,6 +23,10 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   bool _rideReminders = true;
   bool _soundVibration = true;
 
+  String _selectedLanguage = 'English (EN)';
+  String _mapType = 'Standard';
+  String _gpsAccuracy = 'High';
+
   // Live Tracking
   bool _childPickupDropoff = true;
 
@@ -87,7 +91,17 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               svgIconPath: 'assets/icons/wb_sunny_outlined.svg',
               iconColor: const Color(0xFFE17100),
               title: 'Appearance',
-              children: [ _arrowItem ('assets/icons/language.svg', 'Language', 'English')],
+              children: [
+                _arrowItem('assets/icons/language.svg', 'Language', _selectedLanguage, () {
+                  setState(() {
+                    if (_selectedLanguage == 'English (EN)') {
+                      _selectedLanguage = 'Türkçe';
+                    } else {
+                      _selectedLanguage = 'English (EN)';
+                    }
+                  });
+                }),
+              ],
             ).animate().fadeIn(delay: 150.ms, duration: 300.ms),
 
             SizedBox(height: 24.h),
@@ -115,8 +129,16 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               iconColor:const Color(0xFF009966),
               title: 'Map Preferences',
               children: [
-                _arrowItem('assets/icons/map_outlined.svg', 'Default Map Type', 'Standard'),
-                _arrowItem('assets/icons/gps_fixed.svg', 'GPS Accuracy', 'High'),
+                _arrowItem('assets/icons/map_outlined.svg', 'Default Map Type', _mapType, () {
+                  setState(() {
+                    _mapType = (_mapType == 'Standard') ? 'Satellite' : 'Standard';
+                  });
+                }),
+                _arrowItem('assets/icons/gps_fixed.svg', 'GPS Accuracy', _gpsAccuracy, () {
+                  setState(() {
+                    _gpsAccuracy = (_gpsAccuracy == 'High') ? 'Low' : 'High';
+                  });
+                }),
               ],
             ).animate().fadeIn(delay: 250.ms, duration: 300.ms),
 
@@ -256,22 +278,24 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     );
   }
 
-  Widget _arrowItem(String? svgIconPath, String label, String value) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 14.h),
-      child: Row(
-        children: [
-          if (svgIconPath != null && svgIconPath.isNotEmpty) ...[
-            SvgPicture.asset( svgIconPath, width: 22.sp, height: 22.sp,
-              colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn)),
-            SizedBox(width: 10.w),
+  Widget _arrowItem(String? svgIconPath, String label, String value, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 14.h),
+        child: Row(
+          children: [
+            if (svgIconPath != null && svgIconPath.isNotEmpty) ...[
+              SvgPicture.asset(svgIconPath, width: 22.sp, height: 22.sp,
+                  colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn)),
+              SizedBox(width: 10.w),
+            ],
+            Expanded(child: Text(label, style: AppTextStyles.display.copyWith(color: const Color(0xFF101828)))),
+            Text(value, style: AppTextStyles.display.copyWith(color: const Color(0xFF4A5565))),
+            SizedBox(width: 5.w),
+            Icon(Icons.arrow_forward_ios, size: 20.sp, color: const Color(0xFF99A1AF)),
           ],
-          Expanded(child: Text(label, style: AppTextStyles.display.copyWith(color: const Color(0xFF101828)))),
-          Text(value,
-              style: AppTextStyles.display.copyWith(color: const Color(0xFF4A5565))),
-          SizedBox(width: 5.w),
-          Icon(Icons.arrow_forward_ios, size: 20.sp, color:const Color(0xFF99A1AF)),
-        ],
+        ),
       ),
     );
   }

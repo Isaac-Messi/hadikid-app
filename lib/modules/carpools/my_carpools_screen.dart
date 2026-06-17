@@ -74,6 +74,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
           SliverAppBar(
             backgroundColor: const Color(0xFFF9FAFB),
             elevation: 0,
+            automaticallyImplyLeading: false,
             scrolledUnderElevation: 0,
             centerTitle: false,
             pinned: false,

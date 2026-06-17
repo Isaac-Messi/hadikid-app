@@ -10,6 +10,7 @@ import '../../data/app_data.dart';
 import '../../widgets/app_buttons.dart';
 import '../inbox/chat_detail_screen.dart';
 import '../../widgets/custom_delete_dialog.dart';
+import 'carpool_profile_screen.dart';
 import 'create_carpool_screen.dart';
 
 class CarpoolDetailScreen extends StatefulWidget {
@@ -357,9 +358,43 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     final driverName = c['driver'] ?? 'Unknown';
     final driverAvatar = c['driver_avatar'] as String?;
 
+    final driverData = _members.firstWhere(
+          (member) => member['name'] == driverName,
+      orElse: () => {
+        'name': driverName,
+        'avatar': driverAvatar,
+        'isVerified': false,
+        'children': [],
+        'info': 'No school info',
+        'rating': 4.8, // ডিফল্ট ভ্যালু
+        'reviews': 10  // ডিফল্ট ভ্যালু
+      },
+    );
+
     return Column(
-      children: [
-        Container(
+        children: [
+        GestureDetector(
+        onTap: () {
+      final Map<String, dynamic> profileData = {
+        'name': driverData['name'],
+        'image': driverData['avatar'] ?? 'assets/images/avatar.jpg',
+        'rating': driverData['rating'] ?? 4.8,
+        'reviews': driverData['reviews'] ?? 10,
+        'distance': '2.5 km away',
+        'childrenCount': (driverData['children'] as List).length,
+        'info': driverData['info'] ?? 'Community Member',
+        'sentRequest': true,
+      };
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => CarpoolProfileScreen(familyData: profileData),
+        ),
+      );
+    },
+
+    child: Container(
           padding: EdgeInsets.all(24.w),
           decoration: BoxDecoration(
               color: Colors.white,
@@ -408,6 +443,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                           color: AppColors.primary))),
             ],
           ),
+        ),
         ),
 
         SizedBox(height: 20.h),
@@ -461,7 +497,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                          AppData().carpools.notifyListeners();
                        },
                        child: Text('Remove Myself as Driver',
-                           style: AppTextStyles.medium.copyWith(
+                           style: AppTextStyles.medium.copyWith(fontSize: 14.sp,
                                color: AppColors.primary)),
                      ),
                    ),

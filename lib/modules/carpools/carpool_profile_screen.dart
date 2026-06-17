@@ -8,7 +8,8 @@ import '../inbox/chat_detail_screen.dart';
 
 class CarpoolProfileScreen extends StatefulWidget {
   final Map<String, dynamic> familyData;
-  const CarpoolProfileScreen({super.key, required this.familyData});
+  final bool isReadOnly;
+  const CarpoolProfileScreen({super.key, required this.familyData,this.isReadOnly = false});
 
   @override
   State<CarpoolProfileScreen> createState() => _CarpoolProfileScreenState();
@@ -289,10 +290,10 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
+            onTap: _isInvited ? null : () {
               setState(() {
-                _isInvited = !_isInvited;
-                widget.familyData['sentRequest'] = _isInvited;
+                _isInvited = true;
+                widget.familyData['sentRequest'] = true;
               });
             },
             child: AnimatedContainer(

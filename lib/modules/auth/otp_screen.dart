@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pinput/pinput.dart';
 import '../../routes/app_routes.dart';
+import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
@@ -14,8 +16,9 @@ import '../../widgets/app_snackbar.dart';
 class OtpScreen extends StatefulWidget {
   final String phone;
   final bool isSignUp;
+  final Function(String)? onSuccess;
 
-  const OtpScreen({super.key, required this.phone, required this.isSignUp});
+  const OtpScreen({super.key, required this.phone, required this.isSignUp,this.onSuccess});
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
@@ -24,8 +27,9 @@ class OtpScreen extends StatefulWidget {
 class _OtpScreenState extends State<OtpScreen> {
   final _otpCtrl = TextEditingController();
 
-  void _verify() async {
 
+
+  void _verify() async {
     if (_otpCtrl.text.trim().isEmpty || _otpCtrl.text.length < 4) {
       AppSnackBar.show(
         context: context,
@@ -41,25 +45,32 @@ class _OtpScreenState extends State<OtpScreen> {
       builder: (context) => const Center(child: CircularProgressIndicator()),
     );
 
-      await Future.delayed(const Duration(milliseconds: 1500));
-      if (!mounted) return;
-      Navigator.pop(context);
+    final response = await AuthService.verifyOtp(
+      phone: widget.phone,
+      otp: _otpCtrl.text.trim(),
+    );
 
-      if (_otpCtrl.text == "1234") {
-        if (widget.isSignUp) {
-          await Future.delayed(const Duration(milliseconds: 100));
-          if (!mounted) return;
-          showSuccessDialog(context, isPasswordReset: false);
-        } else {
-          context.push(AppRoutes.home);
-        }
+    if (!mounted) return;
+    context.pop();
+
+    if (response['success'] == true) {
+      if (widget.isSignUp) {
+        showSuccessDialog(context, isPasswordReset: false);
       } else {
-        AppSnackBar.show(
-          context: context,
-            message: 'The OTP code is incorrect! (Use 1234 for testing)',
-            backgroundColor: Colors.red);
-        _otpCtrl.clear();
+        if (widget.onSuccess != null) {
+          widget.onSuccess!(_otpCtrl.text.trim());
+        } else {
+          context.go(AppRoutes.home);
+        }
       }
+    } else {
+      AppSnackBar.show(
+        context: context,
+        message: response['message'] ?? 'Invalid OTP. Please try again.',
+        backgroundColor: Colors.red,
+      );
+      _otpCtrl.clear();
+    }
   }
 
   @override
@@ -87,29 +98,25 @@ class _OtpScreenState extends State<OtpScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleSpacing: 0,
-        leading: IconButton(
-          icon: Icon(
-            Icons.arrow_back_ios_new,
-            color:const Color(0xFF0C0C0C),
-            size: 24.sp),
-          onPressed: () => context.pop()),
-        title: Text(
-          'Mobile Verification',
-          style: AppTextStyles.title.copyWith(
-            color: const Color(0xFF0C0C0C)))),
       body: SafeArea(
         child: SingleChildScrollView(
         padding:  EdgeInsets.all(20.h),
         child: Column(
           children: [
-             SizedBox(height: 170.h),
-
+            SizedBox(height: 50.h),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: SvgPicture.asset(
+                    'assets/icons/otp.svg',
+                    height: 150.sp,
+                    width: 150.sp,
+                    alignment: Alignment.center,
+                  ),
+                ),
+              ],
+            ),
             Text('OTP Verification',
                 style:AppTextStyles.large).animate().fadeIn(duration: 400.ms),
 
@@ -140,18 +147,33 @@ class _OtpScreenState extends State<OtpScreen> {
              SizedBox(height: 24.h),
 
             GestureDetector(
-              onTap: () {
+              onTap: () async {
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (context) => const Center(child: CircularProgressIndicator()),
+                );
+
+                final response = await AuthService.resendOtp(
+                  phone: widget.phone,
+                );
+
+                if (!mounted) return;
+                context.pop();
+
                 AppSnackBar.show(
                   context: context,
-                  message: 'A new OTP has been sent to your phone!',
-                  backgroundColor: Colors.green,
+                  message: response['success'] == true
+                      ? 'A new OTP has been sent to your phone!'
+                      : response['message'] ?? 'Failed to resend OTP.',
+                  backgroundColor: response['success'] == true ? Colors.green : Colors.red,
                 );
               },
               child: Text('Resend',
                   style: AppTextStyles.buttonText.copyWith(color: AppColors.primary)),
             ).animate().fadeIn(delay: 300.ms, duration: 400.ms),
 
-             SizedBox(height: 90.h),
+             SizedBox(height: 45.h),
 
 
             PrimaryButton(

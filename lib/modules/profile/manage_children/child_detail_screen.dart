@@ -113,17 +113,22 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                   ],
                 ),
                 child: CircleAvatar(
-                    radius: 58.r,
-                    backgroundColor: const Color(0x3366B2A3),
-                    backgroundImage:
-                    imageFile != null ? FileImage(imageFile) : null,
-                    child: imageFile == null
-                        ? SvgPicture.asset(
-                        'assets/icons/person_outline.svg',
-                        width: 58.w, height: 58.w,
-                        colorFilter: const ColorFilter.mode(
-                            AppColors.primary, BlendMode.srcIn))
-                        : null)),
+                  radius: 58.r,
+                  backgroundColor: const Color(0x3366B2A3),
+                  backgroundImage: (_currentChild.photoUrl != null && _currentChild.photoUrl!.isNotEmpty)
+                      ? NetworkImage(_currentChild.photoUrl!) as ImageProvider
+                      : (_currentChild.photoPath != null && _currentChild.photoPath!.isNotEmpty
+                      ? FileImage(File(_currentChild.photoPath!)) as ImageProvider
+                      : null),
+                  child: (_currentChild.photoUrl == null && _currentChild.photoPath == null)
+                      ? SvgPicture.asset(
+                      'assets/icons/person_outline.svg',
+                      width: 58.w,
+                      height: 58.w,
+                      colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn)
+                  )
+                      : null,
+                )),
 
             SizedBox(height: 16.h),
             Text(_currentChild.fullName, style: AppTextStyles.heading),

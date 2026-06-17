@@ -1,15 +1,18 @@
 import 'dart:io';
-import 'package:carpooling/theme/app_colors.dart';
-import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../data/app_data.dart';
 import '../../../models/child_model.dart';
+import '../../../services/child_service.dart';
+import '../../../theme/app_colors.dart';
+import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_buttons.dart';
 import '../../../widgets/app_snackbar.dart';
 import '../../../widgets/app_text_field.dart';
+import '../../../widgets/child_relationship_type.dart';
 
 class AddChildScreen extends StatefulWidget {
   const AddChildScreen({super.key});
@@ -22,17 +25,15 @@ class _AddChildScreenState extends State<AddChildScreen> {
   final _nameCtrl = TextEditingController();
   final _schoolCtrl = TextEditingController();
   final _gradeCtrl = TextEditingController();
-  final _relationCtrl = TextEditingController();
 
+  ChildRelationshipType _selectedRelationship = ChildRelationshipType.mother;
   String? _photoPath;
-
 
   @override
   void dispose() {
     _nameCtrl.dispose();
     _schoolCtrl.dispose();
     _gradeCtrl.dispose();
-    _relationCtrl.dispose();
     super.dispose();
   }
 
@@ -40,6 +41,58 @@ class _AddChildScreenState extends State<AddChildScreen> {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
     if (picked != null) setState(() => _photoPath = picked.path);
+  }
+
+  void _submitChild() async {
+    if (_nameCtrl.text.trim().isEmpty ||
+        _schoolCtrl.text.trim().isEmpty ||
+        _gradeCtrl.text.trim().isEmpty) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Please fill in all the fields',
+        backgroundColor: Colors.red,
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    String? photoId;
+    if (_photoPath != null) {
+      final uploadRes = await ChildService.uploadPhoto(_photoPath!);
+      if (uploadRes['success'] == true) {
+        photoId = (uploadRes['data'] as List?)?.first?['id'];
+      }
+    }
+
+    final response = await ChildService.createChild(
+      name: _nameCtrl.text.trim(),
+      schoolName: _schoolCtrl.text.trim(),
+      grade: _gradeCtrl.text.trim(),
+      relationship: _selectedRelationship.displayName,
+      photoId: photoId,
+    );
+
+    if (!mounted) return;
+    Navigator.pop(context);
+
+    if (response['success'] == true) {
+      final newChild = ChildModel.fromJson(response['data']);
+      AppData().children.add(newChild);
+
+      AppSnackBar.show(context: context, message: 'Child added successfully!', backgroundColor: Colors.green);
+      Navigator.pop(context, newChild);
+    } else {
+      AppSnackBar.show(
+        context: context,
+        message: response['message'] ?? 'Failed to add child.',
+        backgroundColor: Colors.red,
+      );
+    }
   }
 
   @override
@@ -118,17 +171,43 @@ class _AddChildScreenState extends State<AddChildScreen> {
             SizedBox(height: 16.h),
             _fieldLabel("Your Relationship"),
             SizedBox(height: 8.13.h),
-            AppTextField(
-              controller: _relationCtrl,
-              fillColor: Colors.white,
-              borderColor: const Color(0xFFD1D5DC),
-              hintText: "Mother",
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
-              prefixIcon: SvgPicture.asset(
-                  'assets/icons/group_outlined.svg',
-                  width: 20.sp,
-                  height: 20.sp,
-                  colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn)
+            Container(
+              decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFFD1D5DC)),
+                  borderRadius: BorderRadius.circular(14.r)),
+              padding: EdgeInsets.symmetric(horizontal: 16.w),
+              child: Row(
+                children: [
+                  SvgPicture.asset(
+                      'assets/icons/group_outlined.svg',
+                      width: 20.sp,
+                      height: 20.sp,
+                      colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn)),
+                  SizedBox(width: 14.w),
+
+                  Expanded(
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<ChildRelationshipType>(
+                        isExpanded: true,
+                        value: _selectedRelationship,
+                        icon: const Icon(Icons.keyboard_arrow_down, color: Color(0xFF99A1AF)),
+                        style: AppTextStyles.dropHitText,
+                        borderRadius: BorderRadius.circular(14.r),
+                        items: ChildRelationshipType.values.map((type) {
+                          return DropdownMenuItem<ChildRelationshipType>(
+                            value: type,
+                            child: Text(
+                              type.displayName,
+                              style: AppTextStyles.dropHitText.copyWith(color: AppColors.heading),
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (v) => setState(() => _selectedRelationship = v!),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
 
@@ -148,30 +227,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
                 Expanded(
                   child: PrimaryButton(
                     text: 'Add Child',
-                    onPressed: () {
-                      if (_nameCtrl.text.trim().isEmpty ||
-                          _schoolCtrl.text.trim().isEmpty ||
-                          _gradeCtrl.text.trim().isEmpty ||
-                          _relationCtrl.text.trim().isEmpty) {
-                     AppSnackBar.show(
-                     context: context,
-                      message: 'Please fill in all the fields',
-                      backgroundColor: Colors.red,
-                      position: SnackPosition.bottom,
-                       );
-                    return;
-                         }
-
-                        final newChild = ChildModel(
-                          id: DateTime.now().toIso8601String(),
-                          fullName: _nameCtrl.text.trim(),
-                          schoolName: _schoolCtrl.text.trim(),
-                          grade: _gradeCtrl.text.trim(),
-                          relationship: _relationCtrl.text.trim(),
-                          photoPath: _photoPath,
-                        );
-                        Navigator.pop(context, newChild);
-                      }
+                    onPressed: _submitChild,
                   ),
                 ),
               ],
