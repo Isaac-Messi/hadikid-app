@@ -178,9 +178,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ? NetworkImage(_profile!.profilePictureUrl!) as ImageProvider
                   : null,
               child: _profile!.profilePictureUrl == null
-                  ? SvgPicture.asset('assets/icons/person_outline.svg',
-                  width: 40.w, height: 40.w,
-                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn))
+                  ? Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.w),
+                  color: const Color(0x3366B2A3),
+                ),
+                padding: EdgeInsets.all(12.w),
+                child: SvgPicture.asset(
+                  'assets/icons/person_outline.svg',
+                  width: 40.w,
+                  height: 40.w,
+                  colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                ),
+              )
                   : null,
             ),
             Positioned(
@@ -216,7 +227,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               SizedBox(height: 4.h),
               Text(_profile!.phone ?? '',
                   style: AppTextStyles.dropHitText.copyWith(color: Colors.white)),
-              SizedBox(height: 4.h),
+              SizedBox(height: 8.h),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
