@@ -11,7 +11,8 @@ import 'chat_detail_screen.dart';
 
 class MessagesScreen extends StatefulWidget {
   final int initialTab;
-  const MessagesScreen({super.key, this.initialTab = 0});
+  final bool showBottomNav;
+  const MessagesScreen({super.key, this.initialTab = 0,this.showBottomNav = true});
 
   @override
   State<MessagesScreen> createState() => _MessagesScreenState();
@@ -124,7 +125,9 @@ class _MessagesScreenState extends State<MessagesScreen>
           _buildInvitationList(isCarpool: true),
         ],
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 2),
+      bottomNavigationBar: widget.showBottomNav
+          ? const AppBottomNav(currentIndex: 2)
+          : null,
     );
   }
 

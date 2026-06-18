@@ -240,7 +240,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const MessagesScreen(initialTab: 2),
+                    builder: (_) => const MessagesScreen(initialTab: 2,showBottomNav: false),
                   ),
                 ),
               ),

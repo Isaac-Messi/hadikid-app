@@ -39,6 +39,11 @@ class _OtpScreenState extends State<OtpScreen> {
       return;
     }
 
+    if (!widget.isSignUp && widget.onSuccess != null) {
+      widget.onSuccess!(_otpCtrl.text.trim());
+      return;
+    }
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -57,11 +62,7 @@ class _OtpScreenState extends State<OtpScreen> {
       if (widget.isSignUp) {
         showSuccessDialog(context, isPasswordReset: false);
       } else {
-        if (widget.onSuccess != null) {
-          widget.onSuccess!(_otpCtrl.text.trim());
-        } else {
-          context.go(AppRoutes.home);
-        }
+        context.go(AppRoutes.home);
       }
     } else {
       AppSnackBar.show(
@@ -177,7 +178,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
 
             PrimaryButton(
-              text: widget.isSignUp ? 'Next' : 'Sign In',
+              text: widget.isSignUp ? 'Next' : 'Next',
               onPressed: _verify,
             ).animate().fadeIn(delay: 400.ms, duration: 400.ms),
 

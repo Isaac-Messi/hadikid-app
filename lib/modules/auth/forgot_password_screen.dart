@@ -242,9 +242,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
 
   Widget _buildStep3() {
-    return Padding(
+    return SingleChildScrollView(
       key: const ValueKey(3),
-      padding: EdgeInsets.all(24.w),
+      padding: EdgeInsets.all(27.w),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -262,8 +262,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ],
           ),
 
-          Text('Reset Password',
-              style:AppTextStyles.large).animate().fadeIn(duration: 400.ms),
+         Center(child: Text('Reset Password',
+              style:AppTextStyles.large).animate().fadeIn(duration: 400.ms)),
 
           SizedBox(height: 12.h),
 

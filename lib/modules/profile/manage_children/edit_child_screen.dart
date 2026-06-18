@@ -33,7 +33,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
   @override
   void initState() {
     super.initState();
-    _photoPath = widget.child.photoPath;
+    _photoPath = widget.child.photoPath ?? widget.child.photoUrl;
     _existingPhotoId = widget.child.photoId;
     _nameCtrl.text = widget.child.fullName;
     _schoolCtrl.text = widget.child.schoolName;

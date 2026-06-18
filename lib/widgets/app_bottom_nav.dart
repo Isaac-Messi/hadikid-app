@@ -9,10 +9,12 @@ import '../theme/app_text_styles.dart';
 
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
+  final int badgeCount;
 
   const AppBottomNav({
     super.key,
     required this.currentIndex,
+    this.badgeCount = 0,
   });
 
   void _onTap(BuildContext context, int index) {
@@ -60,12 +62,10 @@ class AppBottomNav extends StatelessWidget {
           topLeft: Radius.circular(20.r),
           topRight: Radius.circular(20.r),
         ),
-        child: ValueListenableBuilder(
-          valueListenable: AppData().notifications,
-          builder: (context, _, __) {
-            final badgeCount = AppData().unreadCount;
-
-            return Padding(
+        child: ValueListenableBuilder<int>(
+            valueListenable: AppData().unreadCount,
+            builder: (context, count, _) {
+              return Padding(
               padding: EdgeInsets.only(bottom: 8.h),
               child: BottomNavigationBar(
               type: BottomNavigationBarType.fixed,
@@ -105,10 +105,10 @@ class AppBottomNav extends StatelessWidget {
                     child: Badge(
                       backgroundColor: Colors.red,
                       label: Text(
-                        '$badgeCount',
+                        '$count',
                         style: TextStyle(fontSize: 9.sp, color: Colors.white),
                       ),
-                      isLabelVisible: badgeCount > 0,
+                      isLabelVisible: count > 0,
                       child: _svgIcon('assets/icons/notification_outlined.svg', currentIndex == 3),
                     ),
                   ),
@@ -122,10 +122,10 @@ class AppBottomNav extends StatelessWidget {
                   label: 'Profile',
                 ),
               ],
-            ),
-            );
-          },
-        ),
+              ),
+        );
+          }
+  )
       ),
     );
   }

@@ -113,8 +113,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     Expanded(
                       child: SvgPicture.asset(
                         'assets/icons/signin.svg',
-                        height: 150.sp,
-                        width: 150.sp,
+                        height: 130.sp,
+                        width: 130.sp,
                         alignment: Alignment.center,
                       ),
                     ),

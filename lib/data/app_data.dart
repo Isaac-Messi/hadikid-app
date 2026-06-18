@@ -1,10 +1,25 @@
 import 'package:flutter/material.dart';
 import '../models/child_model.dart';
+import '../services/notification_service.dart';
 
 class AppData {
   static final AppData _instance = AppData._internal();
   factory AppData() => _instance;
   AppData._internal();
+
+  final ValueNotifier<int> unreadCount = ValueNotifier(0);
+
+  void updateUnreadCount(int count) {
+    unreadCount.value = count;
+  }
+
+  void fetchInitialCount() async {
+    final response = await NotificationService.getNotifications();
+    if (response['success'] == true) {
+      final List data = response['data'];
+      unreadCount.value = data.where((e) => e['isRead'] == false).length;
+    }
+  }
 
   List<ChildModel> children = [];
 
@@ -76,101 +91,45 @@ class AppData {
   }
 
 
-  int get unreadCount =>
-      notifications.value.where((n) => !n['read']).length;
-
-  void markAllRead() {
-    final updated = notifications.value
-        .map((n) => {...n, 'read': true})
-        .toList();
-    notifications.value = updated;
-  }
-
-  void markRead(int index) {
-    final updated = List<Map<String, dynamic>>.from(notifications.value);
-    updated[index] = {...updated[index], 'read': true};
-    notifications.value = updated;
-  }
-
-  final ValueNotifier<List<Map<String, dynamic>>> notifications =
-  ValueNotifier([
-    {
-      'type': 'carpool_invitation',
-      'title': 'New Carpool Invitation',
-      'msg': "Sarah Johnson invited you to 'Weekend Soccer Practice'",
-      'time': '5m ago',
-      'read': false,
-    },
-    {
-      'type': 'driver_assigned',
-      'title': 'Driver Assigned',
-      'msg': "Mike Thompson is now the driver for 'Morning School Run'",
-      'time': '1h ago',
-      'read': false,
-    },
-    {
-      'type': 'new_message',
-      'title': 'New Message',
-      'msg': 'Sarah: Thanks for the ride today!',
-      'time': '2h ago',
-      'read': true,
-    },
-    {
-      'type': 'carpool_updated',
-      'title': 'Carpool Updated',
-      'msg': "Time changed for 'After School Pickup' to 3:30 PM",
-      'time': '3h ago',
-      'read': true,
-    },
-    {
-      'type': 'upcoming_carpool',
-      'title': 'Upcoming Carpool',
-      'msg': "Reminder: 'Morning School Run' starts in 30 minutes",
-      'time': 'Yesterday',
-      'read': true,
-    },
-    {
-      'type': 'carpool_cancelled',
-      'title': 'Carpool Cancelled',
-      'msg': "Mike Thompson cancelled 'Weekend Practice'",
-      'time': '2 days ago',
-      'read': true,
-    },
-  ]);
-
   static Map<String, dynamic> getNotificationStyle(String type) {
     switch (type) {
-      case 'carpool_invitation':
+      case 'CARPOOL_REQUEST':
         return {
           'icon': 'assets/icons/carpool_outlined.svg',
           'color': const Color(0xFF155DFC),
           'bgColor': const Color(0xFFDBEAFE),
         };
-      case 'driver_assigned':
+      case 'CONTACT_REQUEST':
+        return {
+          'icon': 'assets/icons/person_outline.svg',
+          'color': const Color(0xFF155DFC),
+          'bgColor': const Color(0xFFDBEAFE),
+        };
+      case 'DRIVER_UPDATED':
         return {
           'icon': 'assets/icons/car.svg',
           'color': const Color(0xFF009966),
           'bgColor': const Color(0xFFD0FAE5),
         };
-      case 'new_message':
+      case 'MESSAGE':
         return {
           'icon': 'assets/icons/chat.svg',
           'color': const Color(0xFF9810FA),
           'bgColor': const Color(0xFFF3E8FF),
         };
-      case 'carpool_updated':
+      case 'CARPOOL_UPDATED':
         return {
           'icon': 'assets/icons/edit_outlined.svg',
           'color': const Color(0xFFF54900),
           'bgColor': const Color(0xFFFFEDD4),
         };
-      case 'upcoming_carpool':
+      case 'INFO':
         return {
           'icon': 'assets/icons/notification_outlined.svg',
           'color': const Color(0xFF155DFC),
           'bgColor': const Color(0xFFDBEAFE),
         };
-      case 'carpool_cancelled':
+      case 'WARNING':
         return {
           'icon': 'assets/icons/delete_outline.svg',
           'color': const Color(0xFFE7000B),

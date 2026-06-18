@@ -13,7 +13,7 @@ class ChildService {
       final request = http.MultipartRequest('POST', url);
       request.headers['Authorization'] = 'Bearer $token';
 
-      request.files.add(await http.MultipartFile.fromPath('image', filePath));
+      request.files.add(await http.MultipartFile.fromPath('images', filePath));
 
       final streamed = await request.send();
       final response = await http.Response.fromStream(streamed);
@@ -28,6 +28,7 @@ class ChildService {
       }
       return body;
     } catch (e) {
+      print('Error uploading photo: $e');
       return {'success': false, 'message': 'Failed to upload photo.'};
     }
   }
@@ -91,4 +92,12 @@ class ChildService {
       withAuth: true,
     );
   }
+//Get child by Id
+  static Future<Map<String, dynamic>> getChildById(String childId) async {
+    return await CustomHttp.get(
+      '/children/$childId',
+      withAuth: true,
+    );
+  }
+
 }
