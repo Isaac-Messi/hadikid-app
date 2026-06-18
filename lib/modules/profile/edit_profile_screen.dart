@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:carpooling/data/app_data.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:carpooling/widgets/app_text_field.dart';
@@ -7,12 +6,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../models/profile_model.dart';
+import '../../services/child_service.dart';
+import '../../services/profile_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 
 class EditProfileScreen extends StatefulWidget {
-  const EditProfileScreen({super.key});
+  final ProfileModel profile;
+  const EditProfileScreen({super.key, required this.profile});
 
   @override
   State<EditProfileScreen> createState() => _EditProfileScreenState();
@@ -20,74 +24,109 @@ class EditProfileScreen extends StatefulWidget {
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _nameCtrl;
-  late final TextEditingController _phoneCtrl;
-  late final TextEditingController _addressCtrl;
-  late final TextEditingController _schoolCtrl;
+  late final TextEditingController _emailCtrl;
   late final TextEditingController _bioCtrl;
+  late final TextEditingController _schoolCtrl;
+  late final TextEditingController _addressCtrl;
   late final TextEditingController _emergencyCtrl;
+  late final TextEditingController _addressLine1Ctrl;
+  late final TextEditingController _cityCtrl;
+  late final TextEditingController _stateCtrl;
+  late final TextEditingController _countryCtrl;
+  late final TextEditingController _zipCtrl;
 
   String? _photoPath;
+  String? _photoId;
 
   @override
   void initState() {
     super.initState();
-    final p = AppData().userProfile.value;
-    _nameCtrl      = TextEditingController(text: p['name']);
-    _phoneCtrl     = TextEditingController(text: p['phone']);
-    _addressCtrl   = TextEditingController(text: p['address']);
-    _schoolCtrl    = TextEditingController(text: p['school']);
-    _bioCtrl       = TextEditingController(text: p['bio']);
-    _emergencyCtrl = TextEditingController(text: p['emergency']);
-    _photoPath     = p['avatar']!.isEmpty ? null : p['avatar'];
+    final p = widget.profile;
+    _nameCtrl         = TextEditingController(text: p.name ?? '');
+    _emailCtrl        = TextEditingController(text: p.email ?? '');
+    _bioCtrl          = TextEditingController(text: p.bio ?? '');
+    _schoolCtrl       = TextEditingController(text: '');
+    _emergencyCtrl    = TextEditingController(text: p.emergencyPhone ?? '');
+    _addressCtrl      = TextEditingController(text: p.location?.addressLine1 ?? '');
+    _addressLine1Ctrl = TextEditingController(text: p.location?.addressLine1 ?? '');
+    _cityCtrl         = TextEditingController(text: p.location?.city ?? '');
+    _stateCtrl        = TextEditingController(text: p.location?.state ?? '');
+    _countryCtrl      = TextEditingController(text: p.location?.country ?? '');
+    _zipCtrl          = TextEditingController(text: p.location?.zipCode ?? '');
+    _photoPath        = p.profilePictureUrl;
   }
 
   @override
   void dispose() {
     _nameCtrl.dispose();
-    _phoneCtrl.dispose();
-    _addressCtrl.dispose();
-    _schoolCtrl.dispose();
+    _emailCtrl.dispose();
     _bioCtrl.dispose();
+    _schoolCtrl.dispose();
     _emergencyCtrl.dispose();
+    _addressCtrl.dispose();
+    _addressLine1Ctrl.dispose();
+    _cityCtrl.dispose();
+    _stateCtrl.dispose();
+    _countryCtrl.dispose();
+    _zipCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _pickPhoto() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked != null) setState(() => _photoPath = picked.path);
+    if (picked != null) {
+      setState(() => _photoPath = picked.path);
+      final uploadRes = await ChildService.uploadPhoto(picked.path);
+      if (uploadRes['success'] == true) {
+        _photoId = (uploadRes['data'] as List?)?.first?['id'];
+      }
+    }
   }
 
+  void _save() async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
 
-    void _save() {
-      if (_nameCtrl.text.trim().isEmpty) {
-        AppSnackBar.show(
-          context: context,
-          message: 'Please enter your name',
-          backgroundColor: Colors.red,
-          position: SnackPosition.bottom,
-        );
-        return;
-      }
+    final response = await ProfileService.updateProfile(
+      name: _nameCtrl.text.trim(),
+      email: _emailCtrl.text.trim(),
+      bio: _bioCtrl.text.trim(),
+      schoolName: _schoolCtrl.text.trim(),
+      emergencyPhone: _emergencyCtrl.text.trim(),
+      profilePicture: _photoId,
+      address: {
+        if (_addressLine1Ctrl.text.isNotEmpty) 'addressLine1': _addressLine1Ctrl.text.trim(),
+        if (_cityCtrl.text.isNotEmpty) 'city': _cityCtrl.text.trim(),
+        if (_stateCtrl.text.isNotEmpty) 'state': _stateCtrl.text.trim(),
+        if (_countryCtrl.text.isNotEmpty) 'country': _countryCtrl.text.trim(),
+        if (_zipCtrl.text.isNotEmpty) 'zipCode': _zipCtrl.text.trim(),
+        if (widget.profile.location?.latitude != null)
+          'latitude': widget.profile.location!.latitude,
+        if (widget.profile.location?.longitude != null)
+          'longitude': widget.profile.location!.longitude,
+      },
+    );
 
-      if (_phoneCtrl.text.trim().length < 11) {
-        AppSnackBar.show(
-          context: context,
-          message: 'Please enter a valid 11-digit phone number',
-          backgroundColor: Colors.red,
-          position: SnackPosition.bottom,
-        );
-        return;
-      }
-    AppData().userProfile.value = {
-      'name':      _nameCtrl.text.trim(),
-      'phone':     _phoneCtrl.text.trim(),
-      'address':   _addressCtrl.text.trim(),
-      'school':    _schoolCtrl.text.trim(),
-      'bio':       _bioCtrl.text.trim(),
-      'emergency': _emergencyCtrl.text.trim(),
-      'avatar':    _photoPath ?? '',
-    };
-    Navigator.pop(context);
+    if (!mounted) return;
+    context.pop();
+
+    if (response['success'] == true) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Profile updated successfully!',
+        backgroundColor: Colors.green,
+      );
+      Navigator.pop(context);
+    } else {
+      AppSnackBar.show(
+        context: context,
+        message: response['message'] ?? 'Failed to update profile.',
+        backgroundColor: Colors.red,
+      );
+    }
   }
 
   @override
@@ -171,19 +210,43 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             _buildField('Full Name',         _nameCtrl,    'assets/icons/person_outline.svg',
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))]),
 
-            _buildField('Phone Number',      _phoneCtrl,     'assets/icons/phone_outlined.svg',
-              keyboardType: TextInputType.phone, inputFormatters: [ FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(11)]),
+            _buildField('Email', _emailCtrl, 'assets/icons/email_outlined.svg',
+                keyboardType: TextInputType.emailAddress),
+
+            // Phone — readonly
+            _buildLabel('Phone Number'),
+            SizedBox(height: 8.h),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE5E7EB),
+                borderRadius: BorderRadius.circular(14.23.r),
+                border: Border.all(color: const Color(0xFFD1D5DC))),
+              child: Row(
+                children: [
+                  SvgPicture.asset('assets/icons/phone_outlined.svg', width: 20.sp, height: 20.sp,
+                    colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn)),
+                  SizedBox(width: 12.w),
+                  Text(widget.profile.phone ?? '',
+                    style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF99A1AF)),
+                  ),
+                ],
+              ),
+            ),
+
+            SizedBox(height: 12.h),
 
             _buildField('Address',           _addressCtrl,   'assets/icons/location.svg'),
+
             _buildField('School Preference', _schoolCtrl,    'assets/icons/school_outlined.svg'),
 
             _buildLabel('Bio / About'),
             SizedBox(height: 8.h),
             Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFF9FAFB),
-                borderRadius: BorderRadius.circular(14.23.r),
-                border: Border.all(color: const Color(0xFFD1D5DC))),
+                  color: const Color(0xFFF9FAFB),
+                  borderRadius: BorderRadius.circular(14.23.r),
+                  border: Border.all(color: const Color(0xFFD1D5DC))),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

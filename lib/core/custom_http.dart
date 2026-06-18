@@ -47,12 +47,33 @@ class CustomHttp {
   }
 
   static Map<String, dynamic> _parse(http.Response response) {
-    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    if (!decoded.containsKey('success')) {
-      decoded['success'] =
-          response.statusCode >= 200 && response.statusCode < 300;
+    if (response.body.isEmpty) {
+      return {
+        'success': response.statusCode >= 200 && response.statusCode < 300,
+        'message': response.statusCode >= 200 && response.statusCode < 300 ? 'Success' : 'Error',
+        'data': null
+      };
     }
-    return decoded;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        if (!decoded.containsKey('success')) {
+          decoded['success'] =
+              response.statusCode >= 200 && response.statusCode < 300;
+        }
+        return decoded;
+      }
+      return {
+        'success': response.statusCode >= 200 && response.statusCode < 300,
+        'data': decoded
+      };
+    } catch (e) {
+      return {
+        'success': response.statusCode >= 200 && response.statusCode < 300,
+        'message': 'Invalid JSON response',
+        'data': response.body
+      };
+    }
   }
 
   static Future<Map<String, dynamic>> post(
@@ -72,7 +93,7 @@ class CustomHttp {
       };
 
       var response = await http
-          .post(url, headers: headers, body: jsonEncode(body))
+          .post(url, headers: headers, body: jsonEncode(body ?? {}))
           .timeout(_timeout);
 
       if (response.statusCode == 401 && withAuth) {
@@ -80,7 +101,7 @@ class CustomHttp {
         if (newToken != null) {
           headers['Authorization'] = 'Bearer $newToken';
           response = await http
-              .post(url, headers: headers, body: jsonEncode(body))
+              .post(url, headers: headers, body: jsonEncode(body ?? {}))
               .timeout(_timeout);
         }
       }
@@ -147,7 +168,7 @@ class CustomHttp {
       };
 
       var response = await http
-          .put(url, headers: headers, body: jsonEncode(body))
+          .put(url, headers: headers, body: jsonEncode(body ?? {}))
           .timeout(_timeout);
 
       if (response.statusCode == 401 && withAuth) {
@@ -155,7 +176,7 @@ class CustomHttp {
         if (newToken != null) {
           headers['Authorization'] = 'Bearer $newToken';
           response = await http
-              .put(url, headers: headers, body: jsonEncode(body))
+              .put(url, headers: headers, body: jsonEncode(body ?? {}))
               .timeout(_timeout);
         }
       }
@@ -224,7 +245,7 @@ class CustomHttp {
       };
 
       var response = await http
-          .patch(url, headers: headers, body: jsonEncode(body))
+          .patch(url, headers: headers, body: jsonEncode(body ?? {}))
           .timeout(_timeout);
 
       if (response.statusCode == 401 && withAuth) {
@@ -232,7 +253,7 @@ class CustomHttp {
         if (newToken != null) {
           headers['Authorization'] = 'Bearer $newToken';
           response = await http
-              .patch(url, headers: headers, body: jsonEncode(body))
+              .patch(url, headers: headers, body: jsonEncode(body ?? {}))
               .timeout(_timeout);
         }
       }

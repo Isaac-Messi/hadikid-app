@@ -26,13 +26,17 @@ class NotificationModel {
     );
   }
 
-  factory NotificationModel.fromJson(Map<String, dynamic> json) =>
-      NotificationModel(
-        id: json['id'] ?? '',
-        title: json['title'] ?? '',
-        message: json['message'] ?? '',
-        type: json['type'] ?? 'INFO',
-        isRead: json['isRead'] ?? false,
-        createdAt: json['createdAt'] ?? '',
-      );
+  factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    return NotificationModel(
+      id: (json['id'] ?? json['_id'])?.toString() ?? '',
+      title: json['title']?.toString() ?? '',
+      message: json['message']?.toString() ?? '',
+      type: json['type']?.toString() ?? 'INFO',
+      isRead: json['is_read'] == true || 
+              json['isRead'] == true || 
+              json['is_read'] == 1 || 
+              json['isRead'] == 1,
+      createdAt: (json['createdAt'] ?? json['created_at'])?.toString() ?? '',
+    );
+  }
 }

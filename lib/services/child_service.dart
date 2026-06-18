@@ -23,7 +23,7 @@ class ChildService {
       if (body['success'] == true && body['data'] is List && (body['data'] as List).isNotEmpty) {
         return {
           'success': true,
-          'data': (body['data'] as List).first
+          'data': (body['data'] as List)
         };
       }
       return body;

@@ -1,16 +1,25 @@
 import 'package:flutter/material.dart';
 import '../models/child_model.dart';
+import '../models/profile_model.dart';
 import '../services/notification_service.dart';
 
 class AppData {
   static final AppData _instance = AppData._internal();
+
   factory AppData() => _instance;
   AppData._internal();
 
   final ValueNotifier<int> unreadCount = ValueNotifier(0);
+  final ValueNotifier<List<ChildModel>> children = ValueNotifier([]);
+  final ValueNotifier<ProfileModel?> profile = ValueNotifier(null);
+
 
   void updateUnreadCount(int count) {
     unreadCount.value = count;
+  }
+
+  void updateChildren(List<ChildModel> newChildren) {
+    children.value = newChildren;
   }
 
   void fetchInitialCount() async {
@@ -21,7 +30,6 @@ class AppData {
     }
   }
 
-  List<ChildModel> children = [];
 
   // ── User profile ──
   final ValueNotifier<Map<String, String>> userProfile = ValueNotifier({

@@ -2,9 +2,10 @@ import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
-import '../auth/success_screen.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -144,14 +145,52 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             // Save Button
             PrimaryButton(
               text: 'Save Password',
-              onPressed: () {
-                if (_oldPassCtrl.text.isNotEmpty &&
-                    _passCtrl.text.isNotEmpty &&
-                    _passCtrl.text == _confirmCtrl.text) {
-                  showSuccessDialog(context, isPasswordReset: true);
+              onPressed: () async {
+                if (_oldPassCtrl.text.isEmpty || _passCtrl.text.isEmpty || _confirmCtrl.text.isEmpty) {
+                  AppSnackBar.show(context: context, message: 'Please fill all fields', backgroundColor: Colors.red);
+                  return;
+                }
+
+                if (_passCtrl.text != _confirmCtrl.text) {
+                  AppSnackBar.show(context: context, message: 'New passwords do not match!', backgroundColor: Colors.red);
+                  return;
+                }
+
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (context) => const Center(child: CircularProgressIndicator()),
+                );
+
+                final response = await AuthService.changePassword(
+                  currentPassword: _oldPassCtrl.text.trim(),
+                  newPassword: _passCtrl.text.trim(),
+                );
+
+                if (!mounted) return;
+                Navigator.pop(context);
+
+                if (response['success'] == true) {
+                  _oldPassCtrl.clear();
+                  _passCtrl.clear();
+                  _confirmCtrl.clear();
+
+                  AppSnackBar.show(
+                    context: context,
+                    message: 'Password changed successfully!',
+                    backgroundColor: Colors.green,
+                  );
+
+                  Navigator.pop(context);
+                } else {
+                  AppSnackBar.show(
+                    context: context,
+                    message: response['message'] ?? 'Failed to change password.',
+                    backgroundColor: Colors.red,
+                  );
                 }
               },
-            ).animate().fadeIn(delay: 300.ms, duration: 400.ms),
+            ),
           ],
         ),
       ),

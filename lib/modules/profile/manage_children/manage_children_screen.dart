@@ -33,11 +33,14 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
   Future<void> _fetchChildren() async {
     setState(() => _isLoading = true);
     final response = await ChildService.getChildren();
+
     if (response['success'] == true) {
       final data = response['data'] as List<dynamic>;
+      final fetchedChildren = data.map((e) => ChildModel.fromJson(e)).toList();
+
       setState(() {
-        _children = data.map((e) => ChildModel.fromJson(e)).toList();
-        AppData().children = _children;
+        _children = fetchedChildren;
+        AppData().children.value = fetchedChildren;
       });
     }
     setState(() => _isLoading = false);
@@ -76,7 +79,10 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                 MaterialPageRoute(builder: (_) => const AddChildScreen()),
               );
               if (result != null && result is ChildModel) {
-                setState(() => _children.add(result));
+                setState(() {
+                  _children.add(result);
+                });
+                AppData().children.value = List.from(_children);
               }
             },
             child: Container(
@@ -175,8 +181,11 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
         if (response['success'] == true) {
           setState(() {
             _children.removeWhere((c) => c.id == childToDelete.id);
-            AppData().children.removeWhere((c) => c.id == childToDelete.id);
+            final updatedList = List<ChildModel>.from(AppData().children.value);
+            updatedList.removeWhere((c) => c.id == childToDelete.id);
+            AppData().children.value = updatedList;
           });
+
           if (isFromDetailScreen && mounted) Navigator.pop(context);
         } else {
           if (mounted) {

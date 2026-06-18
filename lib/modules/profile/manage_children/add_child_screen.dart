@@ -82,7 +82,6 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
     if (response['success'] == true) {
       final newChild = ChildModel.fromJson(response['data']);
-      AppData().children.add(newChild);
 
       AppSnackBar.show(context: context, message: 'Child added successfully!', backgroundColor: Colors.green);
       Navigator.pop(context, newChild);

@@ -86,6 +86,21 @@ class AuthService {
     );
   }
 
+  // Change Password
+  static Future<Map<String, dynamic>> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    return await CustomHttp.post(
+      '/users/change-password',
+      withAuth: true,
+      body: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+    );
+  }
+
   // Refresh Token
 
   static Future<Map<String, dynamic>> refreshToken({

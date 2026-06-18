@@ -7,7 +7,6 @@ import '../../data/app_data.dart';
 import '../../models/notification_model.dart';
 import '../../services/notification_service.dart';
 import '../../widgets/app_bottom_nav.dart';
-
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -16,13 +15,10 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
-  bool _showUnread = false;
+  bool _showUnreadOnly = false;
   bool _isLoading = true;
   List<NotificationModel> _notifications = [];
-
-  List<NotificationModel> get _filtered => _showUnread
-      ? _notifications.where((n) => !n.isRead).toList()
-      : _notifications;
+  List<NotificationModel> _displayNotifications = [];
 
   @override
   void initState() {
@@ -30,8 +26,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _fetchNotifications();
   }
 
-  void _updateBadgeCount() {
-    AppData().unreadCount.value = _notifications.where((n) => !n.isRead).length;
+  void _updateGlobalBadgeCount() {
+    final count = _notifications.where((n) => !n.isRead).length;
+    AppData().unreadCount.value = count;
+  }
+
+
+  void _updateDisplayList() {
+    setState(() {
+      if (_showUnreadOnly) {
+        _displayNotifications = _notifications.where((n) => !n.isRead).toList();
+      } else {
+        _displayNotifications = List.from(_notifications);
+      }
+    });
   }
 
   Future<void> _fetchNotifications() async {
@@ -40,44 +48,51 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (response['success'] == true) {
       final data = response['data'] as List<dynamic>;
       _notifications = data.map((e) => NotificationModel.fromJson(e)).toList();
-      _updateBadgeCount();
+      _updateDisplayList();
+      _updateGlobalBadgeCount();
     }
     setState(() => _isLoading = false);
   }
 
-  Future<void> _markAsRead(int index) async {
-    final n = _filtered[index];
+  Future<void> _markAsRead(NotificationModel n) async {
     if (n.isRead) return;
+    setState(() {
+      final globalIdx = _notifications.indexWhere((e) => e.id == n.id);
+      if (globalIdx != -1) {
+        _notifications[globalIdx] = _notifications[globalIdx].copyWith(isRead: true);
+      }
+      final displayIdx = _displayNotifications.indexWhere((e) => e.id == n.id);
+      if (displayIdx != -1) {
+        _displayNotifications[displayIdx] = _displayNotifications[displayIdx].copyWith(isRead: true);
+      }
+    });
 
-    final response = await NotificationService.markAsRead(n.id);
-    if (response['success'] == true) {
-      setState(() {
-        final globalIndex = _notifications.indexWhere((e) => e.id == n.id);
-        if (globalIndex != -1) {
-          _notifications[globalIndex] = _notifications[globalIndex].copyWith(isRead: true);
-        }
-      });
-      _updateBadgeCount();
+    if (AppData().unreadCount.value > 0) {
+      AppData().unreadCount.value--;
+    }
+    try {
+      final response = await NotificationService.markAsRead(n.id);
+      if (response['success'] != true) {
+        _fetchNotifications();
+      }
+    } catch (e) {
+      _fetchNotifications();
     }
   }
 
-
   Future<void> _markAllRead() async {
     final unread = _notifications.where((n) => !n.isRead).toList();
-    for (final n in unread) {
-      await NotificationService.markAsRead(n.id);
-    }
+    if (unread.isEmpty) return;
+
     setState(() {
-      _notifications = _notifications.map((n) => NotificationModel(
-        id: n.id,
-        title: n.title,
-        message: n.message,
-        type: n.type,
-        isRead: true,
-        createdAt: n.createdAt,
-      )).toList();
+      _notifications = _notifications.map((n) => n.copyWith(isRead: true)).toList();
+      _displayNotifications = _displayNotifications.map((n) => n.copyWith(isRead: true)).toList();
     });
-    _updateBadgeCount();
+    AppData().unreadCount.value = 0;
+
+    try {
+      await Future.wait(unread.map((n) => NotificationService.markAsRead(n.id)));
+    } catch (_) {}
   }
 
 
@@ -121,7 +136,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             const SliverFillRemaining(
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (_filtered.isEmpty)
+          else if (_displayNotifications.isEmpty)
             SliverFillRemaining(
               child: Center(
                 child: Text('No notifications',
@@ -133,26 +148,34 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 4.h),
               sliver: SliverList(
                 delegate: SliverChildBuilderDelegate(
-                      (_, i) => _notificationCard(_filtered[i], i),
-                  childCount: _filtered.length,
+                      (_, i) => _notificationCard(_displayNotifications[i], i),
+                  childCount: _displayNotifications.length,
                 ),
               ),
             ),
         ],
       ),
-      bottomNavigationBar:  const AppBottomNav(currentIndex: 3),
+      bottomNavigationBar: const AppBottomNav(currentIndex: 3),
     );
   }
+
 
   Widget _buildToggle() {
     return Row(
       children: [
-        _toggleBtn('All', !_showUnread, () => setState(() => _showUnread = false)),
+        _toggleBtn('All', !_showUnreadOnly, () {
+          _showUnreadOnly = false;
+          _updateDisplayList();
+        }),
         SizedBox(width: 8.w),
-        _toggleBtn('Unread', _showUnread, () => setState(() => _showUnread = true)),
+        _toggleBtn('Unread', _showUnreadOnly, () {
+          _showUnreadOnly = true;
+          _updateDisplayList();
+        }),
       ],
     );
   }
+
 
   Widget _toggleBtn(String label, bool active, VoidCallback onTap) {
     return GestureDetector(
@@ -178,7 +201,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final style = AppData.getNotificationStyle(n.type);
 
     return GestureDetector(
-      onTap: () => _markAsRead(i),
+      key: ValueKey(n.id),
+      onTap: () => _markAsRead(n),
       child: Container(
         margin: EdgeInsets.only(bottom: 13.h),
         padding: EdgeInsets.all(16.w),
@@ -202,7 +226,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             Container(
               width: 48.77.w,
               height: 48.77.w,
-              padding: EdgeInsets.only(left: 12.19.w, right: 12.21.w),
+              padding: EdgeInsets.all(12.w),
               decoration: BoxDecoration(
                 color: style['bgColor'] as Color,
                 shape: BoxShape.circle,
@@ -248,7 +272,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
           ],
         ),
-      ).animate().fadeIn(delay: (i * 80).ms, duration: 300.ms).slideY(begin: 0.1),
+      ).animate().fadeIn(delay: (i * 10).ms, duration: 200.ms),
     );
   }
 

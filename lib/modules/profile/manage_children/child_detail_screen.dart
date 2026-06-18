@@ -52,8 +52,11 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
     if (result != null && result is ChildModel) {
       setState(() {
         _currentChild = result;
-        final index = AppData().children.indexWhere((c) => c.id == _currentChild.id);
-        if (index != -1) AppData().children[index] = result;
+        final currentList = List<ChildModel>.from(AppData().children.value);
+        final index = currentList.indexWhere((c) => c.id == _currentChild.id);
+        if (index != -1) { currentList[index] = result;
+          AppData().children.value = currentList;
+        }
       });
     }
   }

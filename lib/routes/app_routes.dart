@@ -1,4 +1,6 @@
+import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
+import '../core/app_storage.dart';
 import '../modules/carpools/my_carpools_screen.dart';
 import '../modules/carpools/nearby_families_screen.dart';
 import '../modules/carpools/route_map_screen.dart';
@@ -37,6 +39,27 @@ class AppRoutes {
 
 final appRouter = GoRouter(
   initialLocation: AppRoutes.splash,
+
+  redirect: (BuildContext context, GoRouterState state) async {
+    final token = await AppStorage.getAccessToken();
+    final bool loggedIn = token != null && token.isNotEmpty;
+
+    final bool isSplash = state.uri.toString() == AppRoutes.splash;
+    final bool isAuthRoute = state.uri.toString() == AppRoutes.signIn ||
+        state.uri.toString() == AppRoutes.signUp ||
+        state.uri.toString() == AppRoutes.welcome;
+
+    if (loggedIn && (isSplash || isAuthRoute)) {
+      return AppRoutes.home;
+    }
+
+    if (!loggedIn && !isSplash && !isAuthRoute && state.uri.toString() != AppRoutes.otp && state.uri.toString() != AppRoutes.forgotPassword) {
+      return AppRoutes.welcome;
+    }
+
+    return null;
+  },
+
   routes: [
     GoRoute(path: AppRoutes.splash,         builder: (c, s) => const SplashScreen()),
     GoRoute(path: AppRoutes.welcome,        builder: (c, s) => const WelcomeScreen()),

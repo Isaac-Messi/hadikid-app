@@ -114,9 +114,16 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
         if (_isEditMode && _editingChildId != null) {
           final index = _children.indexWhere((c) => c.id == _editingChildId);
           if (index != -1) _children[index] = newChild;
+          final currentList = List<ChildModel>.from(AppData().children.value);
+          final appIndex = currentList.indexWhere((c) => c.id == _editingChildId);
+          if (appIndex != -1) currentList[appIndex] = newChild;
+          AppData().children.value = currentList;
+
         } else {
           _children.add(newChild);
-          AppData().children.add(newChild);
+          final currentList = List<ChildModel>.from(AppData().children.value);
+          currentList.add(newChild);
+          AppData().children.value = currentList;
         }
         _showForm = false;
         _isEditMode = false;
@@ -285,10 +292,12 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             _schoolCtrl.text = c.schoolName;
             _gradeCtrl.text  = c.grade;
             _selectedRelationship = ChildRelationshipType.values.firstWhere(
-                  (e) => e.displayName == c.relationship,
+                  (e) => e.value == c.relationship.toUpperCase() ||
+                  e.displayName.toLowerCase() == c.relationship.toLowerCase(),
               orElse: () => ChildRelationshipType.mother,
             );
-            _photoPath = c.photoPath;
+
+            _photoPath = c.photoUrl ?? c.photoPath;
             setState(() {
               _isEditMode = true;
               _showForm = true;
@@ -343,12 +352,15 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                     child: CircleAvatar(
                       radius: 58.r,
                       backgroundColor: const Color(0x3366B2A3),
-                      backgroundImage: _photoPath != null ? FileImage(File(_photoPath!)) : null,
+                      backgroundImage: _photoPath != null
+                          ? (_photoPath!.startsWith('http')
+                          ? NetworkImage(_photoPath!) as ImageProvider
+                          : FileImage(File(_photoPath!)))
+                          : null,
                       child: _photoPath == null
                           ? SvgPicture.asset(
                         'assets/icons/person_outline.svg',
-                        width: 58.w,
-                        height: 58.w,
+                        width: 58.w, height: 58.w,
                         colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
                       )
                           : null,

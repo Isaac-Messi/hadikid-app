@@ -8,6 +8,7 @@ class NotificationService {
   static Future<Map<String, dynamic>> markAsRead(String notificationId) async {
     return await CustomHttp.post(
       '/notifications/$notificationId/read',
+      body: {},
       withAuth: true,
     );
   }
