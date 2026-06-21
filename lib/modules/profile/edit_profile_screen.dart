@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/profile_model.dart';
@@ -37,6 +39,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   String? _photoPath;
   String? _photoId;
+  double? _latitude;
+  double? _longitude;
+  bool _isGettingLocation = false;
 
   @override
   void initState() {
@@ -45,7 +50,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _nameCtrl         = TextEditingController(text: p.name ?? '');
     _emailCtrl        = TextEditingController(text: p.email ?? '');
     _bioCtrl          = TextEditingController(text: p.bio ?? '');
-    _schoolCtrl       = TextEditingController(text: '');
+    _schoolCtrl = TextEditingController(text: p.schoolName ?? '');
     _emergencyCtrl    = TextEditingController(text: p.emergencyPhone ?? '');
     _addressCtrl      = TextEditingController(text: p.location?.addressLine1 ?? '');
     _addressLine1Ctrl = TextEditingController(text: p.location?.addressLine1 ?? '');
@@ -54,6 +59,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _countryCtrl      = TextEditingController(text: p.location?.country ?? '');
     _zipCtrl          = TextEditingController(text: p.location?.zipCode ?? '');
     _photoPath        = p.profilePictureUrl;
+    _latitude  = p.location?.latitude;
+    _longitude = p.location?.longitude;
   }
 
   @override
@@ -83,6 +90,90 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  Future<void> _getCurrentLocation() async {
+    bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      if (mounted) {
+        AppSnackBar.show(
+          context: context,
+          message: 'Location service is disabled.',
+          backgroundColor: Colors.red,
+        );
+      }
+      return;
+    }
+
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        if (mounted) {
+          AppSnackBar.show(
+            context: context,
+            message: 'Location permission denied.',
+            backgroundColor: Colors.red,
+          );
+        }
+        return;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      if (mounted) {
+        AppSnackBar.show(
+          context: context,
+          message: 'Location permission permanently denied.',
+          backgroundColor: Colors.red,
+        );
+      }
+      return;
+    }
+
+    setState(() => _isGettingLocation = true);
+
+    try {
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      final placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      if (placemarks.isNotEmpty) {
+        final place = placemarks.first;
+        setState(() {
+          _latitude  = position.latitude;
+          _longitude = position.longitude;
+
+          final addressParts = [
+            place.street,
+            place.subLocality,
+            place.locality,
+          ].where((e) => e != null && e.isNotEmpty).join(', ');
+
+          _addressCtrl.text      = addressParts;
+          _addressLine1Ctrl.text = place.street ?? '';
+          _cityCtrl.text         = place.locality ?? '';
+          _stateCtrl.text        = place.administrativeArea ?? '';
+          _countryCtrl.text      = place.country ?? '';
+          _zipCtrl.text          = place.postalCode ?? '';
+          _isGettingLocation     = false;
+        });
+      }
+    } catch (e) {
+      setState(() => _isGettingLocation = false);
+      if (mounted) {
+        AppSnackBar.show(
+          context: context,
+          message: 'Failed to get location.',
+          backgroundColor: Colors.red,
+        );
+      }
+    }
+  }
+
   void _save() async {
     showDialog(
       context: context,
@@ -99,14 +190,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       profilePicture: _photoId,
       address: {
         if (_addressLine1Ctrl.text.isNotEmpty) 'addressLine1': _addressLine1Ctrl.text.trim(),
-        if (_cityCtrl.text.isNotEmpty) 'city': _cityCtrl.text.trim(),
-        if (_stateCtrl.text.isNotEmpty) 'state': _stateCtrl.text.trim(),
-        if (_countryCtrl.text.isNotEmpty) 'country': _countryCtrl.text.trim(),
-        if (_zipCtrl.text.isNotEmpty) 'zipCode': _zipCtrl.text.trim(),
-        if (widget.profile.location?.latitude != null)
-          'latitude': widget.profile.location!.latitude,
-        if (widget.profile.location?.longitude != null)
-          'longitude': widget.profile.location!.longitude,
+        if (_cityCtrl.text.isNotEmpty)         'city':         _cityCtrl.text.trim(),
+        if (_stateCtrl.text.isNotEmpty)        'state':        _stateCtrl.text.trim(),
+        if (_countryCtrl.text.isNotEmpty)      'country':      _countryCtrl.text.trim(),
+        if (_zipCtrl.text.isNotEmpty)          'zipCode':      _zipCtrl.text.trim(),
+        if (_latitude != null)                 'latitude':     _latitude,
+        if (_longitude != null)                'longitude':    _longitude,
       },
     );
 
@@ -179,6 +268,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           backgroundImage: _photoPath != null
                               ? (_photoPath!.startsWith('assets/')
                               ? AssetImage(_photoPath!) as ImageProvider
+                              : _photoPath!.startsWith('http')
+                              ? NetworkImage(_photoPath!) as ImageProvider
                               : FileImage(File(_photoPath!)))
                               : null,
                           child: _photoPath == null
@@ -219,13 +310,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E7EB),
-                borderRadius: BorderRadius.circular(14.23.r),
-                border: Border.all(color: const Color(0xFFD1D5DC))),
+                  color: const Color(0xFFE5E7EB),
+                  borderRadius: BorderRadius.circular(14.23.r),
+                  border: Border.all(color: const Color(0xFFD1D5DC))),
               child: Row(
                 children: [
                   SvgPicture.asset('assets/icons/phone_outlined.svg', width: 20.sp, height: 20.sp,
-                    colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn)),
+                      colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn)),
                   SizedBox(width: 12.w),
                   Text(widget.profile.phone ?? '',
                     style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF99A1AF)),
@@ -236,7 +327,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
             SizedBox(height: 12.h),
 
-            _buildField('Address',           _addressCtrl,   'assets/icons/location.svg'),
+            _buildLabel('Address'),
+            SizedBox(height: 8.h),
+            AppTextField(
+              hintText: 'Tap to get current location',
+              borderColor: const Color(0xFFD1D5DC),
+              borderRadius: 14.23.r,
+              controller: _addressCtrl,
+              fillColor: const Color(0xFFF9FAFB),
+              readOnly: true,
+              onTap: _getCurrentLocation,
+              prefixIcon: Padding(
+                padding: const EdgeInsets.all(0),
+                child: SvgPicture.asset(
+                  'assets/icons/location.svg',
+                  colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn),
+                  width: 20.sp,
+                  height: 20.sp,
+                ),
+              ),
+              suffixIcon: _isGettingLocation
+                  ? Padding(
+                padding: EdgeInsets.all(12.w),
+                child: SizedBox(
+                  width: 20.w,
+                  height: 20.w,
+                  child: const CircularProgressIndicator(strokeWidth: 2),
+                ),
+              )
+                  : Icon(Icons.my_location, size: 20.sp, color: const Color(0xFF99A1AF)),
+            ),
+            SizedBox(height: 14.h),
 
             _buildField('School Preference', _schoolCtrl,    'assets/icons/school_outlined.svg'),
 

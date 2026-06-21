@@ -6,7 +6,8 @@ import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
-import '../../data/app_data.dart';
+import '../../core/app_storage.dart';
+import '../../services/carpool_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../inbox/chat_detail_screen.dart';
 import '../../widgets/custom_delete_dialog.dart';
@@ -16,10 +17,11 @@ import 'create_carpool_screen.dart';
 class CarpoolDetailScreen extends StatefulWidget {
   final Map<String, dynamic> carpool;
   final int carpoolIndex;
+
   const CarpoolDetailScreen({
     super.key,
     required this.carpool,
-    required this.carpoolIndex,
+    this.carpoolIndex = -1,
   });
 
   @override
@@ -27,40 +29,304 @@ class CarpoolDetailScreen extends StatefulWidget {
 }
 
 class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
-  final List<Map<String, dynamic>> _members = [
-    {
-      'name': 'You',
-      'avatar': 'assets/images/avatar2.jpg',
-      'isVerified': true,
-      'children': ['Emma', 'Liam'],
-    },
-    {
-      'name': 'Sarah Johnson',
-      'avatar': 'assets/images/avatar.jpg',
-      'isVerified': true,
-      'children': ['Olivia'],
-    },
-    {
-      'name': 'Mike Thompson',
-      'avatar': 'assets/images/avatar1.jpg',
-      'isVerified': false,
-      'children': ['Noah', 'Sophia'],
-    },
-  ];
-
+  Map<String, dynamic> _carpool = {};
+  List<Map<String, dynamic>> _members = [];
   final Set<int> _expandedMembers = {};
+
+  bool _isLoading = true;
+  bool _isSubmitting = false;
+  String? _myUserId;
+  bool _isCurrentUserDriver = false;
+
+  String? get _carpoolId =>
+      _carpool['id']?.toString() ?? widget.carpool['id']?.toString();
+
+  Map<String, dynamic> get _carpoolView => _buildCarpoolView(_carpool);
 
   @override
   void initState() {
     super.initState();
-    _expandedMembers.addAll(List.generate(_members.length, (i) => i));
+    _carpool = Map<String, dynamic>.from(widget.carpool);
+    _initScreen();
   }
 
-  void _deleteCarpool() {
-    AppData().carpools.value.removeWhere(
-            (item) => item['title'] == widget.carpool['title']);
-    AppData().carpools.notifyListeners();
-    Navigator.pop(context);
+  Future<void> _initScreen() async {
+    _myUserId = await AppStorage.getUserId();
+    if (_carpoolId != null && _carpoolId!.isNotEmpty) {
+      await _loadCarpoolDetails();
+    } else {
+      setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _loadCarpoolDetails() async {
+    if (_carpoolId == null || _carpoolId!.isEmpty) return;
+
+    setState(() => _isLoading = true);
+
+    final result = await CarpoolService.getCarpoolDetails(_carpoolId!);
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      final data = result['data'] as Map<String, dynamic>? ?? {};
+      setState(() {
+        _carpool = data;
+        _members = _parseMembers(data['members'] as List<dynamic>? ?? []);
+        _isCurrentUserDriver = _resolveIsCurrentUserDriver(data);
+        _expandedMembers
+          ..clear()
+          ..addAll(List.generate(_members.length, (i) => i));
+        _isLoading = false;
+      });
+    } else {
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to load carpool')),
+      );
+    }
+  }
+
+  bool _resolveIsCurrentUserDriver(Map<String, dynamic> data) {
+    final driverId = data['driverId']?.toString();
+    if (_myUserId != null && driverId != null && driverId == _myUserId) {
+      return true;
+    }
+
+    final members = data['members'] as List<dynamic>? ?? [];
+    for (final member in members) {
+      final map = member as Map<String, dynamic>;
+      final role = map['role']?.toString().toUpperCase();
+      final userId = map['userId']?.toString() ??
+          map['user']?['id']?.toString();
+      if (role == 'DRIVER' && _myUserId != null && userId == _myUserId) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  List<Map<String, dynamic>> _parseMembers(List<dynamic> members) {
+    return members.map((member) {
+      final map = member as Map<String, dynamic>;
+      final user = map['user'] as Map<String, dynamic>? ?? {};
+      final profilePicture = user['profilePicture'];
+      String? avatarUrl;
+      if (profilePicture is Map<String, dynamic>) {
+        avatarUrl = profilePicture['url']?.toString();
+      }
+
+      final children = (map['children'] as List<dynamic>? ?? [])
+          .map((child) {
+        if (child is Map<String, dynamic>) {
+          return child['name']?.toString() ?? '';
+        }
+        return child.toString();
+      })
+          .where((name) => name.isNotEmpty)
+          .toList();
+
+      final userId = user['id'] ?? map['userId'];
+
+      return {
+        'userId': userId,
+        'name': user['name']?.toString() ?? 'Member',
+        'avatar': avatarUrl,
+        'isVerified': user['isPhoneVerified'] == true ||
+            user['isFaceVerified'] == true ||
+            user['isEmailVerified'] == true,
+        'children': children,
+        'role': map['role']?.toString() ?? '',
+        'info': user['bio']?.toString() ?? 'Community Member',
+        'rating': user['rating'] ?? 0,
+        'reviews': user['ratingCount'] ?? 0,
+      };
+    }).toList();
+  }
+
+  Map<String, dynamic> _buildCarpoolView(Map<String, dynamic> raw) {
+    final pickup = raw['pickup'] as Map<String, dynamic>? ?? {};
+    final dropoff = raw['dropoff'] as Map<String, dynamic>? ?? {};
+    final repeatRule = raw['repeatRule'] as Map<String, dynamic>? ?? {};
+    final members = raw['members'] as List<dynamic>? ?? [];
+
+    String driver = 'No Driver';
+    String? driverAvatar;
+
+    if (raw['driverId'] != null) {
+      final driverObj = raw['driver'];
+      if (driverObj is Map<String, dynamic>) {
+        driver = driverObj['name']?.toString() ?? 'Driver';
+        final pic = driverObj['profilePicture'];
+        if (pic is Map<String, dynamic>) {
+          driverAvatar = pic['url']?.toString();
+        }
+      }
+    } else {
+      for (final member in members) {
+        final map = member as Map<String, dynamic>;
+        if (map['role']?.toString().toUpperCase() == 'DRIVER') {
+          final user = map['user'] as Map<String, dynamic>? ?? {};
+          driver = user['name']?.toString() ?? 'Driver';
+          final pic = user['profilePicture'];
+          if (pic is Map<String, dynamic>) {
+            driverAvatar = pic['url']?.toString();
+          }
+          break;
+        }
+      }
+    }
+
+    if (_isCurrentUserDriver) {
+      driver = 'You';
+    }
+
+    return {
+      'id': raw['id']?.toString() ?? '',
+      'title': raw['title']?.toString() ?? '',
+      'status': _normalizeStatus(raw['status']?.toString()),
+      'date': _formatDate(repeatRule),
+      'from': pickup['addressLine1']?.toString() ?? '',
+      'to': dropoff['addressLine1']?.toString() ?? '',
+      'notes': raw['notes']?.toString() ?? '',
+      'driver': driver,
+      'driver_avatar': driverAvatar,
+      'conversationId': raw['conversationId']?.toString(),
+      'pickup': pickup,
+      'dropoff': dropoff,
+    };
+  }
+
+  String _normalizeStatus(String? status) {
+    switch (status?.toUpperCase()) {
+      case 'ACTIVE':
+        return 'Active';
+      case 'PENDING':
+        return 'Pending';
+      default:
+        return status ?? 'Pending';
+    }
+  }
+
+  String _formatDate(Map<String, dynamic> repeatRule) {
+    final timeOfDay = repeatRule['timeOfDay']?.toString() ?? '';
+    final startDateRaw = repeatRule['startDate']?.toString() ?? '';
+
+    if (startDateRaw.isNotEmpty) {
+      final parsed = DateTime.tryParse(startDateRaw);
+      if (parsed != null) {
+        final uiDate =
+            '${parsed.month.toString().padLeft(2, '0')}/${parsed.day.toString().padLeft(2, '0')}/${parsed.year}';
+        return timeOfDay.isNotEmpty ? '$uiDate • $timeOfDay' : uiDate;
+      }
+    }
+
+    return timeOfDay.isNotEmpty ? timeOfDay : 'No Date';
+  }
+
+  bool _hasDriver(Map<String, dynamic> c) {
+    if (_carpool['driverId'] != null) return true;
+    return (c['driver'] ?? '').toString().toLowerCase() != 'no driver';
+  }
+
+  bool _isActive(Map<String, dynamic> c) {
+    final status = c['status']?.toString().toUpperCase();
+    if (status == 'ACTIVE' || status == 'Active') return true;
+    if (status == 'PENDING' || status == 'Pending') return false;
+    return _hasDriver(c);
+  }
+
+  ImageProvider? _avatarImage(String? avatar) {
+    if (avatar == null || avatar.isEmpty) return null;
+    if (avatar.startsWith('http')) return NetworkImage(avatar);
+    return AssetImage(avatar);
+  }
+
+  Future<void> _deleteCarpool() async {
+    if (_carpoolId == null) return;
+
+    setState(() => _isSubmitting = true);
+    final result = await CarpoolService.deleteCarpool(_carpoolId!);
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (result['success'] == true) {
+      Navigator.pop(context, true);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to delete carpool')),
+      );
+    }
+  }
+
+  Future<void> _assignMyselfAsDriver() async {
+    if (_carpoolId == null) return;
+
+    setState(() => _isSubmitting = true);
+    final result = await CarpoolService.assignMyselfAsDriver(_carpoolId!);
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (result['success'] == true) {
+      await _loadCarpoolDetails();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('You are now the driver')),
+        );
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to assign driver')),
+      );
+    }
+  }
+
+  Future<void> _resignFromDrivingSeat() async {
+    if (_carpoolId == null) return;
+
+    setState(() => _isSubmitting = true);
+    final result = await CarpoolService.resignFromDrivingSeat(_carpoolId!);
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (result['success'] == true) {
+      await _loadCarpoolDetails();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Removed from driver seat')),
+        );
+      }
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to remove driver')),
+      );
+    }
+  }
+
+  Future<void> _startTrip(BuildContext context, Map<String, dynamic> c) async {
+    if (_carpoolId == null) return;
+
+    setState(() => _isSubmitting = true);
+    final result = await CarpoolService.startRound(_carpoolId!);
+
+    if (!mounted) return;
+    setState(() => _isSubmitting = false);
+
+    if (result['success'] == true) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ReadyToStartScreen(carpool: c),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to start trip')),
+      );
+    }
   }
 
   void _showSelectDriverSheet(BuildContext context) {
@@ -69,7 +335,8 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
       builder: (_) => Padding(
         padding: EdgeInsets.all(24.w),
         child: Column(
@@ -78,58 +345,68 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
           children: [
             Center(
               child: Container(
-                width: 40.w, height: 4.h,
+                width: 40.w,
+                height: 4.h,
                 decoration: BoxDecoration(
-                    color: const Color(0xFFE5E7EB),
-                    borderRadius: BorderRadius.circular(10.r)),
+                  color: const Color(0xFFE5E7EB),
+                  borderRadius: BorderRadius.circular(10.r),
+                ),
               ),
             ),
             SizedBox(height: 16.h),
             Text('Select a Driver', style: AppTextStyles.heading),
             SizedBox(height: 16.h),
             ..._members.map((m) => GestureDetector(
-              onTap: () {
-                final updated = Map<String, dynamic>.from(
-                    AppData().carpools.value[widget.carpoolIndex]);
-                updated['driver'] = m['name'];
-                updated['driver_avatar'] = m['avatar'];
-                AppData().carpools.value[widget.carpoolIndex] = updated;
-                AppData().carpools.notifyListeners();
+              onTap: _isSubmitting
+                  ? null
+                  : () async {
                 Navigator.pop(context);
+                await _assignMyselfAsDriver();
               },
               child: Container(
                 margin: EdgeInsets.only(bottom: 10.h),
                 padding: EdgeInsets.all(14.w),
                 decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(color: const Color(0xFFE5E7EB))),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                ),
                 child: Row(
                   children: [
                     CircleAvatar(
                       radius: 20.r,
-                      backgroundImage: m['avatar'] != null
-                          ? AssetImage(m['avatar']) as ImageProvider
-                          : null,
+                      backgroundImage: _avatarImage(m['avatar']?.toString()),
                       backgroundColor: const Color(0x3366B2A3),
                       child: m['avatar'] == null
                           ? SvgPicture.asset(
-                          'assets/icons/person_outline.svg',
-                          width: 20.sp, height: 20.sp,
-                          colorFilter: const ColorFilter.mode(
-                              AppColors.primary, BlendMode.srcIn))
+                        'assets/icons/person_outline.svg',
+                        width: 20.sp,
+                        height: 20.sp,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.primary,
+                          BlendMode.srcIn,
+                        ),
+                      )
                           : null,
                     ),
                     SizedBox(width: 12.w),
                     Expanded(
-                        child: Text(m['name'], style: AppTextStyles.social)),
-                    SvgPicture.asset('assets/icons/shield_outlined.svg',
-                        width: 16.sp, height: 16.sp,
-                        colorFilter: ColorFilter.mode(
-                            m['isVerified'] == true
-                                ? AppColors.primary
-                                : const Color(0xFF99A1AF),
-                            BlendMode.srcIn)),
+                      child: Text(
+                        m['name'],
+                        style: AppTextStyles.social,
+                      ),
+                    ),
+                    SvgPicture.asset(
+                      'assets/icons/shield_outlined.svg',
+                      width: 16.sp,
+                      height: 16.sp,
+                      colorFilter: ColorFilter.mode(
+                        m['isVerified'] == true
+                            ? AppColors.primary
+                            : const Color(0xFF99A1AF),
+                        BlendMode.srcIn,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -143,89 +420,114 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: AppData().carpools,
-      builder: (context, carpools, _) {
-        final c = widget.carpoolIndex < carpools.length
-            ? carpools[widget.carpoolIndex]
-            : widget.carpool;
-        final hasDriver = c['driver'] != 'No Driver';
+    final c = _carpoolView;
+    final hasDriver = _hasDriver(c);
 
-        return Scaffold(
-          backgroundColor: const Color(0xFFF9FAFB),
-          appBar: AppBar(
-            backgroundColor: const Color(0xFFF9FAFB),
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            centerTitle: false,
-            leadingWidth: 72.w,
-            titleSpacing: 8.w,
-            leading: Padding(
-                padding: EdgeInsets.only(left: 24.w),
-                child: GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                        decoration: const BoxDecoration(
-                            color: Color(0xFFF3F4F6), shape: BoxShape.circle),
-                        child: Icon(Icons.arrow_back,
-                            size: 22.sp, color: const Color(0xFF364153))))),
-            actions: [
-              Padding(
-                padding: EdgeInsets.only(right: 8.w),
-                child: GestureDetector(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => CreateCarpoolScreen(
-                        carpoolToEdit: c,
-                        index: widget.carpoolIndex,
-                      ),
-                    ),
-                  ),
-                  child: Container(
-                    width: 40.w, height: 40.w,
-                    decoration: const BoxDecoration(
-                        color: Color(0xFFF3F4F6), shape: BoxShape.circle),
-                    child: Center(
-                      child: SvgPicture.asset(
-                          'assets/icons/edit_outlined.svg',
-                          width: 20.sp, height: 20.sp,
-                          colorFilter: const ColorFilter.mode(
-                              Color(0xFF364153), BlendMode.srcIn)),
-                    ),
-                  ),
-                ),
+    return Scaffold(
+      backgroundColor: const Color(0xFFF9FAFB),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFF9FAFB),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        leadingWidth: 72.w,
+        titleSpacing: 8.w,
+        leading: Padding(
+          padding: EdgeInsets.only(left: 24.w),
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF3F4F6),
+                shape: BoxShape.circle,
               ),
-              Padding(
-                padding: EdgeInsets.only(right: 24.38.w),
-                child: GestureDetector(
-                  onTap: () => CustomDeleteDialog.show(
-                    context: context,
-                    title: 'Delete Carpool',
-                    message: 'Are you sure you want to delete this carpool?',
-                    onConfirm: _deleteCarpool,
-                  ),
-                  child: Container(
-                    width: 40.w, height: 40.w,
-                    decoration: const BoxDecoration(
-                        color: Color(0xFFFFE2E2), shape: BoxShape.circle),
-                    child: Center(
-                      child: SvgPicture.asset(
-                          'assets/icons/delete_outline.svg',
-                          width: 20.sp, height: 20.sp,
-                          colorFilter: const ColorFilter.mode(
-                              Color(0xFFE7000B), BlendMode.srcIn)),
-                    ),
-                  ),
-                ),
+              child: Icon(
+                Icons.arrow_back,
+                size: 22.sp,
+                color: const Color(0xFF364153),
               ),
-            ],
-            bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(6.0),
-                child: Divider(
-                    color: Colors.grey.shade300, height: 2, thickness: 2)),
+            ),
           ),
-          body: SingleChildScrollView(
+        ),
+        actions: [
+          Padding(
+            padding: EdgeInsets.only(right: 8.w),
+            child: GestureDetector(
+              onTap: _isSubmitting
+                  ? null
+                  : () async {
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CreateCarpoolScreen(
+                      carpoolToEdit: c,
+                    ),
+                  ),
+                );
+                if (result == true) _loadCarpoolDetails();
+              },
+              child: Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFF3F4F6),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: SvgPicture.asset(
+                    'assets/icons/edit_outlined.svg',
+                    width: 20.sp,
+                    height: 20.sp,
+                    colorFilter: const ColorFilter.mode(
+                      Color(0xFF364153),
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.only(right: 24.38.w),
+            child: GestureDetector(
+              onTap: _isSubmitting
+                  ? null
+                  : () => CustomDeleteDialog.show(
+                context: context,
+                title: 'Delete Carpool',
+                message: 'Are you sure you want to delete this carpool?',
+                onConfirm: _deleteCarpool,
+              ),
+              child: Container(
+                width: 40.w,
+                height: 40.w,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFE2E2),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: SvgPicture.asset(
+                    'assets/icons/delete_outline.svg',
+                    width: 20.sp,
+                    height: 20.sp,
+                    colorFilter: const ColorFilter.mode(
+                      Color(0xFFE7000B),
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(6.0),
+          child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
+        ),
+      ),
+      body: Stack(
+        children: [
+          SingleChildScrollView(
             padding: EdgeInsets.all(24.w),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,104 +549,138 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
               ],
             ),
           ),
-        );
-      },
+          if (_isLoading || _isSubmitting)
+            Container(
+              color: Colors.black.withOpacity(0.05),
+              child: const Center(child: CircularProgressIndicator()),
+            ),
+        ],
+      ),
     );
   }
 
-  // ── Header ────────────────────────────────────────────────────────────────
-
   Widget _buildHeader(Map<String, dynamic> c) {
-    final isActive = c['driver'] != 'No Driver';
+    final isActive = _isActive(c);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Expanded(
-                child: Text(c['title'] ?? '',
-                    style: AppTextStyles.heading)),
+              child: Text(
+                c['title'] ?? '',
+                style: AppTextStyles.heading,
+              ),
+            ),
             SizedBox(width: 10.w),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
               decoration: BoxDecoration(
-                  color: isActive
-                      ? const Color(0xFFD0FAE5)
-                      : const Color(0xFFFFEDD4),
-                  borderRadius: BorderRadius.circular(20.r)),
+                color: isActive
+                    ? const Color(0xFFD0FAE5)
+                    : const Color(0xFFFFEDD4),
+                borderRadius: BorderRadius.circular(20.r),
+              ),
               child: Text(
-                  isActive ? 'Active' : 'Pending',
-                  style: AppTextStyles.status.copyWith(
-                      color: isActive ? AppColors.primary : const Color(0xFFCA3500),
-                      fontWeight: FontWeight.w600)),
+                isActive ? 'Active' : 'Pending',
+                style: AppTextStyles.status.copyWith(
+                  color: isActive
+                      ? AppColors.primary
+                      : const Color(0xFFCA3500),
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
         SizedBox(height: 8.h),
         Row(
           children: [
-            SvgPicture.asset('assets/icons/clock.svg',
-                width: 16.sp, height: 16.sp,
-                colorFilter: const ColorFilter.mode(
-                    Color(0xFF4A5565), BlendMode.srcIn)),
+            SvgPicture.asset(
+              'assets/icons/clock.svg',
+              width: 16.sp,
+              height: 16.sp,
+              colorFilter: const ColorFilter.mode(
+                Color(0xFF4A5565),
+                BlendMode.srcIn,
+              ),
+            ),
             SizedBox(width: 8.w),
-            Text(c['date'] ?? 'No Date',
-                style: AppTextStyles.school.copyWith(
-                    color: const Color(0xFF4A5565))),
+            Text(
+              c['date'] ?? 'No Date',
+              style: AppTextStyles.school.copyWith(
+                color: const Color(0xFF4A5565),
+              ),
+            ),
           ],
         ),
       ],
     );
   }
 
-  // ── No Driver Alert ───────────────────────────────────────────────────────
-
   Widget _buildNoDriverAlert(BuildContext context, Map<String, dynamic> c) {
     return Container(
       padding: EdgeInsets.all(17.5.w),
       decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
-          borderRadius: BorderRadius.circular(14.23.r),
-          border: Border.all(color: const Color(0xFFFFC9C9), width: 1.24)),
+        color: const Color(0xFFFEF2F2),
+        borderRadius: BorderRadius.circular(14.23.r),
+        border: Border.all(color: const Color(0xFFFFC9C9), width: 1.24),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              SvgPicture.asset('assets/icons/warning.svg',
-                  width: 20.sp, height: 20.sp,
-                  colorFilter: const ColorFilter.mode(
-                      Color(0xFFE7000B), BlendMode.srcIn)),
+              SvgPicture.asset(
+                'assets/icons/warning.svg',
+                width: 20.sp,
+                height: 20.sp,
+                colorFilter: const ColorFilter.mode(
+                  Color(0xFFE7000B),
+                  BlendMode.srcIn,
+                ),
+              ),
               SizedBox(width: 12.w),
-              Text('No Driver Assigned',
-                  style: AppTextStyles.display.copyWith(
-                      color: const Color(0xFF82181A))),
+              Text(
+                'No Driver Assigned',
+                style: AppTextStyles.display.copyWith(
+                  color: const Color(0xFF82181A),
+                ),
+              ),
             ],
           ),
           SizedBox(height: 4.h),
           Padding(
-              padding: EdgeInsets.only(left: 32.5.w),
-              child: Text(
-                  'This carpool needs a driver. Select a member to be the driver.',
-                  style: AppTextStyles.school.copyWith(
-                      color: const Color(0xFFC10007)))),
+            padding: EdgeInsets.only(left: 32.5.w),
+            child: Text(
+              'This carpool needs a driver. Select a member to be the driver.',
+              style: AppTextStyles.school.copyWith(
+                color: const Color(0xFFC10007),
+              ),
+            ),
+          ),
           SizedBox(height: 12.h),
           Padding(
             padding: EdgeInsets.only(left: 32.5.w),
             child: SizedBox(
-              width: 128.w, height: 35.h,
+              width: 128.w,
+              height: 35.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE7000B),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10.16.r)),
-                    elevation: 0,
-                    padding: EdgeInsets.symmetric(
-                        horizontal: 8.w, vertical: 7.h)),
-                onPressed: () => _showSelectDriverSheet(context),
-                child: Text('Become a Driver',
-                    style: AppTextStyles.mark.copyWith(
-                        color: Colors.white)),
+                  backgroundColor: const Color(0xFFE7000B),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10.16.r),
+                  ),
+                  elevation: 0,
+                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 7.h),
+                ),
+                onPressed: _isSubmitting
+                    ? null
+                    : () => _showSelectDriverSheet(context),
+                child: Text(
+                  'Become a Driver',
+                  style: AppTextStyles.mark.copyWith(color: Colors.white),
+                ),
               ),
             ),
           ),
@@ -353,163 +689,189 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     );
   }
 
-  // ── Driver Banner ─────────────────────────────────────────────────────────
   Widget _buildDriverBanner(Map<String, dynamic> c) {
     final driverName = c['driver'] ?? 'Unknown';
     final driverAvatar = c['driver_avatar'] as String?;
 
     final driverData = _members.firstWhere(
-          (member) => member['name'] == driverName,
+          (member) => member['name'] == driverName || member['name'] == 'You',
       orElse: () => {
         'name': driverName,
         'avatar': driverAvatar,
         'isVerified': false,
-        'children': [],
+        'children': <String>[],
         'info': 'No school info',
-        'rating': 4.8, // ডিফল্ট ভ্যালু
-        'reviews': 10  // ডিফল্ট ভ্যালু
+        'rating': 4.8,
+        'reviews': 10,
       },
     );
 
     return Column(
-        children: [
+      children: [
         GestureDetector(
-        onTap: () {
-      final Map<String, dynamic> profileData = {
-        'name': driverData['name'],
-        'image': driverData['avatar'] ?? 'assets/images/avatar.jpg',
-        'rating': driverData['rating'] ?? 4.8,
-        'reviews': driverData['reviews'] ?? 10,
-        'distance': '2.5 km away',
-        'childrenCount': (driverData['children'] as List).length,
-        'info': driverData['info'] ?? 'Community Member',
-        'sentRequest': true,
-      };
+          onTap: () {
+            final Map<String, dynamic> profileData = {
+              'name': driverData['name'],
+              'image': driverData['avatar'] ?? 'assets/images/avatar.jpg',
+              'rating': driverData['rating'] ?? 4.8,
+              'reviews': driverData['reviews'] ?? 10,
+              'distance': '2.5 km away',
+              'childrenCount': (driverData['children'] as List).length,
+              'info': driverData['info'] ?? 'Community Member',
+              'sentRequest': true,
+            };
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => CarpoolProfileScreen(familyData: profileData),
-        ),
-      );
-    },
-
-    child: Container(
-          padding: EdgeInsets.all(24.w),
-          decoration: BoxDecoration(
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => CarpoolProfileScreen(
+                  familyData: profileData,
+                  userId: driverData['userId'],
+                ),
+              ),
+            );
+          },
+          child: Container(
+            padding: EdgeInsets.all(24.w),
+            decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16.26.r),
-              boxShadow: AppColors.cardShadow),
-          child: Row(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: const Color(0xFFDBEAFE), width: 2)),
-                child: CircleAvatar(
-                  radius: 29.r,
-                  backgroundImage: driverAvatar != null && driverAvatar.isNotEmpty
-                      ? AssetImage(driverAvatar) as ImageProvider
-                      : null,
-                  child: (driverAvatar == null || driverAvatar.isEmpty)
-                      ? Text(driverName[0].toUpperCase(),
-                      style: AppTextStyles.medium.copyWith(color: AppColors.primary))
-                      : null,
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(c['driver'] ?? '',
-                        style: AppTextStyles.social),
-                    SizedBox(height: 2.h),
-                    Text(c['date'] ?? '',
-                        style: AppTextStyles.school.copyWith(
-                            color: Colors.grey)),
-                  ],
-                ),
-              ),
-              Container(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: 12.w, vertical: 5.h),
+              boxShadow: AppColors.cardShadow,
+            ),
+            child: Row(
+              children: [
+                Container(
                   decoration: BoxDecoration(
-                      color:const Color(0x1A66B2A3),
-                      borderRadius: BorderRadius.circular(20.r)),
-                  child: Text('Driver',
-                      style: AppTextStyles.status.copyWith(
-                          color: AppColors.primary))),
-            ],
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFDBEAFE), width: 2),
+                  ),
+                  child: CircleAvatar(
+                    radius: 29.r,
+                    backgroundImage: _avatarImage(driverAvatar),
+                    child: driverAvatar == null || driverAvatar.isEmpty
+                        ? Text(
+                      driverName.isNotEmpty
+                          ? driverName[0].toUpperCase()
+                          : '?',
+                      style: AppTextStyles.medium.copyWith(
+                        color: AppColors.primary,
+                      ),
+                    )
+                        : null,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(c['driver'] ?? '', style: AppTextStyles.social),
+                      SizedBox(height: 2.h),
+                      Text(
+                        c['date'] ?? '',
+                        style: AppTextStyles.school.copyWith(color: Colors.grey),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 5.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0x1A66B2A3),
+                    borderRadius: BorderRadius.circular(20.r),
+                  ),
+                  child: Text(
+                    'Driver',
+                    style: AppTextStyles.status.copyWith(color: AppColors.primary),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        ),
-
-        SizedBox(height: 20.h),
-
-        // ── You are the driver banner ──
-        Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(24.w),
-          decoration: BoxDecoration(
+        if (_isCurrentUserDriver) ...[
+          SizedBox(height: 20.h),
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(24.w),
+            decoration: BoxDecoration(
               color: const Color(0xFFECFDF5),
               borderRadius: BorderRadius.circular(14.23.r),
-              border: Border.all(color:const Color(0xFFA4F4CF))),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  SvgPicture.asset('assets/icons/car.svg', width: 20.sp, height: 20.sp,
-                      colorFilter:const ColorFilter.mode( AppColors.primary, BlendMode.srcIn)),
-                  SizedBox(width: 12.w),
-                  Text('You are the driver',
-                      style: AppTextStyles.social.copyWith(color:const Color(0xFF004F3B))),
-                ],
-              ),
-              SizedBox(height: 6.h),
-              Padding(
+              border: Border.all(color: const Color(0xFFA4F4CF)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    SvgPicture.asset(
+                      'assets/icons/car.svg',
+                      width: 20.sp,
+                      height: 20.sp,
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.primary,
+                        BlendMode.srcIn,
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Text(
+                      'You are the driver',
+                      style: AppTextStyles.social.copyWith(
+                        color: const Color(0xFF004F3B),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 6.h),
+                Padding(
                   padding: EdgeInsets.only(left: 32.5.w),
-                  child: Text("You've been assigned as the driver for this carpool.",
-                  style: AppTextStyles.school.copyWith( color:const Color(0xFF007A55)))),
-              SizedBox(height: 12.h),
-                   Padding(
-                padding: EdgeInsets.only(left: 32.5.w),
-                child: SizedBox(
-                     width: 182.w, height: 39.h,
-                     child: ElevatedButton(
-                       style: ElevatedButton.styleFrom(
-                           backgroundColor:Colors.white,
-                           shape: RoundedRectangleBorder(
-                               borderRadius: BorderRadius.circular(10.16.r)),
-                           elevation: 0,
-                           side: BorderSide(
-                             color: AppColors.primary,
-                             width: 1.24.r),
-                           padding: EdgeInsets.symmetric(
-                               horizontal: 8.w, vertical: 7.h)),
-                       onPressed: () {
-                         final updated = Map<String, dynamic>.from(
-                             AppData().carpools.value[widget.carpoolIndex]);
-                         updated['driver'] = 'No Driver';
-                         AppData().carpools.value[widget.carpoolIndex] = updated;
-                         AppData().carpools.notifyListeners();
-                       },
-                       child: Text('Remove Myself as Driver',
-                           style: AppTextStyles.medium.copyWith(fontSize: 14.sp,
-                               color: AppColors.primary)),
-                     ),
-                   ),
-              ),
-            ],
+                  child: Text(
+                    "You've been assigned as the driver for this carpool.",
+                    style: AppTextStyles.school.copyWith(
+                      color: const Color(0xFF007A55),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 12.h),
+                Padding(
+                  padding: EdgeInsets.only(left: 32.5.w),
+                  child: SizedBox(
+                    width: 182.w,
+                    height: 39.h,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10.16.r),
+                        ),
+                        elevation: 0,
+                        side: BorderSide(
+                          color: AppColors.primary,
+                          width: 1.24.r,
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 8.w,
+                          vertical: 7.h,
+                        ),
+                      ),
+                      onPressed: _isSubmitting ? null : _resignFromDrivingSeat,
+                      child: Text(
+                        'Remove Myself as Driver',
+                        style: AppTextStyles.medium.copyWith(
+                          fontSize: 14.sp,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
-
-  // ── Route ─────────────────────────────────────────────────────────────────
 
   Widget _buildRoute(BuildContext context, Map<String, dynamic> c) {
     final pickupAddress = c['from'] ?? 'No pickup address';
@@ -519,291 +881,351 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       width: double.infinity,
       padding: EdgeInsets.all(20.32.w),
       decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14.23.r),
-          boxShadow: AppColors.cardShadow),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14.23.r),
+        boxShadow: AppColors.cardShadow,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Route', style: AppTextStyles.message),
           SizedBox(height: 16.h),
-
-          // Pickup
           Row(
             children: [
               Container(
-                  width: 33.w, height: 33.w,
-                  padding: EdgeInsets.all(8.w),
-                  decoration: const BoxDecoration(
-                      color: Color(0xFFD0FAE5), shape: BoxShape.circle),
-                  child: Center(
-                      child: SvgPicture.asset('assets/icons/location.svg',
-                          width: 16.sp, height: 16.sp,
-                          colorFilter: const ColorFilter.mode(
-                              AppColors.primary, BlendMode.srcIn)))),
+                width: 33.w,
+                height: 33.w,
+                padding: EdgeInsets.all(8.w),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFD0FAE5),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: SvgPicture.asset(
+                    'assets/icons/location.svg',
+                    width: 16.sp,
+                    height: 16.sp,
+                    colorFilter: const ColorFilter.mode(
+                      AppColors.primary,
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ),
               SizedBox(width: 12.w),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Pickup',
-                      style: AppTextStyles.mark.copyWith(
-                          color: const Color(0xFF101828))),
+                  Text(
+                    'Pickup',
+                    style: AppTextStyles.mark.copyWith(
+                      color: const Color(0xFF101828),
+                    ),
+                  ),
                   SizedBox(height: 2.h),
-                  Text(pickupAddress,
-                      style: AppTextStyles.school.copyWith(
-                          color: const Color(0xFF4A5565))),
+                  Text(
+                    pickupAddress,
+                    style: AppTextStyles.school.copyWith(
+                      color: const Color(0xFF4A5565),
+                    ),
+                  ),
                 ],
               ),
             ],
           ),
-
-          // dotted line
           Padding(
             padding: EdgeInsets.only(left: 17.w, top: 4.h, bottom: 4.h),
             child: Column(
-              children: List.generate(10, (i) => Container(
-                width: 2, height: 5.h,
-                margin: EdgeInsets.only(bottom: 3.h),
-                decoration: BoxDecoration(
+              children: List.generate(
+                10,
+                    (i) => Container(
+                  width: 2,
+                  height: 5.h,
+                  margin: EdgeInsets.only(bottom: 3.h),
+                  decoration: BoxDecoration(
                     color: Colors.grey.withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(2)),
-              )),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
             ),
           ),
-
-          // Destination
           Row(
             children: [
               Container(
-                  width: 33.w, height: 33.w,
-                  padding: EdgeInsets.all(8.w),
-                  decoration: const BoxDecoration(
-                      color: Color(0xFFFFE2E2), shape: BoxShape.circle),
-                  child: Center(
-                      child: SvgPicture.asset('assets/icons/location.svg',
-                          width: 16.sp, height: 16.sp,
-                          colorFilter: const ColorFilter.mode(
-                              Color(0xFFE7000B), BlendMode.srcIn)))),
+                width: 33.w,
+                height: 33.w,
+                padding: EdgeInsets.all(8.w),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFE2E2),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: SvgPicture.asset(
+                    'assets/icons/location.svg',
+                    width: 16.sp,
+                    height: 16.sp,
+                    colorFilter: const ColorFilter.mode(
+                      Color(0xFFE7000B),
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Destination',
-                        style: AppTextStyles.mark.copyWith(
-                            color: const Color(0xFF101828))),
+                    Text(
+                      'Destination',
+                      style: AppTextStyles.mark.copyWith(
+                        color: const Color(0xFF101828),
+                      ),
+                    ),
                     SizedBox(height: 2.h),
-                    Text(destinationAddress,
-                        style: AppTextStyles.school.copyWith(
-                            color: const Color(0xFF4A5565))),
+                    Text(
+                      destinationAddress,
+                      style: AppTextStyles.school.copyWith(
+                        color: const Color(0xFF4A5565),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-
           SizedBox(height: 16.h),
-
           PrimaryButton(
             text: 'View on Map',
             onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => RouteMapScreen(carpool: c))),
-            icon: SvgPicture.asset('assets/icons/send1.svg',
-                width: 20.sp, height: 20.sp,
-                colorFilter: const ColorFilter.mode(
-                    Colors.white, BlendMode.srcIn)),
+              context,
+              MaterialPageRoute(
+                builder: (_) => RouteMapScreen(carpool: c),
+              ),
+            ),
+            icon: SvgPicture.asset(
+              'assets/icons/send1.svg',
+              width: 20.sp,
+              height: 20.sp,
+              colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+            ),
           ),
         ],
       ),
     );
   }
-
-  // ── Members ───────────────────────────────────────────────────────────────
 
   Widget _buildMembers() {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.32.w),
       decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14.23.r),
-          boxShadow: AppColors.cardShadow),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14.23.r),
+        boxShadow: AppColors.cardShadow,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              SvgPicture.asset('assets/icons/carpool_outlined.svg',
-                  width: 20.sp, height: 20.sp,
-                  colorFilter: const ColorFilter.mode(
-                      Color(0xFF101828), BlendMode.srcIn)),
+              SvgPicture.asset(
+                'assets/icons/carpool_outlined.svg',
+                width: 20.sp,
+                height: 20.sp,
+                colorFilter: const ColorFilter.mode(
+                  Color(0xFF101828),
+                  BlendMode.srcIn,
+                ),
+              ),
               SizedBox(width: 8.w),
-              Text('Members (${_members.length})',
-                  style: AppTextStyles.message),
+              Text(
+                'Members (${_members.length})',
+                style: AppTextStyles.message,
+              ),
             ],
           ),
           SizedBox(height: 16.h),
+          if (_members.isEmpty)
+            Text(
+              'No members found',
+              style: AppTextStyles.school.copyWith(
+                color: const Color(0xFF4A5565),
+              ),
+            )
+          else
+            ..._members.asMap().entries.map((entry) {
+              final i = entry.key;
+              final m = entry.value;
+              final children = (m['children'] as List).cast<String>();
+              final isExpanded = _expandedMembers.contains(i);
 
-          ..._members.asMap().entries.map((entry) {
-            final i = entry.key;
-            final m = entry.value;
-            final children = m['children'] as List<String>;
-            final isExpanded = _expandedMembers.contains(i);
-
-            return Padding(
-              padding: EdgeInsets.only(
-                  bottom: i < _members.length - 1 ? 12.h : 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    onTap: () => setState(() {
-                      if (isExpanded) {
-                        _expandedMembers.remove(i);
-                      } else {
-                        _expandedMembers.add(i);
-                      }
-                    }),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 22.r,
-                          backgroundImage: m['avatar'] != null
-                              ? AssetImage(m['avatar']) as ImageProvider
-                              : null,
-                          backgroundColor: const Color(0x3366B2A3),
-                          child: m['avatar'] == null
-                              ? SvgPicture.asset(
+              return Padding(
+                padding: EdgeInsets.only(bottom: i < _members.length - 1 ? 12.h : 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    GestureDetector(
+                      onTap: () => setState(() {
+                        if (isExpanded) {
+                          _expandedMembers.remove(i);
+                        } else {
+                          _expandedMembers.add(i);
+                        }
+                      }),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 22.r,
+                            backgroundImage: _avatarImage(m['avatar']?.toString()),
+                            backgroundColor: const Color(0x3366B2A3),
+                            child: m['avatar'] == null
+                                ? SvgPicture.asset(
                               'assets/icons/person_outline.svg',
-                              width: 22.sp, height: 22.sp,
+                              width: 22.sp,
+                              height: 22.sp,
                               colorFilter: const ColorFilter.mode(
-                                  AppColors.primary, BlendMode.srcIn))
-                              : null,
-                        ),
-                        SizedBox(width: 12.w),
-                        Text(m['name'], style: AppTextStyles.social),
-                        SizedBox(width: 6.w),
-                        SvgPicture.asset('assets/icons/shield_outlined.svg',
-                            width: 16.sp, height: 16.sp,
-                            colorFilter: ColorFilter.mode(
-                                m['isVerified'] == true
-                                    ? AppColors.primary
-                                    : const Color(0xFF99A1AF),
-                                BlendMode.srcIn)),
-                      ],
-                    ),
-                  ),
-
-                  AnimatedCrossFade(
-                    firstChild: const SizedBox.shrink(),
-                    secondChild: children.isNotEmpty
-                        ? Padding(
-                      padding: EdgeInsets.only(
-                          left: 31.68.w, top: 8.h),
-                      child: Column(
-                        children: children.map((child) => Padding(
-                          padding: EdgeInsets.only(bottom: 4.h),
-                          child: Row(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                  width: 1.5, height: 24.w,
-                                  margin: EdgeInsets.only(right: 16.w),
-                                  color: const Color(0xFFE5E7EB)),
-                              Container(
-                                  width: 24.w, height: 24.w,
-                                  decoration: const BoxDecoration(
-                                      color: Color(0xFFE5E7EB),
-                                      shape: BoxShape.circle),
-                                  child: Center(
-                                      child: Text(
-                                          child[0].toUpperCase(),
-                                          style: AppTextStyles.school
-                                              .copyWith(
-                                              fontSize: 12.sp,
-                                              color: const Color(
-                                                  0xFF4A5565))))),
-                              SizedBox(width: 8.w),
-                              Text(child,
-                                  style: AppTextStyles.school
-                                      .copyWith(
-                                      color: const Color(
-                                          0xFF364153))),
-                            ],
+                                AppColors.primary,
+                                BlendMode.srcIn,
+                              ),
+                            )
+                                : null,
                           ),
-                        )).toList(),
+                          SizedBox(width: 12.w),
+                          Text(m['name'], style: AppTextStyles.social),
+                          SizedBox(width: 6.w),
+                          SvgPicture.asset(
+                            'assets/icons/shield_outlined.svg',
+                            width: 16.sp,
+                            height: 16.sp,
+                            colorFilter: ColorFilter.mode(
+                              m['isVerified'] == true
+                                  ? AppColors.primary
+                                  : const Color(0xFF99A1AF),
+                              BlendMode.srcIn,
+                            ),
+                          ),
+                        ],
                       ),
-                    )
-                        : const SizedBox.shrink(),
-                    crossFadeState: isExpanded
-                        ? CrossFadeState.showSecond
-                        : CrossFadeState.showFirst,
-                    duration: const Duration(milliseconds: 250),
-                  ),
-
-                  if (i < _members.length - 1)
-                    Padding(
+                    ),
+                    AnimatedCrossFade(
+                      firstChild: const SizedBox.shrink(),
+                      secondChild: children.isNotEmpty
+                          ? Padding(
+                        padding: EdgeInsets.only(left: 31.68.w, top: 8.h),
+                        child: Column(
+                          children: children.map((child) {
+                            return Padding(
+                              padding: EdgeInsets.only(bottom: 4.h),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Container(
+                                    width: 1.5,
+                                    height: 24.w,
+                                    margin: EdgeInsets.only(right: 16.w),
+                                    color: const Color(0xFFE5E7EB),
+                                  ),
+                                  Container(
+                                    width: 24.w,
+                                    height: 24.w,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFFE5E7EB),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Center(
+                                      child: Text(
+                                        child.isNotEmpty
+                                            ? child[0].toUpperCase()
+                                            : '?',
+                                        style: AppTextStyles.school.copyWith(
+                                          fontSize: 12.sp,
+                                          color: const Color(0xFF4A5565),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(width: 8.w),
+                                  Text(
+                                    child,
+                                    style: AppTextStyles.school.copyWith(
+                                      color: const Color(0xFF364153),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      )
+                          : const SizedBox.shrink(),
+                      crossFadeState: isExpanded
+                          ? CrossFadeState.showSecond
+                          : CrossFadeState.showFirst,
+                      duration: const Duration(milliseconds: 250),
+                    ),
+                    if (i < _members.length - 1)
+                      Padding(
                         padding: EdgeInsets.only(top: 12.h),
                         child: Divider(
-                            color: Colors.grey.shade300,
-                            height: 1.24,
-                            thickness: 1)),
-                ],
-              ),
-            );
-          }),
+                          color: Colors.grey.shade300,
+                          height: 1.24,
+                          thickness: 1,
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            }),
         ],
       ),
     );
   }
-
-  // ── Notes ─────────────────────────────────────────────────────────────────
 
   Widget _buildNotes(Map<String, dynamic> c) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.32.w),
       decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14.23.r),
-          boxShadow: AppColors.cardShadow),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14.23.r),
+        boxShadow: AppColors.cardShadow,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Notes', style: AppTextStyles.message),
           SizedBox(height: 8.13.h),
           Text(
-              c['notes']?.isNotEmpty == true
-                  ? c['notes']
-                  : 'Please be on time. Kids should bring their backpacks.',
-              style: AppTextStyles.school.copyWith(
-                  color: const Color(0xFF4A5565))),
+            c['notes']?.isNotEmpty == true
+                ? c['notes']
+                : 'Please be on time. Kids should bring their backpacks.',
+            style: AppTextStyles.school.copyWith(
+              color: const Color(0xFF4A5565),
+            ),
+          ),
         ],
       ),
     );
   }
 
-  // ── Action Buttons ────────────────────────────────────────────────────────
-
   Widget _buildActionButtons(BuildContext context, Map<String, dynamic> c) {
-    final hasDriver = c['driver'] != 'No Driver';
+    final hasDriver = _hasDriver(c);
+
     return Column(
       children: [
         if (hasDriver) ...[
           PrimaryButton(
             text: 'Start Trip',
             height: 52.h,
-            icon: SvgPicture.asset('assets/icons/send1.svg',
-                width: 20.sp, height: 20.sp,
-                colorFilter: const ColorFilter.mode(
-                    Colors.white, BlendMode.srcIn)),
-            onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => ReadyToStartScreen(carpool: c))),
+            icon: SvgPicture.asset(
+              'assets/icons/send1.svg',
+              width: 20.sp,
+              height: 20.sp,
+              colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+            ),
+            onPressed: _isSubmitting ? null : () => _startTrip(context, c),
           ),
           SizedBox(height: 12.h),
         ],
@@ -815,15 +1237,24 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 height: 52.h,
                 borderColor: AppColors.primary,
                 textColor: AppColors.primary,
-                icon: SvgPicture.asset('assets/icons/chat.svg',
-                    width: 20.sp, height: 20.sp,
-                    colorFilter: const ColorFilter.mode(
-                        AppColors.primary, BlendMode.srcIn)),
+                icon: SvgPicture.asset(
+                  'assets/icons/chat.svg',
+                  width: 20.sp,
+                  height: 20.sp,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.primary,
+                    BlendMode.srcIn,
+                  ),
+                ),
                 onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => ChatDetailScreen(
-                            chatName: c['title'] ?? 'Carpool Chat'))),
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ChatDetailScreen(
+                      chatName: c['title'] ?? 'Carpool Chat',
+                      conversationId: c['conversationId']?.toString(),
+                    ),
+                  ),
+                ),
               ),
             ),
             SizedBox(width: 12.w),
@@ -832,14 +1263,21 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 text: 'Track Live',
                 height: 52.h,
                 textColor: AppColors.white,
-                icon: SvgPicture.asset('assets/icons/send1.svg',
-                    width: 20.sp, height: 20.sp,
-                    colorFilter: const ColorFilter.mode(
-                        AppColors.white, BlendMode.srcIn)),
+                icon: SvgPicture.asset(
+                  'assets/icons/send1.svg',
+                  width: 20.sp,
+                  height: 20.sp,
+                  colorFilter: const ColorFilter.mode(
+                    AppColors.white,
+                    BlendMode.srcIn,
+                  ),
+                ),
                 onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => LiveTrackingScreen(carpool: c))),
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => LiveTrackingScreen(carpool: c),
+                  ),
+                ),
               ),
             ),
           ],

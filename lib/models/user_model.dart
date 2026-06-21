@@ -74,7 +74,7 @@ class UserModel {
   final bool? hasChildren;
   final String? publicEmail;
   final String? bio;
-  final int? schoolId;
+  final String? schoolId;
 
   UserModel({
     this.id, this.slug, this.name, this.email, this.phone,
@@ -106,15 +106,13 @@ class UserModel {
       isOnline: user['isOnline'],
       rating: user['rating'],
       ratingCount: user['ratingCount'],
-      roles: (user['roles'] as List<dynamic>?)
-          ?.map((e) => e.toString())
-          .toList(),
+      roles: (user['roles'] as List<dynamic>?) ?.map((e) => e.toString()) .toList(),
       location: location != null ? LocationModel.fromJson(location) : null,
       tokens: tokens != null ? TokenModel.fromJson(tokens) : null,
       hasChildren: data['hasChildren'] ?? false,
       publicEmail: user['publicEmail'],
       bio: user['bio'],
-      schoolId: user['schoolId'],
+      schoolId: user['schoolId']?.toString(),
     );
   }
 }

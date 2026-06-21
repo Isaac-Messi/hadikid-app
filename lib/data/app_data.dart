@@ -25,8 +25,10 @@ class AppData {
   void fetchInitialCount() async {
     final response = await NotificationService.getNotifications();
     if (response['success'] == true) {
-      final List data = response['data'];
-      unreadCount.value = data.where((e) => e['isRead'] == false).length;
+      final List data = response['data'] ?? [];
+      unreadCount.value = data.where((e) {
+        return e['isRead'] != true && e['is_read'] != true;
+      }).length;
     }
   }
 
@@ -49,54 +51,6 @@ class AppData {
     'expiry': '',
     'cvv': '',
   });
-
-  // ── Carpools list ──────────────────────────────────────────────────────────
-  final ValueNotifier<List<Map<String, dynamic>>> carpools = ValueNotifier([
-    {
-      'title': 'Weekend Soccer Practice',
-      'status': 'Active',
-      'date': 'Saturday • 9:00 AM',
-      'from': '789 Pine Rd',
-      'to': 'City Sports Complex',
-      'parents': 3,
-      'children': 8,
-      'driver': 'Mike Thompson',
-      'driver_avatar': 'assets/images/avatar1.jpg',
-    },
-    {
-      'title': 'Morning School Run',
-      'status': 'Active',
-      'date': 'Today • 7:30 AM',
-      'from': '123 Main St',
-      'to': 'Lincoln Elementary',
-      'parents': 3,
-      'children': 5,
-      'driver': 'You',
-      'driver_avatar': 'assets/images/avatar.jpg',
-    },
-    {
-      'title': 'After School Pickup',
-      'status': 'Pending',
-      'date': 'Today • 3:00 PM',
-      'from': 'Lincoln Elementary',
-      'to': '456 Oak Ave',
-      'parents': 4,
-      'children': 6,
-      'driver': 'No Driver',
-    },
-
-  ]);
-
-
-  void addCarpool(Map<String, dynamic> carpool) {
-    carpools.value = [...carpools.value, carpool];
-  }
-
-  void removeCarpool(int index) {
-    final updated = List<Map<String, dynamic>>.from(carpools.value);
-    updated.removeAt(index);
-    carpools.value = updated;
-  }
 
 
   static Map<String, dynamic> getNotificationStyle(String type) {

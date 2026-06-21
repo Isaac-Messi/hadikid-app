@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
-import '../../data/app_data.dart';
+import '../../services/carpool_service.dart';
+import '../../services/contact_service.dart';
+import '../../services/nearby_families_service.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/carpool_card.dart';
 import '../carpools/create_carpool_screen.dart';
@@ -21,32 +23,179 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-
   final String _userName = 'John';
 
-  // ── Nearby parents list with sentRequest state ──
-  final List<Map<String, dynamic>> _parents = [
-    {'name': 'Sarah J.', 'info': '0.3 mi away • 2 children', 'isVerified': true,  'sentRequest': false},
-    {'name': 'Mike T.',  'info': '0.5 mi away • 1 child',    'isVerified': true,  'sentRequest': false},
-    {'name': 'Lisa M.',  'info': '0.8 mi away • 3 children', 'isVerified': false, 'sentRequest': false},
-  ];
+  List<Map<String, dynamic>> _carpools = [];
+  List<Map<String, dynamic>> _parents = [];
 
-  void _onInviteTap(int index) {
-    setState(() {
-      _parents[index]['sentRequest'] = true;
-    });
+  bool _isLoadingCarpools = true;
+  bool _isLoadingParents = true;
 
+  final Set<int> _sendingInvite = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchCarpools();
+    _fetchNearbyParents();
+  }
+
+  Future<void> _fetchCarpools() async {
+    setState(() => _isLoadingCarpools = true);
+
+    final result = await CarpoolService.getMyCarpools();
+
+    if (result['success'] == true && mounted) {
+      final List data = result['data'] ?? [];
+      final mapped = data
+          .map((e) => _mapCarpoolForCard(e as Map<String, dynamic>))
+          .toList();
+
+      setState(() {
+        _carpools = mapped;
+        _isLoadingCarpools = false;
+      });
+    } else if (mounted) {
+      setState(() {
+        _carpools = [];
+        _isLoadingCarpools = false;
+      });
+    }
+  }
+
+  Future<void> _fetchNearbyParents() async {
+    setState(() => _isLoadingParents = true);
+
+    final result = await NearbyFamiliesService.getNearbyFamilies(
+      page: 1,
+      limit: 3,
+    );
+
+    if (result['success'] == true && mounted) {
+      final List data = result['data'] ?? [];
+      final families = NearbyFamiliesService.parseList(data);
+
+      setState(() {
+        _parents = families.take(3).map((f) {
+          final childLabel =
+          f.childrenCount == 1 ? '1 child' : '${f.childrenCount} children';
+          return {
+            'userId': f.userId,
+            'name': f.name,
+            'info': '${f.distanceKm} km away • $childLabel',
+            'isVerified': f.isVerified,
+            'sentRequest': f.sentRequest || f.isAccepted,
+            'status': 'Invite',
+          };
+        }).toList();
+        _isLoadingParents = false;
+      });
+    } else if (mounted) {
+      setState(() {
+        _parents = [];
+        _isLoadingParents = false;
+      });
+    }
+  }
+
+  Map<String, dynamic> _mapCarpoolForCard(Map<String, dynamic> item) {
+    final pickup = item['pickup'] as Map<String, dynamic>? ?? {};
+    final dropoff = item['dropoff'] as Map<String, dynamic>? ??
+        item['destination'] as Map<String, dynamic>? ??
+        {};
+    final repeatRule = item['repeatRule'] as Map<String, dynamic>? ?? {};
+    final members = item['members'] as List<dynamic>? ?? [];
+
+    String driver = 'No Driver';
+    for (final member in members) {
+      final role = member['role']?.toString().toUpperCase();
+      if (role == 'DRIVER' || role == 'OWNER') {
+        driver = member['user']?['name']?.toString() ??
+            member['name']?.toString() ??
+            'You';
+        break;
+      }
+    }
+
+    int childrenCount = item['childrenCount'] is int
+        ? item['childrenCount'] as int
+        : int.tryParse(item['childrenCount']?.toString() ?? '') ?? 0;
+
+    if (childrenCount == 0) {
+      for (final member in members) {
+        final children = member['children'] as List<dynamic>? ?? [];
+        childrenCount += children.length;
+      }
+    }
+
+    final startDate = repeatRule['startDate']?.toString() ?? '';
+    final timeOfDay = repeatRule['timeOfDay']?.toString() ?? '';
+    String date = item['date']?.toString() ?? '';
+
+    if (date.isEmpty && (startDate.isNotEmpty || timeOfDay.isNotEmpty)) {
+      date = [startDate, timeOfDay].where((v) => v.isNotEmpty).join(' • ');
+    }
+    if (date.isEmpty) date = 'Date TBD';
+
+    return {
+      'id': item['id']?.toString() ?? '',
+      'title': item['title']?.toString() ?? 'Carpool',
+      'status': item['status']?.toString() ?? 'Pending',
+      'date': date,
+      'from': pickup['addressLine1']?.toString() ?? '',
+      'to': dropoff['addressLine1']?.toString() ?? '',
+      'parents': item['membersCount'] ?? members.length,
+      'children': childrenCount,
+      'driver': driver,
+    };
+  }
+
+  List<Map<String, dynamic>> get _carpoolPreview {
+    if (_carpools.length <= 2) return _carpools;
+    return _carpools.sublist(_carpools.length - 2);
+  }
+
+  Future<void> _openCreateCarpool() async {
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CreateCarpoolScreen()),
+    );
+    if (result == true) _fetchCarpools();
+  }
+
+  Future<void> _onInviteTap(int index) async {
+    final userId = _parents[index]['userId'];
+    if (userId == null) return;
+
+    setState(() => _sendingInvite.add(index));
+
+    final result = await ContactService.sendContactRequest(userId as int);
+
+    if (!mounted) return;
+
+    setState(() => _sendingInvite.remove(index));
+
+    if (result['success'] == true) {
+      setState(() => _parents[index]['sentRequest'] = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invitation sent!')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(result['message'] ?? 'Failed to send invitation')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:const Color(0xFFF9FAFB),
-      body:SingleChildScrollView(
+      backgroundColor: const Color(0xFFF9FAFB),
+      body: SingleChildScrollView(
         child: Column(
-        children: [
-          _buildHeaderWithStats(),
-              Padding(
+          children: [
+            _buildHeaderWithStats(),
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 24.37.w, vertical: 24.38.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,68 +209,67 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-        ]
-          ),
+          ],
+        ),
       ),
-
       floatingActionButton: Container(
-          width: 56.w, height: 56.w,
-          decoration: BoxDecoration(
-            color: AppColors.primary,
-            shape: BoxShape.circle,
-            border: Border.all(
-                color: Colors.white,
-                width: 2.0),
-            boxShadow: const [
-              BoxShadow(
-                  color: Color(0x1A000000),
-                  offset: Offset(0, 4),
-                  blurRadius: 6,
-                  spreadRadius: -4),
-              BoxShadow(
-                  color: Color(0x1A000000),
-                  offset: Offset(0, 10),
-                  blurRadius: 15,
-                  spreadRadius: -3),
-            ],
+        width: 56.w,
+        height: 56.w,
+        decoration: BoxDecoration(
+          color: AppColors.primary,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 2.0),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x1A000000),
+              offset: Offset(0, 4),
+              blurRadius: 6,
+              spreadRadius: -4,
+            ),
+            BoxShadow(
+              color: Color(0x1A000000),
+              offset: Offset(0, 10),
+              blurRadius: 15,
+              spreadRadius: -3,
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _openCreateCarpool,
+            child: Center(
+              child: Icon(Icons.add, color: Colors.white, size: 28.sp),
+            ),
           ),
-          child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CreateCarpoolScreen()),
-                    );
-                  },
-                  child: Center(
-                      child: Icon(Icons.add, color: Colors.white, size: 28.sp))))),
-
+        ),
+      ),
       bottomNavigationBar: const AppBottomNav(currentIndex: 0),
     );
   }
-
-  // ─── HEADER + STATS (gradient background) ───────────────────────────────────
 
   Widget _buildHeaderWithStats() {
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF66B2A3),
         borderRadius: BorderRadius.only(
-            bottomLeft: Radius.circular(24.38.r),
-            bottomRight: Radius.circular(24.38.r)),
+          bottomLeft: Radius.circular(24.38.r),
+          bottomRight: Radius.circular(24.38.r),
+        ),
         boxShadow: const [
           BoxShadow(
-              color: Color(0x1A000000),
-              blurRadius: 6.1,
-              spreadRadius: -4.06,
-              offset: Offset(0, 4.06)),
+            color: Color(0x1A000000),
+            blurRadius: 6.1,
+            spreadRadius: -4.06,
+            offset: Offset(0, 4.06),
+          ),
           BoxShadow(
-              color: Color(0x1A000000),
-              blurRadius: 15.24,
-              spreadRadius: -3.05,
-              offset: Offset(0, 10.16)),
+            color: Color(0x1A000000),
+            blurRadius: 15.24,
+            spreadRadius: -3.05,
+            offset: Offset(0, 10.16),
+          ),
         ],
       ),
       child: SafeArea(
@@ -151,13 +299,16 @@ class _HomeScreenState extends State<HomeScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text( 'Welcome back, $_userName!',
-                  style: AppTextStyles.heading.copyWith(color: Colors.white)
+              Text(
+                'Welcome back, $_userName!',
+                style: AppTextStyles.heading.copyWith(color: Colors.white),
               ).animate().fadeIn(duration: 400.ms),
               SizedBox(height: 3.h),
-              Text("Let's make today's rides safe",
+              Text(
+                "Let's make today's rides safe",
                 style: AppTextStyles.emptyText.copyWith(
-                    color: const Color(0xFFDBEAFE)),
+                  color: const Color(0xFFDBEAFE),
+                ),
               ).animate().fadeIn(delay: 100.ms),
             ],
           ),
@@ -165,8 +316,14 @@ class _HomeScreenState extends State<HomeScreen> {
             radius: 24.r,
             backgroundColor: Colors.white,
             child: SvgPicture.asset(
-                'assets/icons/car.svg', width: 24.sp, height: 24.sp,
-                colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn)),
+              'assets/icons/car.svg',
+              width: 24.sp,
+              height: 24.sp,
+              colorFilter: const ColorFilter.mode(
+                AppColors.primary,
+                BlendMode.srcIn,
+              ),
+            ),
           ),
         ],
       ),
@@ -189,23 +346,25 @@ class _HomeScreenState extends State<HomeScreen> {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 12.18.h),
       decoration: BoxDecoration(
-          color:const Color(0x33FFFFFF),
-          borderRadius: BorderRadius.circular(14.r)),
+        color: const Color(0x33FFFFFF),
+        borderRadius: BorderRadius.circular(14.r),
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text( value,
-              style: AppTextStyles.heading.copyWith(
-                  color: Colors.white)),
+          Text(
+            value,
+            style: AppTextStyles.heading.copyWith(color: Colors.white),
+          ),
           SizedBox(height: 3.h),
-          Text(label,
-              style: AppTextStyles.time.copyWith( color:const Color(0xFFDBEAFE))),
+          Text(
+            label,
+            style: AppTextStyles.time.copyWith(color: const Color(0xFFDBEAFE)),
+          ),
         ],
       ),
     );
   }
-
-  // ─── QUICK ACTIONS ───────────────────────────────────────────────────────────
 
   Widget _buildQuickActions(BuildContext context) {
     return Column(
@@ -213,8 +372,13 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Text('Quick Actions', style: AppTextStyles.name),
         SizedBox(height: 4.h),
-        Text('Please add your child first before creating a carpool.',
-            style: AppTextStyles.school.copyWith(color: const Color(0xFF707070),height: 2)),
+        Text(
+          'Please add your child first before creating a carpool.',
+          style: AppTextStyles.school.copyWith(
+            color: const Color(0xFF707070),
+            height: 2,
+          ),
+        ),
         SizedBox(height: 12.h),
         Row(
           children: [
@@ -223,12 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 svgIconPath: 'assets/icons/add_icon.svg',
                 label: 'Create Carpool',
                 gradient: AppColors.primaryGradient,
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const CreateCarpoolScreen(),
-                  ),
-                ),
+                onTap: _openCreateCarpool,
               ),
             ),
             SizedBox(width: 12.w),
@@ -240,7 +399,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const MessagesScreen(initialTab: 2,showBottomNav: false),
+                    builder: (_) => const MessagesScreen(
+                      initialTab: 2,
+                      showBottomNav: false,
+                    ),
                   ),
                 ),
               ),
@@ -294,64 +456,76 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 31.h, horizontal: 13.w),
         decoration: BoxDecoration(
-            gradient: gradient,
-            borderRadius: BorderRadius.circular(14.r),
-            boxShadow: AppColors.commonBoxShadow),
+          gradient: gradient,
+          borderRadius: BorderRadius.circular(14.r),
+          boxShadow: AppColors.commonBoxShadow,
+        ),
         child: Row(
           children: [
-            SvgPicture.asset(svgIconPath, width: 24.sp, height: 24.sp,
-                colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
+            SvgPicture.asset(
+              svgIconPath,
+              width: 24.sp,
+              height: 24.sp,
+              colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+            ),
             SizedBox(width: 4.w),
             Expanded(
-                child: Text( label,
-                    style: AppTextStyles.action.copyWith(color: Colors.white))),
+              child: Text(
+                label,
+                style: AppTextStyles.action.copyWith(color: Colors.white),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  // ─── UPCOMING CARPOOLS ───────────────────────────────────────────────────────
   Widget _buildUpcomingCarpools(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: AppData().carpools,
-      builder: (context, carpools, _) {
-        final preview = carpools.length > 2
-            ? carpools.sublist(carpools.length - 2)
-            : carpools.toList();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Upcoming Carpools', style: AppTextStyles.name),
-                GestureDetector(
-                  onTap: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const MyCarpoolsScreen())),
-                  child: Text('View All',
-                      style: AppTextStyles.mark.copyWith(color: AppColors.primary)),
-                ),
-              ],
-            ),
-            SizedBox(height: 12.18.h),
-            if (preview.isEmpty)
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 16.h),
-                child: Center(
-                  child: Text('No upcoming carpools',
-                      style: AppTextStyles.medium.copyWith(color: Colors.grey)),
-                ),
-              )
-            else
-              ...preview.map((c) => CarpoolCard(carpool: c)),
-          ],
-        ).animate().fadeIn(delay: 400.ms);
-      },
-    );
-  }
+    final preview = _carpoolPreview;
 
-  // ─── NEARBY PARENTS ──────────────────────────────────────────────────────────
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Upcoming Carpools', style: AppTextStyles.name),
+            GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MyCarpoolsScreen(showBottomNav: false),
+                ),
+              ),
+              child: Text(
+                'View All',
+                style: AppTextStyles.mark.copyWith(color: AppColors.primary),
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: 12.18.h),
+        if (_isLoadingCarpools)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 16.h),
+            child: const Center(child: CircularProgressIndicator()),
+          )
+        else if (preview.isEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 16.h),
+            child: Center(
+              child: Text(
+                'No upcoming carpools',
+                style: AppTextStyles.medium.copyWith(color: Colors.grey),
+              ),
+            ),
+          )
+        else
+          ...preview.map((c) => CarpoolCard(carpool: c)),
+      ],
+    ).animate().fadeIn(delay: 400.ms);
+  }
 
   Widget _buildNearbyParents() {
     final visibleParents = _parents
@@ -359,6 +533,17 @@ class _HomeScreenState extends State<HomeScreen> {
         .entries
         .where((e) => e.value['sentRequest'] == false)
         .toList();
+
+    if (_isLoadingParents) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Nearby Parents', style: AppTextStyles.name),
+          SizedBox(height: 12.h),
+          const Center(child: CircularProgressIndicator()),
+        ],
+      ).animate().fadeIn(delay: 500.ms);
+    }
 
     if (visibleParents.isEmpty) return const SizedBox.shrink();
 
@@ -376,30 +561,33 @@ class _HomeScreenState extends State<HomeScreen> {
     final bool isVerified = p['isVerified'] ?? false;
     final String name = p['name'] ?? 'Unknown';
     final String info = p['info'] ?? '';
-    final String status = p['status'] ?? 'Invite';
+    final String status =
+    _sendingInvite.contains(index) ? 'Sending...' : (p['status'] ?? 'Invite');
 
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),
       padding: EdgeInsets.symmetric(horizontal: 16.25.w, vertical: 16.75.h),
       decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14.r),
-          boxShadow: AppColors.softCardShadow),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        boxShadow: AppColors.softCardShadow,
+      ),
       child: Row(
         children: [
-
-          // Avatar
           Container(
-              width: 48.r,
-              height: 48.r,
-              decoration:const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AppColors.bluePurpleGradient),
-              alignment: Alignment.center,
-              child: Text( name.isNotEmpty ? name[0] : '?',
-                  style: AppTextStyles.cs)),
+            width: 48.r,
+            height: 48.r,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColors.bluePurpleGradient,
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              name.isNotEmpty ? name[0] : '?',
+              style: AppTextStyles.cs,
+            ),
+          ),
           SizedBox(width: 16.25.w),
-          // Info
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -410,28 +598,40 @@ class _HomeScreenState extends State<HomeScreen> {
                     SizedBox(width: 2.w),
                     if (isVerified)
                       SvgPicture.asset(
-                          'assets/icons/shield_outlined.svg', width: 16.sp, height: 16.sp,
-                          colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn))
+                        'assets/icons/shield_outlined.svg',
+                        width: 16.sp,
+                        height: 16.sp,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.primary,
+                          BlendMode.srcIn,
+                        ),
+                      ),
                   ],
                 ),
                 SizedBox(height: 2.h),
-                Text(info,
-                    style: AppTextStyles.school.copyWith(
-                        color: const Color(0xFF4A5565))),
+                Text(
+                  info,
+                  style: AppTextStyles.school.copyWith(
+                    color: const Color(0xFF4A5565),
+                  ),
+                ),
               ],
             ),
           ),
-          // Invite
           GestureDetector(
-              onTap: () => _onInviteTap(index),
-              child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
-                  decoration: BoxDecoration(
-                      color:  AppColors.primary,
-                      borderRadius: BorderRadius.circular(10.16.r)),
-                  child: Text(status,
-                      style: AppTextStyles.mark.copyWith(
-                          color: Colors.white)))),
+            onTap: _sendingInvite.contains(index) ? null : () => _onInviteTap(index),
+            child: Container(
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(10.16.r),
+              ),
+              child: Text(
+                status,
+                style: AppTextStyles.mark.copyWith(color: Colors.white),
+              ),
+            ),
+          ),
         ],
       ),
     );

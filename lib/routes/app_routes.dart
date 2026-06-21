@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import '../core/app_storage.dart';
+import '../data/app_data.dart';
 import '../modules/carpools/my_carpools_screen.dart';
 import '../modules/carpools/nearby_families_screen.dart';
 import '../modules/carpools/route_map_screen.dart';
@@ -50,6 +51,7 @@ final appRouter = GoRouter(
         state.uri.toString() == AppRoutes.welcome;
 
     if (loggedIn && (isSplash || isAuthRoute)) {
+      AppData().fetchInitialCount();
       return AppRoutes.home;
     }
 

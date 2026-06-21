@@ -5,7 +5,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/app_storage.dart';
 import '../../routes/app_routes.dart';
+import '../../services/auth_service.dart';
 import '../../widgets/logout_button.dart';
 
 
@@ -22,6 +24,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   bool _chatNotifications = true;
   bool _rideReminders = true;
   bool _soundVibration = true;
+  bool _isDeletingAccount = false;
 
   String _selectedLanguage = 'English (EN)';
   String _mapType = 'Standard';
@@ -337,9 +340,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               SizedBox(height: 12.h),
               Text('Delete Account', style: AppTextStyles.large),
               SizedBox(height: 8.h),
-              Text('Are you sure you want to delete your account? This action cannot be undone.',
+              Text(
+                'Are you sure you want to delete your account? This action cannot be undone.',
                 textAlign: TextAlign.center,
-                style: AppTextStyles.medium),
+                style: AppTextStyles.medium,
+              ),
               SizedBox(height: 20.h),
               Row(
                 children: [
@@ -348,23 +353,61 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: Colors.grey.withValues(alpha: 0.4)),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8.r))),
+                            borderRadius: BorderRadius.circular(8.r)),
+                      ),
                       onPressed: () => Navigator.pop(context),
-                      child: Text('Cancel', style: AppTextStyles.medium))),
+                      child: Text('Cancel', style: AppTextStyles.medium),
+                    ),
+                  ),
                   SizedBox(width: 12.w),
                   Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8.r))),
-                      onPressed: () {
-                        context.pop();
-                        context.go(AppRoutes.welcome);
+                    child: StatefulBuilder(
+                      builder: (context, setDialogState) {
+                        return ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8.r)),
+                          ),
+                          onPressed: _isDeletingAccount
+                              ? null
+                              : () async {
+                            setDialogState(() => _isDeletingAccount = true);
+
+                            final result = await AuthService.deleteAccount();
+
+                            if (!mounted) return;
+
+                            if (result['success'] == true) {
+                              await AppStorage.clearAll();
+                              if (!mounted) return;
+                              context.pop();
+                              context.go(AppRoutes.welcome);
+                            } else {
+                              setDialogState(() => _isDeletingAccount = false);
+                              Navigator.pop(context);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(result['message'] ?? 'Delete failed'),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                            }
+                          },
+                          child: _isDeletingAccount
+                              ? const SizedBox(
+                            height: 18,
+                            width: 18,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                              : Text('Delete',
+                              style: AppTextStyles.medium
+                                  .copyWith(color: Colors.white)),
+                        );
                       },
-                      child: Text('Delete',
-                          style: AppTextStyles.medium
-                              .copyWith(color: Colors.white)),
                     ),
                   ),
                 ],

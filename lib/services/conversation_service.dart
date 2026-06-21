@@ -1,0 +1,71 @@
+import '../core/custom_http.dart';
+
+class ConversationService {
+
+  static Future<Map<String, dynamic>> getConversations() async {
+    return await CustomHttp.get('/conversations', withAuth: true);
+  }
+
+  static Future<Map<String, dynamic>> getConversationById(
+      String conversationId) async {
+    return await CustomHttp.get('/conversations/$conversationId', withAuth: true);
+  }
+
+  static Future<Map<String, dynamic>> getMessages(
+      String conversationId, {
+        int limit = 20,
+        String? cursor,
+      }) async {
+    String endpoint = '/conversations/$conversationId/messages?limit=$limit';
+    if (cursor != null) endpoint += '&cursor=$cursor';
+    return await CustomHttp.get(endpoint, withAuth: true);
+  }
+
+  static Future<Map<String, dynamic>> sendMessage({
+    String? conversationId,
+    int? recipientId,
+    required String content,
+    List<String>? attachmentIds,
+  }) async {
+    return await CustomHttp.post(
+      '/conversations/messages',
+      withAuth: true,
+      body: {
+        if (conversationId != null) 'conversationId': conversationId,
+        if (recipientId != null) 'recipientId': recipientId,
+        'content': content,
+        if (attachmentIds != null && attachmentIds.isNotEmpty)
+          'attachmentIds': attachmentIds,
+      },
+    );
+  }
+
+  static Future<Map<String, dynamic>> markAsRead(String conversationId) async {
+    return await CustomHttp.post(
+      '/conversations/$conversationId/read',
+      withAuth: true,
+    );
+  }
+
+  static String stripHtml(String? html) {
+    if (html == null || html.isEmpty) return '';
+    return html
+        .replaceAll(RegExp(r'<[^>]*>'), '')
+        .replaceAll('\n', ' ')
+        .trim();
+  }
+
+  static String formatTime(String? dateStr) {
+    if (dateStr == null) return '';
+    final dt = DateTime.tryParse(dateStr)?.toLocal();
+    if (dt == null) return '';
+    final now = DateTime.now();
+    if (dt.day == now.day && dt.month == now.month && dt.year == now.year) {
+      final h = dt.hour > 12 ? dt.hour - 12 : (dt.hour == 0 ? 12 : dt.hour);
+      final m = dt.minute.toString().padLeft(2, '0');
+      final period = dt.hour >= 12 ? 'PM' : 'AM';
+      return '$h:$m $period';
+    }
+    return '${dt.day}/${dt.month}';
+  }
+}

@@ -4,6 +4,7 @@ class ProfileModel {
   final String? email;
   final String? phone;
   final String? bio;
+  final String? schoolName;
   final String? emergencyPhone;
   final String? profilePictureId;
   final String? profilePictureUrl;
@@ -13,12 +14,13 @@ class ProfileModel {
   final bool? isPhoneVerified;
   final bool? isFaceVerified;
   final LocationInfo? location;
+  final int? carpoolCount;
 
   ProfileModel({
-    this.id, this.name, this.email, this.phone, this.bio,
+    this.id, this.name, this.email, this.phone, this.bio, this.schoolName,
     this.emergencyPhone, this.profilePictureId, this.profilePictureUrl,
     this.rating, this.ratingCount, this.isEmailVerified,
-    this.isPhoneVerified, this.isFaceVerified, this.location,
+    this.isPhoneVerified, this.isFaceVerified, this.location,this.carpoolCount,
   });
 
   factory ProfileModel.fromJson(Map<String, dynamic> json) {
@@ -26,20 +28,20 @@ class ProfileModel {
     return ProfileModel(
       id: data['id'],
       name: data['name'],
-      email: data['email'],
+      email: data['publicEmail'] ?? data['email'],
       phone: data['phone'],
       bio: data['bio'],
+      schoolName: data['school']?['name'],
       emergencyPhone: data['emergencyPhone'],
       profilePictureId: data['profilePictureId'],
       profilePictureUrl: data['profilePicture']?['url'],
-      rating: data['rating'],
+      rating: data['rating']?.toString(),
       ratingCount: data['ratingCount'],
       isEmailVerified: data['isEmailVerified'],
       isPhoneVerified: data['isPhoneVerified'],
       isFaceVerified: data['isFaceVerified'],
-      location: data['location'] != null
-          ? LocationInfo.fromJson(data['location'])
-          : null,
+      location: data['location'] != null ? LocationInfo.fromJson(data['location'])  : null,
+      carpoolCount: data['carpoolCount'],
     );
   }
 }

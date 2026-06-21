@@ -124,4 +124,12 @@ class AuthService {
     );
   }
 
+  // Delete Account
+  static Future<Map<String, dynamic>> deleteAccount() async {
+    return await CustomHttp.delete(
+      '/users/me',
+      withAuth: true,
+    );
+  }
+
 }

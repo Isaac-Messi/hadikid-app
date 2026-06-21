@@ -6,6 +6,7 @@ import 'package:flutter_svg/svg.dart';
 import '../../data/app_data.dart';
 import '../../models/notification_model.dart';
 import '../../services/notification_service.dart';
+import '../../theme/app_colors.dart';
 import '../../widgets/app_bottom_nav.dart';
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -45,9 +46,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _fetchNotifications() async {
     setState(() => _isLoading = true);
     final response = await NotificationService.getNotifications();
+
     if (response['success'] == true) {
       final data = response['data'] as List<dynamic>;
+
+      for (final e in data) {
+        print('Notification type: ${e['type']} | title: ${e['title']}');
+      }
+
       _notifications = data.map((e) => NotificationModel.fromJson(e)).toList();
+
       _updateDisplayList();
       _updateGlobalBadgeCount();
     }
@@ -100,7 +108,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
-      body: CustomScrollView(
+      body:RefreshIndicator(
+          onRefresh: _fetchNotifications,
+          color: AppColors.primary,
+          child: CustomScrollView(
         slivers: [
           SliverAppBar(
             backgroundColor: const Color(0xFFF9FAFB),
@@ -155,6 +166,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             ),
         ],
       ),
+    ),
       bottomNavigationBar: const AppBottomNav(currentIndex: 3),
     );
   }

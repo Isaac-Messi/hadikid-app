@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:carpooling/modules/profile/reviews_ratings_screen.dart';
 import 'package:carpooling/modules/profile/subscription_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
@@ -71,50 +72,72 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildMyChildren(context),
             SizedBox(height: 24.h),
             _buildSection('Account', [
+
               _menuItem('assets/icons/person_outline.svg', 'Edit Profile',
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) =>  EditProfileScreen(profile: _profile!)))),
+
               _menuItem('assets/icons/contact_outlined.svg', 'My Contact List',
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const ContactListScreen()))),
-              _menuItem('assets/icons/carpool_outlined.svg','Manage Children',
-                  onTap: () => Navigator.push(context,
-                      MaterialPageRoute(
-                          builder: (_) => ManageChildrenScreen(
-                            initialChildren: AppData().children.value,
-                          )))),
+
+              _menuItem('assets/icons/carpool_outlined.svg', 'Manage Children',
+                  onTap: () async {
+                    await Navigator.push(context,
+                        MaterialPageRoute(
+                            builder: (_) => ManageChildrenScreen(
+                              initialChildren: AppData().children.value,
+                            )));
+                    final childrenResponse = await ChildService.getChildren();
+                    if (childrenResponse['success'] == true && mounted) {
+                      final data = childrenResponse['data'] as List<dynamic>;
+                      AppData().children.value =
+                          data.map((e) => ChildModel.fromJson(e)).toList();
+                    }
+                  }),
+
               _menuItem('assets/icons/shield_outlined.svg', 'Verification Status',
                   trailing: _verifiedBadge()),
             ]),
+
             SizedBox(height: 12.h),
             _buildSection('Preferences', [
+
               _menuItem( 'assets/icons/notification_outlined.svg', 'Notifications',
                 trailing: _toggle( _isNotificationOn,
                       (v) => setState(() => _isNotificationOn = v))),
+
               _menuItem('assets/icons/setting_outlined.svg', 'App Settings',
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const AppSettingsScreen()))),
+
               _menuItem('assets/icons/lock.svg', 'Password Change',
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const ChangePasswordScreen()))),
             ]),
+
             SizedBox(height: 12.h),
             _buildSection('Community', [
+
               _menuItem('assets/icons/star_border.svg', 'Reviews & Ratings',
                   trailing: _ratingBadge(),
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const ReviewsRatingsScreen()))),
+
               _menuItem('assets/icons/premium.svg', 'Subscriptions',
                   trailing: _upgradeBadge(),
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const SubscriptionScreen()))),
             ]),
+
             SizedBox(height: 12.h),
             _buildSection('Support', [
+
               _menuItem('assets/icons/help_outline.svg', 'Help & Support',
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const HelpSupportScreen()))),
             ]),
+            
             SizedBox(height: 20.h),
             const LogoutButton(),
             SizedBox(height: 30.h),
@@ -228,24 +251,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text(_profile!.phone ?? '',
                   style: AppTextStyles.dropHitText.copyWith(color: Colors.white)),
               SizedBox(height: 8.h),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF6BB2A4),
-                  borderRadius: BorderRadius.circular(10.r),
+              if (_profile!.isPhoneVerified == true ||
+                  _profile!.isEmailVerified == true ||
+                  _profile!.isFaceVerified == true)
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF6BB2A4),
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SvgPicture.asset('assets/icons/shield_outlined.svg',
+                          width: 16.sp, height: 16.sp,
+                          colorFilter: const ColorFilter.mode(Color(0xFF5EE9B5), BlendMode.srcIn)),
+                      SizedBox(width: 4.w),
+                      Text('Verified Parent',
+                          style: AppTextStyles.mark.copyWith(color: const Color(0xFF5EE9B5))),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SvgPicture.asset('assets/icons/shield_outlined.svg',
-                        width: 16.sp, height: 16.sp,
-                        colorFilter: const ColorFilter.mode(Color(0xFF5EE9B5), BlendMode.srcIn)),
-                    SizedBox(width: 4.w),
-                    Text('Verified Parent',
-                        style: AppTextStyles.mark.copyWith(color: const Color(0xFF5EE9B5))),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
@@ -258,7 +284,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildStatsRow() {
     return Row(
       children: [
-        _statCard('24', 'Total Rides'),
+        _statCard('${_profile?.carpoolCount ?? 0}', 'Total Rides'),
         SizedBox(width: 12.w),
         _statCard(_profile?.rating ?? '0', 'Rating'),
         SizedBox(width: 12.w),
@@ -349,10 +375,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text('My Children',
                     style: AppTextStyles.name),
                 GestureDetector(
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const ManageChildrenScreen()),
-                  ),
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const ManageChildrenScreen()),
+                    );
+                    final childrenResponse = await ChildService.getChildren();
+                    if (childrenResponse['success'] == true && mounted) {
+                      final data = childrenResponse['data'] as List<dynamic>;
+                      AppData().children.value =
+                          data.map((e) => ChildModel.fromJson(e)).toList();
+                    }
+                  },
                   child: Text('Manage', style: AppTextStyles.mark.copyWith(color: AppColors.primary)),
                 ),
               ],
@@ -380,9 +414,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       children: [
                         CircleAvatar(
                           radius: 24.r,
-                          backgroundColor:const Color(0x336DB3A5),
-                          child: SvgPicture.asset('assets/icons/person_outline.svg', width: 24.sp, height: 24.sp,
-                              colorFilter: const ColorFilter.mode(Color(0xFF66B2A3), BlendMode.srcIn))),
+                          backgroundColor: const Color(0x336DB3A5),
+                          backgroundImage: child.photoUrl != null && child.photoUrl!.isNotEmpty
+                              ? NetworkImage(child.photoUrl!) as ImageProvider
+                              : child.photoPath != null && child.photoPath!.isNotEmpty
+                              ? FileImage(File(child.photoPath!)) as ImageProvider
+                              : null,
+                          child: (child.photoUrl == null && child.photoPath == null)
+                              ? SvgPicture.asset(
+                            'assets/icons/person_outline.svg',
+                            width: 24.sp, height: 24.sp,
+                            colorFilter: const ColorFilter.mode(Color(0xFF66B2A3), BlendMode.srcIn),
+                          )
+                              : null,
+                        ),
                         SizedBox(width: 16.w),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,7 +555,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       SvgPicture.asset('assets/icons/star_filled.svg', width: 16.sp, height: 16.sp,
           colorFilter: const ColorFilter.mode(Color(0xFFFE9A00), BlendMode.srcIn)),
       SizedBox(width: 4.w),
-      Text('4.8', style: AppTextStyles.cs.copyWith(color: const Color(0xFF101828))),
+      Text(_profile?.rating ?? '0', style: AppTextStyles.cs.copyWith(color: const Color(0xFF101828))),
       SizedBox(width: 12.w),
       Icon(Icons.arrow_forward_ios, size: 20.sp, color:const Color(0xFF99A1AF)),
     ],

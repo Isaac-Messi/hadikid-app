@@ -28,4 +28,9 @@ class ProfileService {
       },
     );
   }
+
+  static Future<Map<String, dynamic>> getUserProfile(int userId) async {
+    return await CustomHttp.get('/profile/$userId', withAuth: true);
+  }
+
 }

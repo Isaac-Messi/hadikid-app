@@ -6,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/app_storage.dart';
+import '../../data/app_data.dart';
 import '../../models/user_model.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
@@ -32,6 +33,7 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _obscurePassword = true;
   bool _rememberMe      = false;
 
+
   void _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -47,18 +49,24 @@ class _SignInScreenState extends State<SignInScreen> {
 
     final phone =
         '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}';
+    print('Trying login with phone: $phone');
 
     final response = await AuthService.login(
       phone: phone,
       password: _passwordCtrl.text,
     );
 
+
+    print('Login result: $response');
+
     if (!mounted) return;
     context.pop();
 
     if (response['success'] == true) {
       final user = UserModel.fromLoginJson(response);
+
       print('ACCESS TOKEN: ${user.tokens?.accessToken}');
+
       await AppStorage.saveLoginData(
         accessToken: user.tokens?.accessToken ?? '',
         refreshToken: user.tokens?.refreshToken ?? '',
@@ -66,6 +74,8 @@ class _SignInScreenState extends State<SignInScreen> {
         userName: user.name ?? '',
         hasChildren: user.hasChildren ?? false,
       );
+
+      AppData().fetchInitialCount();
 
       if (!mounted) return;
       if (user.hasChildren == true) {
