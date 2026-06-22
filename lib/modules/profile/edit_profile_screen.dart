@@ -12,9 +12,11 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../models/profile_model.dart';
 import '../../services/child_service.dart';
+import '../../services/places_service.dart';
 import '../../services/profile_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
+import '../carpools/place_picker_map_screen.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final ProfileModel profile;
@@ -218,6 +220,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
+  Future<void> _openAddressPicker() async {
+    final selected = await Navigator.push<SelectedPlace>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PlacePickerMapScreen(
+          title: 'Select Address',
+          initialQuery: _addressCtrl.text,
+          initialLat: _latitude,
+          initialLng: _longitude,
+        ),
+      ),
+    );
+
+    if (!mounted || selected == null) return;
+
+    setState(() {
+      _latitude = selected.latitude;
+      _longitude = selected.longitude;
+
+      _addressCtrl.text = selected.address;
+      _addressLine1Ctrl.text = selected.address.split(',').first.trim();
+      _cityCtrl.text = selected.city ?? '';
+      _stateCtrl.text = selected.state ?? '';
+      _countryCtrl.text = selected.country ?? '';
+      _zipCtrl.text = selected.zipCode ?? '';
+    });
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -330,13 +361,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             _buildLabel('Address'),
             SizedBox(height: 8.h),
             AppTextField(
-              hintText: 'Tap to get current location',
+              hintText: 'Tap to select address on map',
               borderColor: const Color(0xFFD1D5DC),
               borderRadius: 14.23.r,
               controller: _addressCtrl,
               fillColor: const Color(0xFFF9FAFB),
               readOnly: true,
-              onTap: _getCurrentLocation,
+              onTap: _openAddressPicker,
               prefixIcon: Padding(
                 padding: const EdgeInsets.all(0),
                 child: SvgPicture.asset(
@@ -346,17 +377,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   height: 20.sp,
                 ),
               ),
-              suffixIcon: _isGettingLocation
-                  ? Padding(
-                padding: EdgeInsets.all(12.w),
-                child: SizedBox(
-                  width: 20.w,
-                  height: 20.w,
-                  child: const CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-                  : Icon(Icons.my_location, size: 20.sp, color: const Color(0xFF99A1AF)),
+              suffixIcon: GestureDetector(
+                onTap: _isGettingLocation ? null : _getCurrentLocation,  // optional GPS
+                child: _isGettingLocation
+                    ? Padding(
+                  padding: EdgeInsets.all(12.w),
+                  child: SizedBox(
+                    width: 20.w,
+                    height: 20.w,
+                    child: const CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+                    : Icon(Icons.my_location, size: 20.sp, color: const Color(0xFF99A1AF)),
+              ),
             ),
+
             SizedBox(height: 14.h),
 
             _buildField('School Preference', _schoolCtrl,    'assets/icons/school_outlined.svg'),

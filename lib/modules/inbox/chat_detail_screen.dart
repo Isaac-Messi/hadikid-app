@@ -5,7 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:gal/gal.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import '../../core/app_credentials.dart';
+import '../../core/app_storage.dart';
 import '../../services/child_service.dart';
 import '../../services/conversation_service.dart';
 
@@ -81,6 +86,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           final isMe = !isSystem &&
               msg['senderId']?.toString() == widget.myUserId;
 
+          final sender = msg['sender'] as Map<String, dynamic>? ?? {};
+          final senderImage =
+              sender['profilePicture']?['url']?.toString() ?? '';
+
           String? imageUrl;
           final attachments = msg['attachments'] as List? ?? [];
           if (attachments.isNotEmpty) {
@@ -92,7 +101,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
           return {
             'id': msg['id'] ?? '',
-            'sender': msg['sender']?['name'] ?? 'System',
+            'sender': sender['name']?.toString() ?? 'System',
+            'senderImage': senderImage,
             'msg': ConversationService.stripHtml(msg['content']),
             'time': ConversationService.formatTime(msg['createdAt']),
             'isMe': isMe,
@@ -212,6 +222,56 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     }
   }
 
+  void _openImagePreview({
+    String? networkUrl,
+    String? localPath,
+  }) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _FullScreenImagePage(
+          networkUrl: networkUrl,
+          localPath: localPath,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _downloadChatImage({
+    String? networkUrl,
+    String? localPath,
+  }) async {
+    try {
+      if (localPath != null && File(localPath).existsSync()) {
+        await Gal.putImage(localPath);
+      } else if (networkUrl != null && networkUrl.startsWith('http')) {
+        final response = await http.get(Uri.parse(networkUrl));
+        if (response.statusCode != 200) throw Exception('Download failed');
+
+        final tempDir = await getTemporaryDirectory();
+        final file = File(
+          '${tempDir.path}/chat_${DateTime.now().millisecondsSinceEpoch}.jpg',
+        );
+        await file.writeAsBytes(response.bodyBytes);
+        await Gal.putImage(file.path);
+      } else {
+        throw Exception('No image found');
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Image saved to gallery')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to save image')),
+        );
+      }
+    }
+  }
+
   Widget _scrollablePlaceholder(Widget child) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -326,39 +386,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               padding: EdgeInsets.all(12.w),
               child: GridView.count(
                 crossAxisCount: 8,
-                children: [
-                  '😊',
-                  '😂',
-                  '❤️',
-                  '👍',
-                  '🎉',
-                  '😍',
-                  '🙏',
-                  '😭',
-                  '😅',
-                  '🔥',
-                  '💪',
-                  '✅',
-                  '👋',
-                  '🤔',
-                  '😎',
-                  '💯',
-                  '🚗',
-                  '🏫',
-                  '👨‍👩‍👧',
-                  '📍',
-                  '⭐',
-                  '🌟',
-                  '💬',
-                  '📞',
-                  '😴',
-                  '🤗',
-                  '😇',
-                  '🥰',
-                  '😤',
-                  '😢',
-                  '😡',
-                  '🤝',
+                children: ['😊', '😂', '❤️', '👍', '🎉', '😍', '🙏', '😭', '😅', '🔥', '💪', '✅', '👋', '🤔', '😎',
+                  '💯', '🚗', '🏫', '👨‍👩‍👧', '📍', '⭐', '🌟', '💬', '📞', '😴', '🤗', '😇', '🥰', '😤', '😢', '😡', '🤝',
                 ]
                     .map((emoji) => GestureDetector(
                   onTap: () {
@@ -438,7 +467,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   Widget _messageBubble(Map<String, dynamic> m) {
     final isMe = m['isMe'] as bool;
     final isRead = m['isRead'] as bool? ?? false;
-    final isEmoji = _isOnlyEmoji(m['msg'].toString());
+    final msgText = m['msg'].toString();
+    final hasText = msgText.trim().isNotEmpty;
+    final isEmoji = hasText && _isOnlyEmoji(msgText);
+
     final imageUrl = m['imageUrl']?.toString();
     final hasLocalImage = m['imagePath'] != null;
     final hasNetworkImage =
@@ -453,98 +485,136 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!isMe) ...[
-            Container(
-              width: 32.w,
-              height: 32.w,
-              decoration: const BoxDecoration(
-                  gradient: AppColors.purplePinkGradient,
-                  shape: BoxShape.circle),
-              alignment: Alignment.center,
-              child: Text(
-                  m['sender'].toString().isNotEmpty
-                      ? m['sender'].toString()[0]
-                      : '?',
-                  style: AppTextStyles.displaySmall.copyWith(height: 1.33)),
-            ),
+            _buildSenderAvatar(m),
             SizedBox(width: 8.w),
           ],
-          Column(
-            crossAxisAlignment:
-            isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-            children: [
-              if (!isMe)
-                Padding(
-                  padding: EdgeInsets.only(bottom: 4.h),
-                  child: Text(m['sender'],
+          Flexible(
+            child: Column(
+              crossAxisAlignment:
+              isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              children: [
+                if (!isMe)
+                  Padding(
+                    padding: EdgeInsets.only(bottom: 4.h),
+                    child: Text(
+                      m['sender'].toString(),
                       style: AppTextStyles.time
-                          .copyWith(color: const Color(0xFF4A5565))),
-                ),
-              if (hasImage)
-                Container(
-                  margin: EdgeInsets.only(bottom: 4.h),
-                  width: 200.w,
-                  height: 200.h,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16.r),
-                    image: DecorationImage(
-                      image: hasLocalImage
-                          ? FileImage(File(m['imagePath']))
-                          : NetworkImage(imageUrl!) as ImageProvider,
-                      fit: BoxFit.cover,
+                          .copyWith(color: const Color(0xFF4A5565)),
                     ),
                   ),
-                )
-              else if (isEmoji)
-                Padding(
-                  padding: EdgeInsets.symmetric(vertical: 4.h),
-                  child: Text(m['msg'].toString(),
-                      style: TextStyle(fontSize: 40.sp)),
-                )
-              else if (m['msg'].toString().isNotEmpty)
-                  Container(
-                    constraints: BoxConstraints(maxWidth: 0.65.sw),
-                    padding: EdgeInsets.fromLTRB(
-                        16.25.w, 12.19.h, 12.w, 12.19.h),
-                    decoration: BoxDecoration(
+
+                // 1) Image থাকলে আগে image
+                if (hasImage)
+                  GestureDetector(
+                    onTap: () => _openImagePreview(
+                      networkUrl: hasNetworkImage ? imageUrl : null,
+                      localPath: hasLocalImage ? m['imagePath']?.toString() : null,
+                    ),
+                    child: Container(
+                      margin: EdgeInsets.only(bottom: hasText ? 4.h : 0),
+                      width: 200.w,
+                      height: 200.h,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16.r),
+                        image: DecorationImage(
+                          image: hasLocalImage
+                              ? FileImage(File(m['imagePath']))
+                              : NetworkImage(imageUrl!) as ImageProvider,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // 2) Text থাকলে সবসময় দেখাবে
+                if (hasText) ...[
+                  if (isEmoji && !hasImage)
+                  // শুধু emoji
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4.h),
+                      child: Text(msgText, style: TextStyle(fontSize: 40.sp)),
+                    )
+                  else
+                  // text only / text+emoji / image+text caption
+                    Container(
+                      constraints: BoxConstraints(maxWidth: 0.65.sw),
+                      padding: EdgeInsets.fromLTRB(
+                          16.25.w, 12.19.h, 12.w, 12.19.h),
+                      decoration: BoxDecoration(
                         color: isMe ? AppColors.primary : Colors.white,
                         borderRadius: BorderRadius.circular(16.26.r),
-                        boxShadow: AppColors.cardShadow),
-                    child: Text(m['msg'].toString(),
+                        boxShadow: AppColors.cardShadow,
+                      ),
+                      child: Text(
+                        msgText,
                         style: AppTextStyles.school.copyWith(
-                            color: isMe
-                                ? Colors.white
-                                : const Color(0xFF101828))),
-                  ),
-              if (!isEmoji && !hasImage) SizedBox(height: 4.h),
-              Padding(
-                padding: EdgeInsets.only(top: isEmoji ? 2.h : 4.h),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(m['time'].toString(),
+                          color: isMe ? Colors.white : const Color(0xFF101828),
+                        ),
+                      ),
+                    ),
+                ],
+
+                Padding(
+                  padding: EdgeInsets.only(top: 4.h),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        m['time'].toString(),
                         style: AppTextStyles.time
-                            .copyWith(color: const Color(0xFF6A7282))),
-                    if (isMe) ...[
-                      SizedBox(width: 4.w),
-                      SvgPicture.asset(
-                        isRead
-                            ? 'assets/icons/double_tick.svg'
-                            : 'assets/icons/single_tick.svg',
-                        width: 12.sp,
-                        height: 12.sp,
-                        colorFilter: ColorFilter.mode(
+                            .copyWith(color: const Color(0xFF6A7282)),
+                      ),
+                      if (isMe) ...[
+                        SizedBox(width: 4.w),
+                        SvgPicture.asset(
+                          isRead
+                              ? 'assets/icons/double_tick.svg'
+                              : 'assets/icons/single_tick.svg',
+                          width: 12.sp,
+                          height: 12.sp,
+                          colorFilter: ColorFilter.mode(
                             isRead
                                 ? const Color(0xFF93C5FD)
                                 : const Color(0xFF99A1AF),
-                            BlendMode.srcIn),
-                      ),
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSenderAvatar(Map<String, dynamic> m) {
+    final imageUrl = m['senderImage']?.toString() ?? '';
+    final name = m['sender']?.toString() ?? '?';
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
+
+    if (imageUrl.startsWith('http')) {
+      return CircleAvatar(
+        radius: 16.r,
+        backgroundColor: const Color(0xFFE5E7EB),
+        backgroundImage: NetworkImage(imageUrl),
+      );
+    }
+
+    return Container(
+      width: 32.w,
+      height: 32.w,
+      decoration: const BoxDecoration(
+        gradient: AppColors.purplePinkGradient,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: AppTextStyles.displaySmall.copyWith(height: 1.33),
       ),
     );
   }
@@ -658,6 +728,103 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _FullScreenImagePage extends StatelessWidget {
+  final String? networkUrl;
+  final String? localPath;
+
+  const _FullScreenImagePage({
+    this.networkUrl,
+    this.localPath,
+  });
+
+  ImageProvider get _imageProvider {
+    if (localPath != null && File(localPath!).existsSync()) {
+      return FileImage(File(localPath!));
+    }
+    return NetworkImage(networkUrl!);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hasNetwork =
+        networkUrl != null && networkUrl!.startsWith('http');
+    final hasLocal =
+        localPath != null && File(localPath!).existsSync();
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.download_outlined),
+            onPressed: () async {
+              try {
+                // Permission
+                if (!await Gal.hasAccess(toAlbum: true)) {
+                  await Gal.requestAccess(toAlbum: true);
+                }
+                if (!await Gal.hasAccess(toAlbum: true)) {
+                  throw Exception('Gallery permission denied');
+                }
+
+                if (hasLocal) {
+                  await Gal.putImage(localPath!);
+                } else if (hasNetwork) {
+                  final token = await AppStorage.getAccessToken();
+                  final fullUrl = networkUrl!.startsWith('http')
+                      ? networkUrl!
+                      : '${AppCredentials.domain}$networkUrl';
+
+                  final response = await http.get(
+                    Uri.parse(fullUrl),
+                    headers: {
+                      if (token != null) 'Authorization': 'Bearer $token',
+                    },
+                  );
+
+                  if (response.statusCode != 200) {
+                    throw Exception('Download failed: HTTP ${response.statusCode}');
+                  }
+
+                  await Gal.putImageBytes(response.bodyBytes);
+                } else {
+                  throw Exception('No image found');
+                }
+
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Image saved to gallery')),
+                  );
+                }
+              } catch (e) {
+                print('SAVE IMAGE ERROR: $e'); // debug
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed: $e')),
+                  );
+                }
+              }
+            },
+          ),
+        ],
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 0.5,
+          maxScale: 4.0,
+          child: Image(
+            image: _imageProvider,
+            fit: BoxFit.contain,
+          ),
+        ),
       ),
     );
   }

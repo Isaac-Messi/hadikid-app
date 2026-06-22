@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:carpooling/modules/carpools/place_picker_map_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -8,12 +11,16 @@ import '../../data/app_data.dart';
 import '../../models/child_model.dart';
 import '../../services/carpool_service.dart';
 import '../../services/child_service.dart';
+import '../../services/places_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
-import 'widgets/checkbox_list_item.dart';
 import 'contact_list_screen.dart';
-import 'nearby_families_screen.dart';
+import 'helpers/carpool_invite_helper.dart';
+import 'helpers/create_carpool_form_helper.dart';
+import 'models/invited_parent_item.dart';
+import 'widgets/checkbox_list_item.dart';
+import 'widgets/create_carpool_invite_section.dart';
 
 class CreateCarpoolScreen extends StatefulWidget {
   final Map<String, dynamic>? carpoolToEdit;
@@ -52,9 +59,10 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
 
   List<ChildModel> _children = [];
   final Set<String> _selectedChildren = {};
+  List<InvitedParentItem> _invitedParents = [];
 
-  // Invited parents
-  final List<Map<String, dynamic>> _invitedParents = [];
+  Map<String, dynamic> _pickupData = {};
+  Map<String, dynamic> _dropoffData = {};
 
   String _selectedDate = '';
   String _selectedStartTime = '';
@@ -62,26 +70,13 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
 
   bool _isSubmitting = false;
   bool _isLoadingDetails = false;
+  final Set<int> _withdrawingInviteIndexes = {};
 
-  static const Map<String, String> _uiDayToApi = {
-    'Monday': 'MO',
-    'Tuesday': 'TU',
-    'Wednesday': 'WE',
-    'Thursday': 'TH',
-    'Friday': 'FR',
-    'Saturday': 'SA',
-    'Sunday': 'SU',
-  };
+  Color get _editableFillColor => const Color(0xFFF9FAFB);
+  Color get _readOnlyFillColor => const Color(0xFFF3F4F6);
 
-  static const Map<String, String> _apiDayToUi = {
-    'MO': 'Monday',
-    'TU': 'Tuesday',
-    'WE': 'Wednesday',
-    'TH': 'Thursday',
-    'FR': 'Friday',
-    'SA': 'Saturday',
-    'SU': 'Sunday',
-  };
+  List<InvitedParentItem> get _pendingInvites =>
+      CarpoolInviteHelper.pendingOnly(_invitedParents);
 
   @override
   void initState() {
@@ -113,8 +108,9 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     final response = await ChildService.getChildren();
     if (response['success'] == true && mounted) {
       final data = response['data'] as List<dynamic>? ?? [];
-      final children =
-      data.map((e) => ChildModel.fromJson(e as Map<String, dynamic>)).toList();
+      final children = data
+          .map((e) => ChildModel.fromJson(e as Map<String, dynamic>))
+          .toList();
       AppData().children.value = children;
       setState(() => _children = children);
     }
@@ -153,152 +149,111 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
   }
 
   void _applyCarpoolDetails(Map<String, dynamic> data) {
-    _titleCtrl.text = data['title']?.toString() ?? '';
-    _notesCtrl.text = data['notes']?.toString() ?? '';
+    final parsed = CreateCarpoolFormHelper.parseDetails(data);
 
-    final pickup = data['pickup'] as Map<String, dynamic>? ?? {};
-    final dropoff = data['dropoff'] as Map<String, dynamic>? ??
-        data['destination'] as Map<String, dynamic>? ??
-        {};
-
-    _pickupCtrl.text = pickup['addressLine1']?.toString() ?? '';
-    _destCtrl.text = dropoff['addressLine1']?.toString() ?? '';
-
-    final repeatRule = data['repeatRule'] as Map<String, dynamic>? ?? {};
-    _selectedSchedule = _mapFrequencyToUi(repeatRule['frequency']?.toString());
-    _selectedStartTime = repeatRule['timeOfDay']?.toString() ?? '';
-    _selectedDate = _formatIsoDateToDisplay(repeatRule['startDate']?.toString());
-    _selectedArrivalTime =
-        data['estimatedArrivalTime']?.toString() ??
-            data['arrivalTime']?.toString() ??
-            '';
-
-    _selectedDays.clear();
-    final byDay = repeatRule['byDay'];
-    if (byDay is List) {
-      for (final day in byDay) {
-        final uiDay = _apiDayToUi[day.toString().toUpperCase()];
-        if (uiDay != null) _selectedDays.add(uiDay);
-      }
-    } else if (byDay is String && byDay.isNotEmpty) {
-      for (final day in byDay.split(',')) {
-        final uiDay = _apiDayToUi[day.trim().toUpperCase()];
-        if (uiDay != null) _selectedDays.add(uiDay);
-      }
-    }
-
-    _selectedChildren.clear();
-    final childIds = data['childIds'];
-    if (childIds is List) {
-      for (final id in childIds) {
-        _selectedChildren.add(id.toString());
-      }
-    } else {
-      final members = data['members'] as List<dynamic>? ?? [];
-      for (final member in members) {
-        final children = member['children'] as List<dynamic>? ?? [];
-        for (final child in children) {
-          final childId = child['id'] ?? child['childId'];
-          if (childId != null) _selectedChildren.add(childId.toString());
-        }
-      }
-    }
-
-    _invitedParents.clear();
-    final invites = data['invites'] as List<dynamic>? ?? [];
-    for (final invite in invites) {
-      final inviteMap = invite as Map<String, dynamic>;
-      final invitee = inviteMap['invitee'] as Map<String, dynamic>? ?? {};
-      final childrenCount = inviteMap['childrenCount'] ??
-          invitee['childrenCount'] ??
-          0;
-
-      _invitedParents.add({
-        'userId': inviteMap['inviteeUserId'] ??
-            inviteMap['userId'] ??
-            invitee['id'],
-        'name': invitee['name']?.toString() ?? 'Parent',
-        'children': '$childrenCount children',
-        'status': inviteMap['status']?.toString() ?? 'Pending',
-        'inviteId': inviteMap['id']?.toString(),
-      });
-    }
+    _titleCtrl.text = parsed.title;
+    _notesCtrl.text = parsed.notes;
+    _pickupData = parsed.pickupData;
+    _dropoffData = parsed.dropoffData;
+    _pickupCtrl.text = parsed.pickupAddress;
+    _destCtrl.text = parsed.dropoffAddress;
+    _selectedSchedule = parsed.selectedSchedule;
+    _selectedStartTime = parsed.selectedStartTime;
+    _selectedDate = parsed.selectedDate;
+    _selectedArrivalTime = parsed.selectedArrivalTime;
+    _selectedDays
+      ..clear()
+      ..addAll(parsed.selectedDays);
+    _selectedChildren
+      ..clear()
+      ..addAll(parsed.selectedChildren);
+    _invitedParents = parsed.invitedParents;
   }
 
-  String _mapScheduleToApi(String schedule) {
-    switch (schedule) {
-      case 'Daily':
-        return 'DAILY';
-      case 'Custom':
-        return 'CUSTOM';
-      default:
-        return 'ONCE';
-    }
-  }
+  Map<String, dynamic> _mapSelectedPlace(SelectedPlace place) {
+    final street = [
+      if (place.addressLine2 != null && place.addressLine2!.isNotEmpty)
+        '${place.addressLine2}, ',
+    ].join();
 
-  String _mapFrequencyToUi(String? frequency) {
-    switch (frequency?.toUpperCase()) {
-      case 'DAILY':
-        return 'Daily';
-      case 'CUSTOM':
-        return 'Custom';
-      case 'ONCE':
-        return 'Once';
-      default:
-        return '';
-    }
-  }
-
-  List<String> _mapDaysToApi(Set<String> days) {
-    return days
-        .map((day) => _uiDayToApi[day])
-        .whereType<String>()
-        .toList();
-  }
-
-  String _toIsoDate(String uiDate) {
-    final parts = uiDate.split('/');
-    if (parts.length != 3) return uiDate;
-    return '${parts[2]}-${parts[0].padLeft(2, '0')}-${parts[1].padLeft(2, '0')}';
-  }
-
-  String _formatIsoDateToDisplay(String? isoDate) {
-    if (isoDate == null || isoDate.isEmpty) return '';
-    final date = DateTime.tryParse(isoDate);
-    if (date == null) return isoDate;
-    return '${date.month.toString().padLeft(2, '0')}/'
-        '${date.day.toString().padLeft(2, '0')}/'
-        '${date.year}';
-  }
-
-  Map<String, dynamic> _buildRequestBody() {
     return {
-      'title': _titleCtrl.text.trim(),
-      'notes': _notesCtrl.text.trim(),
-      'pickup': {
-        'addressLine1': _pickupCtrl.text.trim(),
-      },
-      'dropoff': {
-        'addressLine1': _destCtrl.text.trim(),
-      },
-      'estimatedArrivalTime': _selectedArrivalTime,
-      'repeatRule': {
-        'frequency': _mapScheduleToApi(_selectedSchedule),
-        'timeOfDay': _selectedStartTime,
-        'startDate': _toIsoDate(_selectedDate),
-        if (_selectedSchedule == 'Custom')
-          'byDay': _mapDaysToApi(_selectedDays),
-      },
-      'childIds': _selectedChildren.toList(),
-      'inviteUserIds': _invitedParents
-          .map((p) => p['userId'])
-          .where((id) => id != null)
-          .toList(),
+      'addressLine1': place.address.split(',').first.trim(),
+      'latitude': place.latitude,
+      'longitude': place.longitude,
+      if (place.addressLine2 != null && place.addressLine2!.isNotEmpty)
+        'addressLine2': place.addressLine2,
+      if (place.city != null && place.city!.isNotEmpty) 'city': place.city,
+      if (place.state != null && place.state!.isNotEmpty) 'state': place.state,
+      if (place.country != null && place.country!.isNotEmpty)
+        'country': place.country,
+      if (place.zipCode != null && place.zipCode!.isNotEmpty)
+        'zipCode': place.zipCode,
     };
   }
 
-  Future<void> _createCarpool() async {
+  Future<void> _openPlacePicker({required bool isPickup}) async {
+    final data = isPickup ? _pickupData : _dropoffData;
+    final initial = isPickup ? _pickupCtrl.text : _destCtrl.text;
+
+    final selected = await Navigator.push<SelectedPlace>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PlacePickerMapScreen(
+          title: isPickup ? 'Pickup Location' : 'Destination',
+          initialQuery: initial,
+          initialLat: (data['latitude'] as num?)?.toDouble(),
+          initialLng: (data['longitude'] as num?)?.toDouble(),
+        ),
+      ),
+    );
+
+    if (!mounted || selected == null) return;
+
+    setState(() {
+      final mapped = _mapSelectedPlace(selected);
+      if (isPickup) {
+        _pickupCtrl.text = selected.address;
+        _pickupData = mapped;
+      } else {
+        _destCtrl.text = selected.address;
+        _dropoffData = mapped;
+      }
+    });
+  }
+
+  bool _validateLocation({
+    required String address,
+    required Map<String, dynamic> data,
+    required String fieldLabel,
+  }) {
+    if (address.trim().isEmpty) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Please select $fieldLabel',
+        backgroundColor: Colors.redAccent,
+      );
+      return false;
+    }
+
+    if (!CreateCarpoolFormHelper.hasCoordinates(data)) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Please select $fieldLabel from search to set map location',
+        backgroundColor: Colors.redAccent,
+      );
+      return false;
+    }
+
+    return true;
+  }
+
+  Future<void> _submitCarpool() async {
+    print('========== SUBMIT CARPOOL START ==========');
+    print('IS EDITING: $_isEditing');
+    print('CARPOOL ID: $_carpoolId');
+
     if (_titleCtrl.text.trim().isEmpty) {
+      print('BLOCKED: title empty');
       AppSnackBar.show(
         context: context,
         message: 'Please enter a carpool title',
@@ -306,62 +261,73 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       );
       return;
     }
-    if (_pickupCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(
-        context: context,
-        message: 'Please enter pickup location',
-        backgroundColor: Colors.redAccent,
-      );
-      return;
-    }
-    if (_destCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(
-        context: context,
-        message: 'Please enter destination',
-        backgroundColor: Colors.redAccent,
-      );
+
+    if (!_validateLocation(
+      address: _pickupCtrl.text,
+      data: _pickupData,
+      fieldLabel: 'pickup location',
+    )) {
+      print('BLOCKED: pickup validation failed');
+      print('PICKUP TEXT: ${_pickupCtrl.text}');
+      print('PICKUP DATA: $_pickupData');
       return;
     }
 
-    if (_selectedDate.isEmpty ||
-        _selectedStartTime.isEmpty ||
-        _selectedArrivalTime.isEmpty) {
-      AppSnackBar.show(
-        context: context,
-        message: 'Please select Date, Start Time, and Arrival Time',
-        backgroundColor: Colors.red,
-      );
+    if (!_validateLocation(
+      address: _destCtrl.text,
+      data: _dropoffData,
+      fieldLabel: 'destination',
+    )) {
+      print('BLOCKED: destination validation failed');
+      print('DEST TEXT: ${_destCtrl.text}');
+      print('DROPOFF DATA: $_dropoffData');
       return;
     }
 
-    if (_selectedSchedule.isEmpty) {
-      AppSnackBar.show(
-        context: context,
-        message: 'Please select a schedule',
-        backgroundColor: Colors.red,
-      );
-      return;
-    }
-
-    if (_selectedChildren.isEmpty) {
-      AppSnackBar.show(
-        context: context,
-        message: 'Please select at least one child',
-        backgroundColor: Colors.red,
-      );
-      return;
-    }
-
-    if (_selectedSchedule == 'Custom' && _selectedDays.isEmpty) {
-      AppSnackBar.show(
-        context: context,
-        message: 'Please select at least one day for custom schedule',
-        backgroundColor: Colors.red,
-      );
-      return;
+    if (!_isEditing) {
+      if (_selectedDate.isEmpty ||
+          _selectedStartTime.isEmpty ||
+          _selectedArrivalTime.isEmpty) {
+        print('BLOCKED: date/time missing');
+        print('DATE: $_selectedDate | START: $_selectedStartTime | ARRIVAL: $_selectedArrivalTime');
+        AppSnackBar.show(
+          context: context,
+          message: 'Please select Date, Start Time, and Arrival Time',
+          backgroundColor: Colors.red,
+        );
+        return;
+      }
+      if (_selectedSchedule.isEmpty) {
+        print('BLOCKED: schedule empty');
+        AppSnackBar.show(
+          context: context,
+          message: 'Please select a schedule',
+          backgroundColor: Colors.red,
+        );
+        return;
+      }
+      if (_selectedChildren.isEmpty) {
+        print('BLOCKED: no child selected');
+        AppSnackBar.show(
+          context: context,
+          message: 'Please select at least one child',
+          backgroundColor: Colors.red,
+        );
+        return;
+      }
+      if (_selectedSchedule == 'Custom' && _selectedDays.isEmpty) {
+        print('BLOCKED: custom schedule but no days');
+        AppSnackBar.show(
+          context: context,
+          message: 'Please select at least one day for custom schedule',
+          backgroundColor: Colors.red,
+        );
+        return;
+      }
     }
 
     if (_isEditing && (_carpoolId == null || _carpoolId!.isEmpty)) {
+      print('BLOCKED: carpool id missing in edit mode');
       AppSnackBar.show(
         context: context,
         message: 'Carpool id not found',
@@ -372,7 +338,39 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
 
     setState(() => _isSubmitting = true);
 
-    final body = _buildRequestBody();
+    final body = _isEditing
+        ? CreateCarpoolFormHelper.buildUpdateBody(
+      title: _titleCtrl.text,
+      notes: _notesCtrl.text,
+      pickupData: _pickupData,
+      dropoffData: _dropoffData,
+      pickupAddress: _pickupCtrl.text,
+      dropoffAddress: _destCtrl.text,
+    )
+        : CreateCarpoolFormHelper.buildCreateBody(
+      title: _titleCtrl.text,
+      notes: _notesCtrl.text,
+      pickupData: _pickupData,
+      dropoffData: _dropoffData,
+      pickup: _pickupCtrl.text,
+      dropoff: _destCtrl.text,
+      selectedArrivalTime: _selectedArrivalTime,
+      selectedSchedule: _selectedSchedule,
+      selectedStartTime: _selectedStartTime,
+      selectedDate: _selectedDate,
+      selectedDays: _selectedDays,
+      selectedChildren: _selectedChildren,
+      invitedParents: _invitedParents,
+    );
+
+    print('========== REQUEST BODY ==========');
+    print('PICKUP DATA: $_pickupData');
+    print('DROPOFF DATA: $_dropoffData');
+    print('SELECTED CHILDREN: $_selectedChildren');
+    print('INVITED PARENTS: ${_invitedParents.map((p) => p.userId).toList()}');
+    print('BODY JSON:\n${const JsonEncoder.withIndent('  ').convert(body)}');
+    print('==================================');
+
     final result = _isEditing
         ? await CarpoolService.updateCarpool(
       carpoolId: _carpoolId!,
@@ -382,6 +380,13 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
+
+    print('========== API RESPONSE ==========');
+    print('SUCCESS: ${result['success']}');
+    print('MESSAGE: ${result['message']}');
+    print('ERRORS: ${result['errors']}');
+    print('FULL RESULT: $result');
+    print('==================================');
 
     if (result['success'] == true) {
       AppSnackBar.show(
@@ -404,7 +409,9 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     }
   }
 
+
   Future<void> _pickDate() async {
+    if (_isEditing) return;
     final picked = await showDatePicker(
       context: context,
       initialDate: DateTime.now(),
@@ -412,12 +419,15 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
     if (picked != null) {
-      setState(() => _selectedDate =
-      '${picked.month.toString().padLeft(2, '0')}/${picked.day.toString().padLeft(2, '0')}/${picked.year}');
+      setState(() {
+        _selectedDate =
+        '${picked.month.toString().padLeft(2, '0')}/${picked.day.toString().padLeft(2, '0')}/${picked.year}';
+      });
     }
   }
 
   Future<void> _pickTime(bool isArrival) async {
+    if (_isEditing) return;
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.now(),
@@ -435,15 +445,64 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     }
   }
 
-  void _inviteNearbyParents() {
-    if (_invitedParents.isEmpty) {
-      setState(() {
-        _invitedParents.add({
-          'name': 'Sarah Ahmed',
-          'children': '2 children',
-          'status': 'Pending',
-        });
-      });
+  Future<void> _openContactList() async {
+    final result = await Navigator.push<List<Map<String, dynamic>>>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ContactListScreen(
+          isFromCreateCarpool: true,
+          excludedUserIds:
+          CarpoolInviteHelper.excludedUserIds(_invitedParents),
+        ),
+      ),
+    );
+
+    if (!mounted || result == null || result.isEmpty) return;
+
+    setState(() {
+      _invitedParents =
+          CarpoolInviteHelper.mergeSelectedContacts(_invitedParents, result);
+    });
+  }
+
+  Future<void> _removeInvitedParent(int index) async {
+    final parent = _invitedParents[index];
+    final userId = parent.userId?.toString();
+
+    if (!_isEditing || _carpoolId == null) {
+      setState(() => _invitedParents.removeAt(index));
+      return;
+    }
+
+    if (userId == null || userId.isEmpty) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Cannot cancel invite — user id missing',
+        backgroundColor: Colors.redAccent,
+      );
+      return;
+    }
+
+    setState(() => _withdrawingInviteIndexes.add(index));
+
+    final result = await CarpoolService.withdrawInvite(_carpoolId!, userId);
+
+    if (!mounted) return;
+    setState(() => _withdrawingInviteIndexes.remove(index));
+
+    if (result['success'] == true) {
+      setState(() => _invitedParents.removeAt(index));
+      AppSnackBar.show(
+        context: context,
+        message: 'Invite cancelled',
+        backgroundColor: AppColors.primary,
+      );
+    } else {
+      AppSnackBar.show(
+        context: context,
+        message: result['message'] ?? 'Failed to cancel invite',
+        backgroundColor: Colors.redAccent,
+      );
     }
   }
 
@@ -452,28 +511,42 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
-          backgroundColor: const Color(0xFFF9FAFB),
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          centerTitle: false,
-          leadingWidth: 72.w,
-          titleSpacing: 8.w,
-          leading: Padding(
-              padding: EdgeInsets.only(left: 24.w),
-              child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(
-                      decoration: const BoxDecoration(
-                          color: Color(0xFFF3F4F6),
-                          shape: BoxShape.circle),
-                      child: Icon(Icons.arrow_back,
-                          size: 22.sp, color: const Color(0xFF364153))))),
-          title: Text(_isEditing ? 'Edit Carpool' : 'Create Carpool',
-              style: AppTextStyles.heading),
-          bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(2.0),
-              child: Divider(
-                  color: Colors.grey.shade300, height: 2, thickness: 2))),
+        backgroundColor: const Color(0xFFF9FAFB),
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        leadingWidth: 72.w,
+        titleSpacing: 8.w,
+        leading: Padding(
+          padding: EdgeInsets.only(left: 24.w),
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF3F4F6),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.arrow_back,
+                size: 22.sp,
+                color: const Color(0xFF364153),
+              ),
+            ),
+          ),
+        ),
+        title: Text(
+          _isEditing ? 'Edit Carpool' : 'Create Carpool',
+          style: AppTextStyles.heading,
+        ),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2.0),
+          child: Divider(
+            color: Colors.grey.shade300,
+            height: 2,
+            thickness: 2,
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Stack(
           children: [
@@ -488,165 +561,49 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
                     controller: _titleCtrl,
                     hintText: 'E.g., Morning School Run',
                     inputFormatters: [LengthLimitingTextInputFormatter(50)],
-                    fillColor: const Color(0xFFF9FAFB),
+                    fillColor: _editableFillColor,
                     borderColor: const Color(0xFFD1D5DC),
                     borderRadius: 14.66.r,
                   ),
                   SizedBox(height: 20.h),
-
-                  _buildLabel('Pickup Location'),
-                  SizedBox(height: 8.36.h),
-                  AppTextField(
+                  _buildLocationField(
+                    label: 'Pickup Location',
                     controller: _pickupCtrl,
-                    hintText: 'Enter pickup address',
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                          RegExp(r'[a-zA-Z0-9\s,.-]'))
-                    ],
-                    fillColor: const Color(0xFFF9FAFB),
-                    borderRadius: 14.66.r,
-                    borderColor: const Color(0xFFD1D5DC),
-                    prefixIcon: SvgPicture.asset(
-                      'assets/icons/location.svg',
-                      width: 20.sp,
-                      height: 20.sp,
-                      colorFilter: const ColorFilter.mode(
-                          Color(0xFF009966), BlendMode.srcIn),
-                    ),
-                    suffixIcon: SvgPicture.asset(
-                      'assets/icons/send1.svg',
-                      width: 20.sp,
-                      height: 20.sp,
-                      colorFilter: const ColorFilter.mode(
-                          AppColors.primary, BlendMode.srcIn),
-                    ),
+                    hint: 'Search pickup address',
+                    iconColor: const Color(0xFF009966),
+                    isPickup: true,
                   ),
                   SizedBox(height: 20.h),
-
-                  _buildLabel('Destination'),
-                  SizedBox(height: 8.36.h),
-                  AppTextField(
+                  _buildLocationField(
+                    label: 'Destination',
                     controller: _destCtrl,
-                    hintText: 'Enter destination address',
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(
-                          RegExp(r'[a-zA-Z0-9\s,.-]'))
-                    ],
-                    fillColor: const Color(0xFFF9FAFB),
-                    borderRadius: 14.66.r,
-                    borderColor: const Color(0xFFD1D5DC),
-                    prefixIcon: SvgPicture.asset(
-                      'assets/icons/location.svg',
-                      width: 20.sp,
-                      height: 20.sp,
-                      colorFilter: const ColorFilter.mode(
-                          Color(0xFFE7000B), BlendMode.srcIn),
-                    ),
-                    suffixIcon: SvgPicture.asset(
-                      'assets/icons/send1.svg',
-                      width: 20.sp,
-                      height: 20.sp,
-                      colorFilter: const ColorFilter.mode(
-                          AppColors.primary, BlendMode.srcIn),
-                    ),
+                    hint: 'Search destination address',
+                    iconColor: const Color(0xFFE7000B),
+                    isPickup: false,
                   ),
                   SizedBox(height: 20.h),
-
                   Row(
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildLabel('Date'),
-                            SizedBox(height: 8.36.h),
-                            AppTextField(
-                              hintText: _selectedDate.isEmpty
-                                  ? 'mm/dd/yyyy'
-                                  : _selectedDate,
-                              readOnly: true,
-                              onTap: _pickDate,
-                              fillColor: const Color(0xFFF9FAFB),
-                              borderRadius: 14.66.r,
-                              borderColor: const Color(0xFFD1D5DC),
-                              prefixIcon: SvgPicture.asset(
-                                'assets/icons/calender.svg',
-                                width: 20.sp,
-                                height: 20.sp,
-                                colorFilter: const ColorFilter.mode(
-                                    Color(0xFF99A1AF), BlendMode.srcIn),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      Expanded(child: _buildDateField()),
                       SizedBox(width: 16.75.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildLabel('Start Time'),
-                            SizedBox(height: 8.36.h),
-                            AppTextField(
-                              hintText: _selectedStartTime.isEmpty
-                                  ? '--/--/--'
-                                  : _selectedStartTime,
-                              readOnly: true,
-                              onTap: () => _pickTime(false),
-                              fillColor: const Color(0xFFF9FAFB),
-                              borderRadius: 14.66.r,
-                              borderColor: const Color(0xFFD1D5DC),
-                              prefixIcon: SvgPicture.asset(
-                                'assets/icons/clock.svg',
-                                width: 20.sp,
-                                height: 20.sp,
-                                colorFilter: const ColorFilter.mode(
-                                    Color(0xFF99A1AF), BlendMode.srcIn),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      Expanded(child: _buildStartTimeField()),
                     ],
                   ),
                   SizedBox(height: 20.h),
-
-                  _buildLabel('Estimated Arrival Time'),
-                  SizedBox(height: 8.36.h),
-                  AppTextField(
-                    hintText: _selectedArrivalTime.isEmpty
-                        ? '--/--/--'
-                        : _selectedArrivalTime,
-                    readOnly: true,
-                    onTap: () => _pickTime(true),
-                    fillColor: const Color(0xFFF9FAFB),
-                    borderRadius: 14.66.r,
-                    borderColor: const Color(0xFFD1D5DC),
-                    prefixIcon: SvgPicture.asset(
-                      'assets/icons/clock.svg',
-                      width: 20.sp,
-                      height: 20.sp,
-                      colorFilter: const ColorFilter.mode(
-                          Color(0xFF99A1AF), BlendMode.srcIn),
-                    ),
-                  ),
+                  _buildArrivalTimeField(),
                   SizedBox(height: 20.h),
-
                   _buildLabel('Calendar'),
                   SizedBox(height: 12.56.h),
                   _buildScheduleSelector(),
                   SizedBox(height: 16.h),
-
                   if (_selectedSchedule == 'Custom') ...[
                     _buildDaysSelector(),
                     SizedBox(height: 20.h),
                   ],
-
                   _buildLabel('Select Children Attending'),
                   SizedBox(height: 12.56.h),
                   _buildChildrenSelector(),
                   SizedBox(height: 20.h),
-
                   _buildLabel('Notes (Optional)'),
                   SizedBox(height: 8.36.h),
                   AppTextField(
@@ -654,102 +611,24 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
                     hintText: 'Add any additional information...',
                     inputFormatters: [LengthLimitingTextInputFormatter(300)],
                     maxLines: 4,
-                    fillColor: const Color(0xFFF9FAFB),
+                    fillColor: _editableFillColor,
                     borderRadius: 14.66.r,
                     borderColor: const Color(0xFFD1D5DC),
                   ),
                   SizedBox(height: 20.h),
-
-                  if (_invitedParents.isEmpty) ...[
-                    OutlineButton2(
-                      text: 'Invite Nearby Parents',
-                      onPressed: _inviteNearbyParents,
-                      borderColor: const Color(0xFF66B2A3),
-                      fontWeight: FontWeight.w600,
-                      icon: SvgPicture.asset(
-                        'assets/icons/carpool_outlined.svg',
-                        width: 20.sp,
-                        height: 20.sp,
-                        colorFilter: const ColorFilter.mode(
-                            Color(0xFF66B2A3), BlendMode.srcIn),
-                      ),
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      'You can only select contacts who have child(ren) under their profile',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.notice,
-                    ),
-                    SizedBox(height: 24.h),
-                  ],
-
-                  if (_invitedParents.isNotEmpty) ...[
-                    Text(
-                      'Invited Parents (${_invitedParents.length})',
-                      style: AppTextStyles.mark
-                          .copyWith(color: const Color(0xFF364153)),
-                    ),
-                    SizedBox(height: 12.h),
-                    ..._invitedParents.asMap().entries.map(
-                          (e) => _invitedParentCard(e.value, e.key),
-                    ),
-                    OutlineButton2(
-                      text: 'Add to the Contact List',
-                      borderColor: const Color(0xFF66B2A3),
-                      fontWeight: FontWeight.w600,
-                      icon: SvgPicture.asset(
-                        'assets/icons/carpool_outlined.svg',
-                        width: 20.sp,
-                        height: 20.sp,
-                        colorFilter: const ColorFilter.mode(
-                            Color(0xFF66B2A3), BlendMode.srcIn),
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ContactListScreen(
-                              isFromCreateCarpool: true,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    SizedBox(height: 8.h),
-                    PrimaryButton(
-                      text: 'Find Families',
-                      fontWeight: FontWeight.w600,
-                      icon: SvgPicture.asset(
-                        'assets/icons/carpool_outlined.svg',
-                        width: 20.sp,
-                        height: 20.sp,
-                        colorFilter: const ColorFilter.mode(
-                            Color(0xFFFCFCFC), BlendMode.srcIn),
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const NearbyFamiliesScreen(),
-                          ),
-                        );
-                      },
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      'You can only select contacts who have child(ren) under their profile',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.notice,
-                    ),
-                    SizedBox(height: 24.h),
-                  ],
-
+                  CreateCarpoolInviteSection(
+                    invitedParents: _invitedParents,
+                    pendingInvites: _pendingInvites,
+                    withdrawingIndexes: _withdrawingInviteIndexes,
+                    onInviteTap: _openContactList,
+                    onRemove: _removeInvitedParent,
+                  ),
                   PrimaryButton(
                     text: _isEditing ? 'Update Carpool' : 'Create Carpool',
                     fontWeight: FontWeight.w600,
                     onPressed: (_isSubmitting || _isLoadingDetails)
                         ? null
-                        : _createCarpool,
+                        : _submitCarpool,
                   ),
                   SizedBox(height: 16.h),
                 ],
@@ -769,35 +648,174 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
   Widget _buildLabel(String text) =>
       Text(text, style: AppTextStyles.carpool);
 
-  Widget _buildScheduleSelector() {
+  Widget _buildLocationField({
+    required String label,
+    required TextEditingController controller,
+    required String hint,
+    required Color iconColor,
+    required bool isPickup,
+  }) {
     return Column(
-      children: _schedules
-          .map((s) => CheckboxListItem(
-        label: s,
-        selected: _selectedSchedule == s,
-        showArrow: s == 'Custom',
-        onTap: () => setState(() => _selectedSchedule = s),
-      ))
-          .toList(),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(label),
+        SizedBox(height: 8.36.h),
+        AppTextField(
+          controller: controller,
+          hintText: hint,
+          readOnly: true,
+          onTap: () => _openPlacePicker(isPickup: isPickup),
+          fillColor: _editableFillColor,
+          borderRadius: 14.66.r,
+          borderColor: const Color(0xFFD1D5DC),
+          prefixIcon: SvgPicture.asset(
+            'assets/icons/location.svg',
+            width: 20.sp,
+            height: 20.sp,
+            colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+          ),
+          suffixIcon: GestureDetector(
+            onTap: () => _openPlacePicker(isPickup: isPickup),
+            child: SvgPicture.asset(
+              'assets/icons/send1.svg',
+              width: 20.sp,
+              height: 20.sp,
+              colorFilter: const ColorFilter.mode(
+                AppColors.primary,
+                BlendMode.srcIn,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel('Date'),
+        SizedBox(height: 8.36.h),
+        AppTextField(
+          hintText: _selectedDate.isEmpty ? 'mm/dd/yyyy' : _selectedDate,
+          readOnly: true,
+          onTap: _isEditing ? null : _pickDate,
+          fillColor: _isEditing ? _readOnlyFillColor : _editableFillColor,
+          borderRadius: 14.66.r,
+          borderColor: const Color(0xFFD1D5DC),
+          prefixIcon: SvgPicture.asset(
+            'assets/icons/calender.svg',
+            width: 20.sp,
+            height: 20.sp,
+            colorFilter: const ColorFilter.mode(
+              Color(0xFF99A1AF),
+              BlendMode.srcIn,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStartTimeField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel('Start Time'),
+        SizedBox(height: 8.36.h),
+        AppTextField(
+          hintText: _selectedStartTime.isEmpty ? '--:--' : _selectedStartTime,
+          readOnly: true,
+          onTap: _isEditing ? null : () => _pickTime(false),
+          fillColor: _isEditing ? _readOnlyFillColor : _editableFillColor,
+          borderRadius: 14.66.r,
+          borderColor: const Color(0xFFD1D5DC),
+          prefixIcon: SvgPicture.asset(
+            'assets/icons/clock.svg',
+            width: 20.sp,
+            height: 20.sp,
+            colorFilter: const ColorFilter.mode(
+              Color(0xFF99A1AF),
+              BlendMode.srcIn,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildArrivalTimeField() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel('Estimated Arrival Time'),
+        SizedBox(height: 8.36.h),
+        AppTextField(
+          hintText:
+          _selectedArrivalTime.isEmpty ? '--:--' : _selectedArrivalTime,
+          readOnly: true,
+          onTap: _isEditing ? null : () => _pickTime(true),
+          fillColor: _isEditing ? _readOnlyFillColor : _editableFillColor,
+          borderRadius: 14.66.r,
+          borderColor: const Color(0xFFD1D5DC),
+          prefixIcon: SvgPicture.asset(
+            'assets/icons/clock.svg',
+            width: 20.sp,
+            height: 20.sp,
+            colorFilter: const ColorFilter.mode(
+              Color(0xFF99A1AF),
+              BlendMode.srcIn,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScheduleSelector() {
+    return Opacity(
+      opacity: _isEditing ? 0.6 : 1,
+      child: Column(
+        children: _schedules
+            .map(
+              (s) => CheckboxListItem(
+            label: s,
+            selected: _selectedSchedule == s,
+            showArrow: s == 'Custom',
+            onTap: _isEditing
+                ? () {}
+                : () => setState(() => _selectedSchedule = s),
+          ),
+        )
+            .toList(),
+      ),
     );
   }
 
   Widget _buildDaysSelector() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildLabel('Select Days'),
-        SizedBox(height: 12.56.h),
-        ..._days.map((d) => CheckboxListItem(
-          label: d,
-          selected: _selectedDays.contains(d),
-          onTap: () => setState(() {
-            _selectedDays.contains(d)
-                ? _selectedDays.remove(d)
-                : _selectedDays.add(d);
-          }),
-        )),
-      ],
+    return Opacity(
+      opacity: _isEditing ? 0.6 : 1,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildLabel('Select Days'),
+          SizedBox(height: 12.56.h),
+          ..._days.map(
+                (d) => CheckboxListItem(
+              label: d,
+              selected: _selectedDays.contains(d),
+              onTap: _isEditing
+                  ? () {}
+                  : () => setState(() {
+                _selectedDays.contains(d)
+                    ? _selectedDays.remove(d)
+                    : _selectedDays.add(d);
+              }),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -809,85 +827,25 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       );
     }
 
-    return Column(
-      children: _children
-          .map((child) => CheckboxListItem(
-        label: child.fullName,
-        subtitle: child.grade.isNotEmpty ? child.grade : null,
-        selected: _selectedChildren.contains(child.id),
-        onTap: () => setState(() {
-          _selectedChildren.contains(child.id)
-              ? _selectedChildren.remove(child.id)
-              : _selectedChildren.add(child.id);
-        }),
-      ))
-          .toList(),
-    );
-  }
-
-  Widget _invitedParentCard(Map<String, dynamic> parent, int index) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 20.h),
-      padding: EdgeInsets.all(16.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 24.r,
-            backgroundColor: Colors.white,
-            backgroundImage: const AssetImage('assets/images/avatar.jpg'),
+    return Opacity(
+      opacity: _isEditing ? 0.6 : 1,
+      child: Column(
+        children: _children
+            .map(
+              (child) => CheckboxListItem(
+            label: child.fullName,
+            subtitle: child.grade.isNotEmpty ? child.grade : null,
+            selected: _selectedChildren.contains(child.id),
+            onTap: _isEditing
+                ? () {}
+                : () => setState(() {
+              _selectedChildren.contains(child.id)
+                  ? _selectedChildren.remove(child.id)
+                  : _selectedChildren.add(child.id);
+            }),
           ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(parent['name'],
-                    style: AppTextStyles.display
-                        .copyWith(color: const Color(0xFF101828))),
-                Text(parent['children'],
-                    style: AppTextStyles.school
-                        .copyWith(color: const Color(0xFF4A5565))),
-              ],
-            ),
-          ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(20.r),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SvgPicture.asset('assets/icons/pending.svg',
-                    width: 20.sp, height: 20.sp),
-                SizedBox(width: 6.w),
-                Text('Pending',
-                    style: AppTextStyles.mark
-                        .copyWith(color: const Color(0xFFD08700))),
-              ],
-            ),
-          ),
-          SizedBox(width: 8.w),
-          GestureDetector(
-            onTap: () => setState(() => _invitedParents.removeAt(index)),
-            child: Container(
-              width: 32.w,
-              height: 32.w,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: Color(0xFFF3F4F6),
-              ),
-              child: Icon(Icons.close,
-                  size: 16.sp, color: const Color(0xFF4A5565)),
-            ),
-          ),
-        ],
+        )
+            .toList(),
       ),
     );
   }

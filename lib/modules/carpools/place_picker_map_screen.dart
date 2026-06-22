@@ -1,0 +1,339 @@
+import 'dart:async';
+import 'package:carpooling/theme/app_text_styles.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import '../../services/places_service.dart';
+import '../../widgets/app_buttons.dart';
+
+class PlacePickerMapScreen extends StatefulWidget {
+  final String title;
+  final String? initialQuery;
+  final double? initialLat;
+  final double? initialLng;
+
+  const PlacePickerMapScreen({
+    super.key,
+    required this.title,
+    this.initialQuery,
+    this.initialLat,
+    this.initialLng,
+  });
+
+  @override
+  State<PlacePickerMapScreen> createState() => _PlacePickerMapScreenState();
+}
+
+class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
+  final _searchCtrl = TextEditingController();
+  GoogleMapController? _mapController;
+
+  List<PlaceSuggestion> _suggestions = [];
+  SelectedPlace? _selected;
+  LatLng? _markerPosition;
+  bool _loading = false;
+  bool _showSuggestions = false;
+  Timer? _debounce;
+
+  static const _defaultPosition = LatLng(23.8103, 90.4125); // Dhaka
+
+  @override
+  void initState() {
+    super.initState();
+    _searchCtrl.text = widget.initialQuery ?? '';
+    _searchCtrl.addListener(() => setState(() {}));
+
+    if (widget.initialLat != null && widget.initialLng != null) {
+      _markerPosition = LatLng(widget.initialLat!, widget.initialLng!);
+      _selected = SelectedPlace(
+        address: widget.initialQuery ?? '',
+        latitude: widget.initialLat!,
+        longitude: widget.initialLng!,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchCtrl.dispose();
+    _mapController?.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () async {
+      if (!mounted) return;
+
+      final query = value.trim();
+      if (query.length < 2) {
+        setState(() {
+          _suggestions = [];
+          _showSuggestions = false;
+        });
+        return;
+      }
+
+      setState(() => _loading = true);
+      final results = await PlacesService.search(query);
+
+      if (!mounted) return;
+      setState(() {
+        _suggestions = results;
+        _showSuggestions = true;
+        _loading = false;
+      });
+    });
+  }
+
+  void _clearSearch() {
+    _searchCtrl.clear();
+    setState(() {
+      _suggestions = [];
+      _showSuggestions = false;
+    });
+  }
+
+  Future<void> _selectSuggestion(PlaceSuggestion item) async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _showSuggestions = false;
+    });
+
+    final place = await PlacesService.getPlaceDetails(item.placeId);
+    if (!mounted) {
+      return;
+    }
+
+    if (place == null) {
+      setState(() => _loading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not load place details')),
+      );
+      return;
+    }
+
+    await _applySelectedPlace(place);
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _onMapTap(LatLng position) async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _showSuggestions = false;
+    });
+
+    try {
+      final placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      final p = placemarks.isNotEmpty ? placemarks.first : null;
+      final addressParts = <String>[
+        if (p?.street?.isNotEmpty == true) p!.street!,
+        if (p?.subLocality?.isNotEmpty == true) p!.subLocality!,
+        if (p?.locality?.isNotEmpty == true) p!.locality!,
+        if (p?.country?.isNotEmpty == true) p!.country!,
+      ];
+
+      final place = SelectedPlace(
+        address: addressParts.isNotEmpty
+            ? addressParts.join(', ')
+            : '${position.latitude}, ${position.longitude}',
+        latitude: position.latitude,
+        longitude: position.longitude,
+        addressLine2: p?.subThoroughfare,
+        city: p?.locality,
+        state: p?.administrativeArea,
+        country: p?.country,
+        zipCode: p?.postalCode,
+      );
+
+      await _applySelectedPlace(place);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not get address for this point'),
+          ),
+        );
+      }
+    }
+
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _applySelectedPlace(SelectedPlace place) async {
+    final latLng = LatLng(place.latitude, place.longitude);
+
+    setState(() {
+      _selected = place;
+      _markerPosition = latLng;
+      _searchCtrl.text = place.address;
+      _showSuggestions = false;
+    });
+
+    final controller = _mapController;
+    if (controller != null) {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(latLng, 16),
+      );
+    }
+  }
+
+  void _confirm() {
+    if (_selected == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a location on map or search'),
+        ),
+      );
+      return;
+    }
+    Navigator.pop(context, _selected);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final initialCamera = _markerPosition != null
+        ? CameraPosition(target: _markerPosition!, zoom: 15)
+        : const CameraPosition(target: _defaultPosition, zoom: 12);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title, style: AppTextStyles.heading),
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black,
+        elevation: 0,
+      ),
+      body: Stack(
+        children: [
+          GoogleMap(
+            initialCameraPosition: initialCamera,
+            onMapCreated: (controller) => _mapController = controller,
+            onTap: _onMapTap,
+            myLocationEnabled: true,
+            myLocationButtonEnabled: true,
+            zoomControlsEnabled: false,
+            markers: _markerPosition == null
+                ? {}
+                : {
+              Marker(
+                markerId: const MarkerId('selected'),
+                position: _markerPosition!,
+              ),
+            },
+          ),
+
+          // Search bar
+          Positioned(
+            top: 12.h,
+            left: 16.w,
+            right: 16.w,
+            child: Material(
+              elevation: 4,
+              borderRadius: BorderRadius.circular(12.r),
+              child: TextField(
+                controller: _searchCtrl,
+                decoration: InputDecoration(
+                  hintText: 'Search address...',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchCtrl.text.isNotEmpty
+                      ? IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: _clearSearch,
+                  )
+                      : null,
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(vertical: 14.h),
+                ),
+                onChanged: _onSearchChanged,
+                onTap: () => setState(() => _showSuggestions = true),
+              ),
+            ),
+          ),
+
+          // Suggestions
+          if (_showSuggestions && _suggestions.isNotEmpty)
+            Positioned(
+              top: 68.h,
+              left: 16.w,
+              right: 16.w,
+              child: Material(
+                elevation: 4,
+                borderRadius: BorderRadius.circular(12.r),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: 220.h),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _suggestions.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final item = _suggestions[i];
+                      return ListTile(
+                        leading: const Icon(Icons.location_on_outlined),
+                        title: Text(
+                          item.description,
+                          style: AppTextStyles.school,
+                        ),
+                        onTap: () => _selectSuggestion(item),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+
+          // Bottom confirm
+          Positioned(
+            left: 16.w,
+            right: 16.w,
+            bottom: 24.h,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_selected != null)
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(12.w),
+                    margin: EdgeInsets.only(bottom: 10.h),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12.r),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.08),
+                          blurRadius: 8,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      _selected!.address,
+                      style: AppTextStyles.school,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                PrimaryButton(
+                  text: 'Confirm Location',
+                  onPressed: _confirm,
+                ),
+              ],
+            ),
+          ),
+
+          if (_loading)
+            Container(
+              color: Colors.black.withOpacity(0.08),
+              child: const Center(child: CircularProgressIndicator()),
+            ),
+        ],
+      ),
+    );
+  }
+}

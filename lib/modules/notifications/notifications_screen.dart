@@ -103,6 +103,36 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } catch (_) {}
   }
 
+  Future<void> _deleteNotification(NotificationModel n) async {
+    final wasUnread = !n.isRead;
+
+    setState(() {
+      _notifications.removeWhere((e) => e.id == n.id);
+      _displayNotifications.removeWhere((e) => e.id == n.id);
+    });
+
+    if (wasUnread && AppData().unreadCount.value > 0) {
+      AppData().unreadCount.value--;
+    }
+
+    try {
+      final response = await NotificationService.deleteNotification(n.id);
+      if (response['success'] != true && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(response['message'] ?? 'Failed to delete')),
+        );
+        await _fetchNotifications();
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to delete notification')),
+        );
+        await _fetchNotifications();
+      }
+    }
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -212,80 +242,111 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final isUnread = !n.isRead;
     final style = AppData.getNotificationStyle(n.type);
 
-    return GestureDetector(
+    return Dismissible(
       key: ValueKey(n.id),
-      onTap: () => _markAsRead(n),
-      child: Container(
+      direction: DismissDirection.startToEnd, // Right swipe
+      background: Container(
         margin: EdgeInsets.only(bottom: 13.h),
-        padding: EdgeInsets.all(16.w),
+        alignment: Alignment.centerRight,
+        padding: EdgeInsets.only(right: 20.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: const Color(0xFFEF4444),
           borderRadius: BorderRadius.circular(14.r),
-          border: Border(
-            left: BorderSide(
-              color: isUnread ? const Color(0xFF155DFC) : Colors.transparent,
-              width: 3.73,
-            ),
-          ),
-          boxShadow: const [
-            BoxShadow(color: Color(0x1A000000), offset: Offset(0, 1.02), blurRadius: 2.03, spreadRadius: -1.02),
-            BoxShadow(color: Color(0x1A000000), offset: Offset(0, 1.02), blurRadius: 3.05),
-          ],
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48.77.w,
-              height: 48.77.w,
-              padding: EdgeInsets.all(12.w),
-              decoration: BoxDecoration(
-                color: style['bgColor'] as Color,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: SvgPicture.asset(
-                style['icon'] as String,
-                width: 24.sp, height: 24.sp,
-                colorFilter: ColorFilter.mode(style['color'] as Color, BlendMode.srcIn),
+        child: Icon(Icons.delete_outline, color: Colors.white, size: 24.sp),
+      ),
+      onDismissed: (_) => _deleteNotification(n),
+      child: GestureDetector(
+        onTap: () => _markAsRead(n),
+        child: Container(
+          margin: EdgeInsets.only(bottom: 13.h),
+          padding: EdgeInsets.all(16.w),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border(
+              left: BorderSide(
+                color: isUnread ? const Color(0xFF155DFC) : Colors.transparent,
+                width: 3.73,
               ),
             ),
-            SizedBox(width: 12.w),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          n.title,
-                          style: AppTextStyles.head.copyWith(
-                            color: isUnread ? const Color(0xFF101828) : const Color(0xFF364153),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1A000000),
+                offset: Offset(0, 1.02),
+                blurRadius: 2.03,
+                spreadRadius: -1.02,
+              ),
+              BoxShadow(
+                color: Color(0x1A000000),
+                offset: Offset(0, 1.02),
+                blurRadius: 3.05,
+              ),
+            ],
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 48.77.w,
+                height: 48.77.w,
+                padding: EdgeInsets.all(12.w),
+                decoration: BoxDecoration(
+                  color: style['bgColor'] as Color,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: SvgPicture.asset(
+                  style['icon'] as String,
+                  width: 24.sp,
+                  height: 24.sp,
+                  colorFilter: ColorFilter.mode(
+                    style['color'] as Color,
+                    BlendMode.srcIn,
+                  ),
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            n.title,
+                            style: AppTextStyles.head.copyWith(
+                              color: isUnread
+                                  ? const Color(0xFF101828)
+                                  : const Color(0xFF364153),
+                            ),
                           ),
                         ),
-                      ),
-                      Text(
-                        _formatTime(n.createdAt),
-                        style: AppTextStyles.time,
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: 4.h),
-                  Text(
-                    n.message,
-                    style: AppTextStyles.school.copyWith(
-                      color: isUnread ? const Color(0xFF364153) : const Color(0xFF4A5565),
+                        Text(
+                          _formatTime(n.createdAt),
+                          style: AppTextStyles.time,
+                        ),
+                      ],
                     ),
-                  ),
-                ],
+                    SizedBox(height: 4.h),
+                    Text(
+                      n.message,
+                      style: AppTextStyles.school.copyWith(
+                        color: isUnread
+                            ? const Color(0xFF364153)
+                            : const Color(0xFF4A5565),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ).animate().fadeIn(delay: (i * 10).ms, duration: 200.ms),
-    );
+      ),
+    ).animate().fadeIn(delay: (i * 10).ms, duration: 200.ms);
   }
 
   String _formatTime(String createdAt) {

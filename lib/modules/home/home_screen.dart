@@ -4,11 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
+import '../../core/app_storage.dart';
+import '../../data/app_data.dart';
+import '../../models/child_model.dart';
+import '../../models/profile_model.dart';
 import '../../services/carpool_service.dart';
+import '../../services/child_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/nearby_families_service.dart';
+import '../../services/profile_service.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/carpool_card.dart';
+import '../carpools/carpool_profile_screen.dart';
 import '../carpools/create_carpool_screen.dart';
 import '../carpools/my_carpools_screen.dart';
 import '../carpools/nearby_families_screen.dart';
@@ -23,7 +30,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final String _userName = 'John';
+  ProfileModel? _profile;
+  String _userName = 'User';
 
   List<Map<String, dynamic>> _carpools = [];
   List<Map<String, dynamic>> _parents = [];
@@ -36,8 +44,43 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _fetchProfile();
     _fetchCarpools();
     _fetchNearbyParents();
+  }
+
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      _fetchProfile(),
+      _fetchCarpools(),
+      _fetchNearbyParents(),
+    ]);
+  }
+
+  Future<void> _fetchProfile() async {
+    final savedName = await AppStorage.getUserName();
+    if (savedName != null && savedName.isNotEmpty && mounted) {
+      setState(() => _userName = savedName.split(' ').first);
+    }
+
+    final profileResponse = await ProfileService.getProfile();
+    final childrenResponse = await ChildService.getChildren();
+
+    if (profileResponse['success'] == true && mounted) {
+      final profile = ProfileModel.fromJson(profileResponse);
+      setState(() {
+        _profile = profile;
+        if (profile.name != null && profile.name!.isNotEmpty) {
+          _userName = profile.name!.split(' ').first;
+        }
+      });
+    }
+
+    if (childrenResponse['success'] == true && mounted) {
+      final data = childrenResponse['data'] as List<dynamic>;
+      AppData().children.value =
+          data.map((e) => ChildModel.fromJson(e)).toList();
+    }
   }
 
   Future<void> _fetchCarpools() async {
@@ -77,13 +120,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
       setState(() {
         _parents = families.take(3).map((f) {
-          final childLabel =
-          f.childrenCount == 1 ? '1 child' : '${f.childrenCount} children';
+          final childLabel = f.childrenCount == 1
+              ? '1 child'
+              : '${f.childrenCount} children';
           return {
-            'userId': f.userId,
-            'name': f.name,
+            ...f.toMap(),
             'info': '${f.distanceKm} km away • $childLabel',
-            'isVerified': f.isVerified,
             'sentRequest': f.sentRequest || f.isAccepted,
             'status': 'Invite',
           };
@@ -98,6 +140,19 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  void _openParentProfile(Map<String, dynamic> parent) {
+    final userId = parent['userId'] as int?;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CarpoolProfileScreen(
+          familyData: parent,
+          userId: userId,
+        ),
+      ),
+    );
+  }
+
   Map<String, dynamic> _mapCarpoolForCard(Map<String, dynamic> item) {
     final pickup = item['pickup'] as Map<String, dynamic>? ?? {};
     final dropoff = item['dropoff'] as Map<String, dynamic>? ??
@@ -107,13 +162,30 @@ class _HomeScreenState extends State<HomeScreen> {
     final members = item['members'] as List<dynamic>? ?? [];
 
     String driver = 'No Driver';
-    for (final member in members) {
-      final role = member['role']?.toString().toUpperCase();
-      if (role == 'DRIVER' || role == 'OWNER') {
-        driver = member['user']?['name']?.toString() ??
-            member['name']?.toString() ??
-            'You';
-        break;
+
+    if (item['driverId'] != null) {
+      final driverObj = item['driver'];
+      if (driverObj is Map<String, dynamic>) {
+        final name = driverObj['name']?.toString();
+        if (name != null && name.isNotEmpty) {
+          driver = name;
+        }
+      }
+    }
+
+    if (driver == 'No Driver') {
+      for (final member in members) {
+        final role = member['role']?.toString().toUpperCase();
+        if (role == 'DRIVER') {
+          final isMe =
+              member['isMe'] == true || member['isCurrentUser'] == true;
+          driver = isMe
+              ? 'You'
+              : (member['user']?['name']?.toString() ??
+              member['name']?.toString() ??
+              'Driver');
+          break;
+        }
       }
     }
 
@@ -140,7 +212,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return {
       'id': item['id']?.toString() ?? '',
       'title': item['title']?.toString() ?? 'Carpool',
-      'status': item['status']?.toString() ?? 'Pending',
+      'status': item['status']?.toString() ?? '',
+      'repeatRule': repeatRule,
       'date': date,
       'from': pickup['addressLine1']?.toString() ?? '',
       'to': dropoff['addressLine1']?.toString() ?? '',
@@ -191,25 +264,31 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            _buildHeaderWithStats(),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.37.w, vertical: 24.38.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildQuickActions(context),
-                  SizedBox(height: 24.37.h),
-                  _buildUpcomingCarpools(context),
-                  SizedBox(height: 24.37.h),
-                  _buildNearbyParents(),
-                  SizedBox(height: 20.h),
-                ],
+      body: RefreshIndicator(
+        onRefresh: _refreshAll,
+        color: AppColors.primary,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              _buildHeaderWithStats(),
+              Padding(
+                padding: EdgeInsets.symmetric(
+                    horizontal: 24.37.w, vertical: 24.38.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildQuickActions(context),
+                    SizedBox(height: 24.37.h),
+                    _buildUpcomingCarpools(context),
+                    SizedBox(height: 24.37.h),
+                    _buildNearbyParents(),
+                    SizedBox(height: 20.h),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       floatingActionButton: Container(
@@ -333,11 +412,21 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildStats() {
     return Row(
       children: [
-        Expanded(child: _statBox('5', 'This Week')),
+        Expanded(
+          child: _statBox('${_profile?.carpoolCount ?? 0}', 'Total Rides'),
+        ),
         SizedBox(width: 12.w),
-        Expanded(child: _statBox('12', 'Total Rides')),
+        Expanded(
+          child: _statBox(_profile?.rating ?? '0', 'Rating'),
+        ),
         SizedBox(width: 12.w),
-        Expanded(child: _statBox('8', 'Parents')),
+        Expanded(
+          child: ValueListenableBuilder<List<ChildModel>>(
+            valueListenable: AppData().children,
+            builder: (context, list, _) =>
+                _statBox('${list.length}', 'Children'),
+          ),
+        ),
       ],
     ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.15);
   }
@@ -466,7 +555,8 @@ class _HomeScreenState extends State<HomeScreen> {
               svgIconPath,
               width: 24.sp,
               height: 24.sp,
-              colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+              colorFilter:
+              const ColorFilter.mode(Colors.white, BlendMode.srcIn),
             ),
             SizedBox(width: 4.w),
             Expanded(
@@ -522,7 +612,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           )
         else
-          ...preview.map((c) => CarpoolCard(carpool: c)),
+          ...preview.map(
+                (c) => CarpoolCard(
+              carpool: c,
+              onChanged: _fetchCarpools,
+            ),
+          ),
       ],
     ).animate().fadeIn(delay: 400.ms);
   }
@@ -558,81 +653,89 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _parentTile(int index, Map<String, dynamic> p) {
-    final bool isVerified = p['isVerified'] ?? false;
+    final bool isVerified = p['isVerified'] ?? p['verified'] ?? false;
     final String name = p['name'] ?? 'Unknown';
     final String info = p['info'] ?? '';
-    final String status =
-    _sendingInvite.contains(index) ? 'Sending...' : (p['status'] ?? 'Invite');
+    final String status = _sendingInvite.contains(index)
+        ? 'Sending...'
+        : (p['status'] ?? 'Invite');
 
-    return Container(
-      margin: EdgeInsets.only(bottom: 8.h),
-      padding: EdgeInsets.symmetric(horizontal: 16.25.w, vertical: 16.75.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: AppColors.softCardShadow,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 48.r,
-            height: 48.r,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.bluePurpleGradient,
-            ),
-            alignment: Alignment.center,
-            child: Text(
-              name.isNotEmpty ? name[0] : '?',
-              style: AppTextStyles.cs,
-            ),
-          ),
-          SizedBox(width: 16.25.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(name, style: AppTextStyles.head.copyWith(height: 1.5)),
-                    SizedBox(width: 2.w),
-                    if (isVerified)
-                      SvgPicture.asset(
-                        'assets/icons/shield_outlined.svg',
-                        width: 16.sp,
-                        height: 16.sp,
-                        colorFilter: const ColorFilter.mode(
-                          AppColors.primary,
-                          BlendMode.srcIn,
-                        ),
-                      ),
-                  ],
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  info,
-                  style: AppTextStyles.school.copyWith(
-                    color: const Color(0xFF4A5565),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GestureDetector(
-            onTap: _sendingInvite.contains(index) ? null : () => _onInviteTap(index),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(10.16.r),
+    return GestureDetector(
+      onTap: () => _openParentProfile(p),
+      child: Container(
+        margin: EdgeInsets.only(bottom: 8.h),
+        padding: EdgeInsets.symmetric(horizontal: 16.25.w, vertical: 16.75.h),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14.r),
+          boxShadow: AppColors.softCardShadow,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48.r,
+              height: 48.r,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AppColors.bluePurpleGradient,
               ),
+              alignment: Alignment.center,
               child: Text(
-                status,
-                style: AppTextStyles.mark.copyWith(color: Colors.white),
+                name.isNotEmpty ? name[0] : '?',
+                style: AppTextStyles.cs,
               ),
             ),
-          ),
-        ],
+            SizedBox(width: 16.25.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(name,
+                          style: AppTextStyles.head.copyWith(height: 1.5)),
+                      SizedBox(width: 2.w),
+                      if (isVerified)
+                        SvgPicture.asset(
+                          'assets/icons/shield_outlined.svg',
+                          width: 16.sp,
+                          height: 16.sp,
+                          colorFilter: const ColorFilter.mode(
+                            AppColors.primary,
+                            BlendMode.srcIn,
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    info,
+                    style: AppTextStyles.school.copyWith(
+                      color: const Color(0xFF4A5565),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            GestureDetector(
+              onTap: _sendingInvite.contains(index)
+                  ? null
+                  : () => _onInviteTap(index),
+              child: Container(
+                padding:
+                EdgeInsets.symmetric(horizontal: 14.w, vertical: 7.h),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(10.16.r),
+                ),
+                child: Text(
+                  status,
+                  style: AppTextStyles.mark.copyWith(color: Colors.white),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

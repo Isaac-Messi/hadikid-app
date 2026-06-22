@@ -10,10 +10,12 @@ import '../../widgets/app_text_field.dart';
 
 class ContactListScreen extends StatefulWidget {
   final bool isFromCreateCarpool;
+  final List<int> excludedUserIds;
 
   const ContactListScreen({
     super.key,
     this.isFromCreateCarpool = false,
+    this.excludedUserIds = const [],
   });
 
   @override
@@ -26,12 +28,37 @@ class _ContactListScreenState extends State<ContactListScreen> {
   bool _showOnlyInviteable = false;
   bool _isLoading = true;
   List<ContactModel> _contacts = [];
+  final List<Map<String, dynamic>> _selectedForCarpool = [];
+
+  bool _isExcludedFromCarpoolInvite(ContactModel c) {
+    return widget.isFromCreateCarpool &&
+        c.contactUserId != null &&
+        widget.excludedUserIds.contains(c.contactUserId);
+  }
+
+  bool _canSelectForCarpool(ContactModel c) {
+    return !_isExcludedFromCarpoolInvite(c);
+  }
+
+  bool _isSelectedForCarpool(ContactModel c) {
+    return _selectedForCarpool.any(
+          (item) => item['userId']?.toString() == c.contactUserId?.toString(),
+    );
+  }
 
   List<ContactModel> get _filtered => _contacts.where((c) {
+    if (_isExcludedFromCarpoolInvite(c)) {
+      return false;
+    }
+
     final matchesSearch = c.displayName
         .toLowerCase()
         .contains(_searchQuery.toLowerCase());
-    final matchesFilter = !_showOnlyInviteable || c.canInvite;
+
+    final matchesFilter = widget.isFromCreateCarpool
+        ? true
+        : (!_showOnlyInviteable || c.canInvite);
+
     return matchesSearch && matchesFilter;
   }).toList();
 
@@ -39,6 +66,12 @@ class _ContactListScreenState extends State<ContactListScreen> {
   void initState() {
     super.initState();
     _fetchContacts();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchContacts() async {
@@ -53,6 +86,34 @@ class _ContactListScreenState extends State<ContactListScreen> {
       });
     }
     setState(() => _isLoading = false);
+  }
+
+  void _toggleCarpoolSelection(ContactModel c) {
+    if (!_canSelectForCarpool(c) || c.contactUserId == null) return;
+
+    setState(() {
+      final userId = c.contactUserId!.toString();
+      final existingIndex = _selectedForCarpool.indexWhere(
+            (item) => item['userId']?.toString() == userId,
+      );
+
+      if (existingIndex >= 0) {
+        _selectedForCarpool.removeAt(existingIndex);
+      } else {
+        _selectedForCarpool.add({
+          'userId': c.contactUserId,
+          'name': c.displayName,
+          'children': '0 children',
+          'imageUrl': c.profilePictureUrl ?? '',
+          'status': 'Pending',
+        });
+      }
+    });
+  }
+
+  void _submitCarpoolSelections() {
+    if (_selectedForCarpool.isEmpty) return;
+    Navigator.pop(context, List<Map<String, dynamic>>.from(_selectedForCarpool));
   }
 
   @override
@@ -75,8 +136,11 @@ class _ContactListScreenState extends State<ContactListScreen> {
                 color: Color(0xFFF3F4F6),
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.arrow_back,
-                  size: 22.sp, color: const Color(0xFF364153)),
+              child: Icon(
+                Icons.arrow_back,
+                size: 22.sp,
+                color: const Color(0xFF364153),
+              ),
             ),
           ),
         ),
@@ -88,13 +152,15 @@ class _ContactListScreenState extends State<ContactListScreen> {
           children: [
             Padding(
               padding: EdgeInsets.symmetric(
-                  horizontal: 24.37.w, vertical: 16.25.h),
+                horizontal: 24.37.w,
+                vertical: 16.25.h,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildSearchBar(),
                   SizedBox(height: 16.h),
-                  _buildFilterButton(),
+                  if (!widget.isFromCreateCarpool) _buildFilterButton(),
                 ],
               ),
             ),
@@ -105,29 +171,54 @@ class _ContactListScreenState extends State<ContactListScreen> {
                   ? const Center(child: CircularProgressIndicator())
                   : _filtered.isEmpty
                   ? Center(
-                  child: Text('No contacts found',
-                      style: AppTextStyles.medium
-                          .copyWith(color: Colors.grey)))
+                child: Text(
+                  'No contacts found',
+                  style: AppTextStyles.medium
+                      .copyWith(color: Colors.grey),
+                ),
+              )
                   : RefreshIndicator(
                 onRefresh: _fetchContacts,
                 child: Container(
                   color: const Color(0xFFFAF9F6),
                   child: ListView.builder(
                     padding: EdgeInsets.symmetric(
-                        horizontal: 20.w, vertical: 10.h),
+                      horizontal: 20.w,
+                      vertical: 10.h,
+                    ),
                     itemCount: _filtered.length,
-                    itemBuilder: (_, i) =>
-                        _contactTile(_filtered[i])
-                            .animate()
-                            .fadeIn(
-                            delay: (i * 80).ms,
-                            duration: 400.ms),
+                    itemBuilder: (_, i) => _contactTile(_filtered[i])
+                        .animate()
+                        .fadeIn(
+                      delay: (i * 80).ms,
+                      duration: 400.ms,
+                    ),
                   ),
                 ),
               ),
             ),
+            if (widget.isFromCreateCarpool) _buildCarpoolBottomBar(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildCarpoolBottomBar() {
+    return Container(
+      padding: EdgeInsets.fromLTRB(24.w, 12.h, 24.w, 16.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(
+          top: BorderSide(color: Colors.grey.shade300),
+        ),
+      ),
+      child: PrimaryButton(
+        text: _selectedForCarpool.isEmpty
+            ? 'Add to Invite List'
+            : 'Add to Invite List (${_selectedForCarpool.length})',
+        onPressed:
+        _selectedForCarpool.isEmpty ? null : _submitCarpoolSelections,
       ),
     );
   }
@@ -143,8 +234,10 @@ class _ContactListScreenState extends State<ContactListScreen> {
         'assets/icons/search_outlined.svg',
         width: 20.sp,
         height: 20.sp,
-        colorFilter:
-        const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn),
+        colorFilter: const ColorFilter.mode(
+          Color(0xFF99A1AF),
+          BlendMode.srcIn,
+        ),
       ),
       onChanged: (value) => setState(() => _searchQuery = value),
     );
@@ -155,8 +248,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
       onTap: () => setState(() => _showOnlyInviteable = !_showOnlyInviteable),
       borderRadius: BorderRadius.circular(10.16.r),
       child: Container(
-        padding:
-        EdgeInsets.symmetric(horizontal: 16.25.w, vertical: 10.h),
+        padding: EdgeInsets.symmetric(horizontal: 16.25.w, vertical: 10.h),
         decoration: BoxDecoration(
           color: _showOnlyInviteable
               ? const Color(0xFF66B2A3)
@@ -176,7 +268,8 @@ class _ContactListScreenState extends State<ContactListScreen> {
               ),
             ),
             SizedBox(width: 7.w),
-            Text('Filter',
+            Text(
+              'Filter',
               style: AppTextStyles.mark.copyWith(
                 color: _showOnlyInviteable
                     ? Colors.white
@@ -191,104 +284,135 @@ class _ContactListScreenState extends State<ContactListScreen> {
 
   Widget _buildNoticeBanner() {
     return Container(
-      margin:
-      EdgeInsets.symmetric(horizontal: 24.37.w, vertical: 16.25.h),
-      padding:
-      EdgeInsets.fromLTRB(28.18.w, 15.24.h, 23.92.w, 16.91.h),
+      margin: EdgeInsets.symmetric(horizontal: 24.37.w, vertical: 16.25.h),
+      padding: EdgeInsets.fromLTRB(28.18.w, 15.24.h, 23.92.w, 16.91.h),
       decoration: BoxDecoration(
         color: const Color(0x3366B2A3),
         borderRadius: BorderRadius.circular(10.16.r),
         border: const Border(
-            left: BorderSide(color: Color(0xFF66B2A3), width: 3.81)),
+          left: BorderSide(color: Color(0xFF66B2A3), width: 3.81),
+        ),
       ),
       child: Text(
         'You can only invite parents who already added children to their profile.',
-        style:
-        AppTextStyles.school.copyWith(color: const Color(0xFF66B2A3)),
+        style: AppTextStyles.school.copyWith(color: const Color(0xFF66B2A3)),
       ),
     );
   }
 
   Widget _contactTile(ContactModel c) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 12.h),
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 10.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F3F3),
-        borderRadius: BorderRadius.circular(12.r),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 28.r,
-            backgroundColor: const Color(0xFFF8F8F5),
-            backgroundImage: c.profilePictureUrl != null
-                ? NetworkImage(c.profilePictureUrl!) as ImageProvider
-                : null,
-            child: c.profilePictureUrl == null
-                ? Text(c.initials,
+    final isCarpoolMode = widget.isFromCreateCarpool;
+    final canSelect = _canSelectForCarpool(c);
+    final isSelected = _isSelectedForCarpool(c);
+
+    return Opacity(
+      opacity: isCarpoolMode && !canSelect ? 0.5 : 1,
+      child: Container(
+        margin: EdgeInsets.only(bottom: 12.h),
+        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 10.h),
+        decoration: BoxDecoration(
+          color: isCarpoolMode && isSelected
+              ? const Color(0xFFE8F5F2)
+              : const Color(0xFFF3F3F3),
+          borderRadius: BorderRadius.circular(12.r),
+          border: isCarpoolMode && isSelected
+              ? Border.all(color: const Color(0xFF66B2A3))
+              : null,
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 28.r,
+              backgroundColor: const Color(0xFFF8F8F5),
+              backgroundImage: c.profilePictureUrl != null
+                  ? NetworkImage(c.profilePictureUrl!) as ImageProvider
+                  : null,
+              child: c.profilePictureUrl == null
+                  ? Text(
+                c.initials,
                 style: AppTextStyles.title
-                    .copyWith(color: const Color(0xFF0C0C0C)))
-                : null,
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  c.displayName,
-                  style: AppTextStyles.title.copyWith(
-                      fontSize: 16.sp, color: const Color(0xFF0C0C0C)),
-                ),
-                SizedBox(height: 4.h),
-                Text(
-                  c.publicPhone ?? c.publicEmail ?? '',
-                  style: AppTextStyles.hintText,
-                ),
-              ],
+                    .copyWith(color: const Color(0xFF0C0C0C)),
+              )
+                  : null,
             ),
-          ),
-          if (c.canInvite)
-            GestureDetector(
-              onTap: () async {
-                if (c.contactUserId != null) {
-                  final response = await ContactService.sendContactRequest(
-                      c.contactUserId!);
-                  if (response['success'] == true && mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text('Contact request sent!')),
-                    );
-                  }
-                }
-              },
-              child: Container(
-                padding:
-                EdgeInsets.symmetric(horizontal: 17.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF66B2A3),
-                  borderRadius: BorderRadius.circular(10.16.r),
-                ),
-                child: Text('Invite', style: AppTextStyles.displaySmall),
-              ),
-            )
-          else
-            GestureDetector(
-              onTap: () => _showDeleteDialog(c),
-              child: CircleAvatar(
-                radius: 20.r,
-                backgroundColor: const Color(0xFFFAE6E6),
-                child: SvgPicture.asset(
-                  'assets/icons/delete_outline.svg',
-                  width: 24.sp,
-                  height: 24.sp,
-                  colorFilter: const ColorFilter.mode(
-                      Color(0xFFF53838), BlendMode.srcIn),
-                ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    c.displayName,
+                    style: AppTextStyles.title.copyWith(
+                      fontSize: 16.sp,
+                      color: const Color(0xFF0C0C0C),
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    c.publicPhone ?? c.publicEmail ?? '',
+                    style: AppTextStyles.hintText,
+                  ),
+                ],
               ),
             ),
-        ],
+            if (isCarpoolMode)
+              _buildCarpoolAction(c, canSelect, isSelected)
+            else
+              _buildNormalAction(c),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCarpoolAction(
+      ContactModel c,
+      bool canSelect,
+      bool isSelected,
+      ) {
+    if (!canSelect) {
+      return Text(
+        'Not available',
+        style: AppTextStyles.hintText,
+      );
+    }
+
+    return GestureDetector(
+      onTap: () => _toggleCarpoolSelection(c),
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 17.w, vertical: 4.h),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.white : const Color(0xFF66B2A3),
+          borderRadius: BorderRadius.circular(10.16.r),
+          border: isSelected
+              ? Border.all(color: const Color(0xFF66B2A3))
+              : null,
+        ),
+        child: Text(
+          isSelected ? 'Invited' : 'Invite',
+          style: AppTextStyles.displaySmall.copyWith(
+            color: isSelected ? const Color(0xFF66B2A3) : Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNormalAction(ContactModel c) {
+    return GestureDetector(
+      onTap: () => _showDeleteDialog(c),
+      child: CircleAvatar(
+        radius: 20.r,
+        backgroundColor: const Color(0xFFFAE6E6),
+        child: SvgPicture.asset(
+          'assets/icons/delete_outline.svg',
+          width: 24.sp,
+          height: 24.sp,
+          colorFilter: const ColorFilter.mode(
+            Color(0xFFF53838),
+            BlendMode.srcIn,
+          ),
+        ),
       ),
     );
   }
@@ -298,23 +422,31 @@ class _ContactListScreenState extends State<ContactListScreen> {
       context: context,
       builder: (context) => Dialog(
         shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20.r)),
+          borderRadius: BorderRadius.circular(20.r),
+        ),
         backgroundColor: const Color(0xFFFCFCFC),
         child: Padding(
           padding: EdgeInsets.all(24.w),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Delete Contact',
-                  style: AppTextStyles.digit
-                      .copyWith(color: const Color(0xFFF53838))),
+              Text(
+                'Delete Contact',
+                style: AppTextStyles.digit
+                    .copyWith(color: const Color(0xFFF53838)),
+              ),
               SizedBox(height: 24.h),
               Divider(
-                  color: Colors.grey.shade300, height: 2, thickness: 1),
+                color: Colors.grey.shade300,
+                height: 2,
+                thickness: 1,
+              ),
               SizedBox(height: 24.h),
-              Text('Are you sure to delete this contact?',
-                  style: AppTextStyles.delete,
-                  textAlign: TextAlign.center),
+              Text(
+                'Are you sure to delete this contact?',
+                style: AppTextStyles.delete,
+                textAlign: TextAlign.center,
+              ),
               SizedBox(height: 24.h),
               Row(
                 children: [
@@ -332,11 +464,12 @@ class _ContactListScreenState extends State<ContactListScreen> {
                       borderColor: const Color(0xFFF53838),
                       onPressed: () async {
                         Navigator.pop(context);
-                        final response = await ContactService.removeContact(
-                            contact.id);
+                        final response =
+                        await ContactService.removeContact(contact.id);
                         if (response['success'] == true && mounted) {
-                          setState(() => _contacts
-                              .removeWhere((c) => c.id == contact.id));
+                          setState(() {
+                            _contacts.removeWhere((c) => c.id == contact.id);
+                          });
                         }
                       },
                     ),

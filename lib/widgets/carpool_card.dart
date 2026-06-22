@@ -7,22 +7,39 @@ import '../modules/carpools/carpool_detail_screen.dart';
 
 class CarpoolCard extends StatelessWidget {
   final Map<String, dynamic> carpool;
+  final VoidCallback? onChanged;
 
-  const CarpoolCard({super.key, required this.carpool});
+  const CarpoolCard({
+    super.key,
+    required this.carpool,
+    this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     final data = _CarpoolCardViewData.fromMap(carpool);
 
-    final statusColor = data.isActive
+    final hasDriver = data.driver.toLowerCase() != 'no driver';
+
+    final badgeBg = data.isActive
+        ? const Color(0xFFD0FAE5)
+        : const Color(0xFFFFEDD4);
+
+    final badgeTextColor = data.isActive
         ? const Color(0xFF007A55)
-        : const Color(0xFFC10007);
-    final iconColor = data.isActive
+        : const Color(0xFFCA3500);
+
+    final driverIconColor = hasDriver
         ? const Color(0xFF009966)
         : const Color(0xFFE7000B);
-    final backgroundColor = data.isActive
+
+    final driverBg = hasDriver
         ? const Color(0xFFECFDF5)
         : const Color(0xFFFEF2F2);
+
+    final driverTextColor = hasDriver
+        ? const Color(0xFF007A55)
+        : const Color(0xFFC10007);
 
     return GestureDetector(
       onTap: () async {
@@ -44,6 +61,8 @@ class CarpoolCard extends StatelessWidget {
             ),
           ),
         );
+
+        onChanged?.call();
       },
       child: Container(
         margin: EdgeInsets.only(bottom: 16.h),
@@ -72,17 +91,13 @@ class CarpoolCard extends StatelessWidget {
                     vertical: 4.h,
                   ),
                   decoration: BoxDecoration(
-                    color: data.isActive
-                        ? const Color(0xFFD0FAE5)
-                        : const Color(0xFFFFEDD4),
+                    color: badgeBg,
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
-                    data.isActive ? 'Active' : 'Pending',
+                    data.displayStatus,
                     style: AppTextStyles.status.copyWith(
-                      color: data.isActive
-                          ? const Color(0xFF007A55)
-                          : const Color(0xFFCA3500),
+                      color: badgeTextColor,
                     ),
                   ),
                 ),
@@ -198,7 +213,7 @@ class CarpoolCard extends StatelessWidget {
                     vertical: 5.h,
                   ),
                   decoration: BoxDecoration(
-                    color: backgroundColor,
+                    color: driverBg,
                     borderRadius: BorderRadius.circular(10.r),
                   ),
                   child: Row(
@@ -209,7 +224,7 @@ class CarpoolCard extends StatelessWidget {
                         width: 16.sp,
                         height: 24.sp,
                         colorFilter: ColorFilter.mode(
-                          iconColor,
+                          driverIconColor,
                           BlendMode.srcIn,
                         ),
                       ),
@@ -217,7 +232,7 @@ class CarpoolCard extends StatelessWidget {
                       Text(
                         data.driver,
                         style: AppTextStyles.school.copyWith(
-                          color: statusColor,
+                          color: driverTextColor,
                         ),
                       ),
                     ],
@@ -241,6 +256,7 @@ class _CarpoolCardViewData {
   final int parents;
   final int children;
   final String driver;
+  final String displayStatus;
   final bool isActive;
 
   const _CarpoolCardViewData({
@@ -252,66 +268,58 @@ class _CarpoolCardViewData {
     required this.parents,
     required this.children,
     required this.driver,
+    required this.displayStatus,
     required this.isActive,
   });
 
   factory _CarpoolCardViewData.fromMap(Map<String, dynamic> c) {
     final id = c['id']?.toString() ?? c['carpoolId']?.toString() ?? '';
+    final repeatRule = c['repeatRule'] as Map<String, dynamic>? ?? {};
 
     final hasNestedApiData =
         c['pickup'] is Map || c['dropoff'] is Map || c['members'] is List;
 
     if (!hasNestedApiData) {
+      final status = _resolveDisplayStatus(
+        backendStatus: c['status']?.toString(),
+        repeatRule: repeatRule,
+      );
+
       return _CarpoolCardViewData(
         id: id,
         title: c['title']?.toString() ?? 'Carpool',
-        date: c['date']?.toString().isNotEmpty == true
-            ? c['date'].toString()
-            : 'Date TBD',
+        date: _formatDate(
+          repeatRule,
+          fallback: c['date']?.toString(),
+        ),
         from: c['from']?.toString() ?? '',
         to: c['to']?.toString() ?? '',
         parents: _toInt(c['parents']),
         children: _toInt(c['children']),
         driver: c['driver']?.toString() ?? 'No Driver',
-        isActive: _resolveIsActive(
-          status: c['status']?.toString(),
-          driver: c['driver']?.toString(),
-        ),
+        displayStatus: status.label,
+        isActive: status.isActive,
       );
     }
 
     final pickup = c['pickup'] as Map<String, dynamic>? ?? {};
     final dropoff = c['dropoff'] as Map<String, dynamic>? ?? {};
-    final repeatRule = c['repeatRule'] as Map<String, dynamic>? ?? {};
     final members = c['members'] as List<dynamic>? ?? [];
 
     final parents = members.length;
     var children = 0;
-    String driver = 'No Driver';
 
     for (final member in members) {
       final memberMap = member as Map<String, dynamic>;
       final memberChildren = memberMap['children'] as List<dynamic>? ?? [];
       children += memberChildren.length;
-
-      final role = memberMap['role']?.toString().toUpperCase();
-      if (role == 'DRIVER') {
-        final isMe =
-            memberMap['isMe'] == true || memberMap['isCurrentUser'] == true;
-        driver = isMe
-            ? 'You'
-            : (memberMap['user']?['name']?.toString() ??
-            memberMap['name']?.toString() ??
-            'Driver');
-      }
     }
 
-    if (c['driverId'] != null) {
-      final driverObj = c['driver'];
-      if (driverObj is Map<String, dynamic>) {
-        driver = driverObj['name']?.toString() ?? driver;
-      }
-    }
+    final driver = _resolveDriver(c, members);
+    final status = _resolveDisplayStatus(
+      backendStatus: c['status']?.toString(),
+      repeatRule: repeatRule,
+    );
 
     return _CarpoolCardViewData(
       id: id,
@@ -322,18 +330,77 @@ class _CarpoolCardViewData {
       parents: parents,
       children: children,
       driver: driver,
-      isActive: _resolveIsActive(
-        status: c['status']?.toString(),
-        driver: driver,
-      ),
+      displayStatus: status.label,
+      isActive: status.isActive,
     );
   }
 
-  static bool _resolveIsActive({String? status, String? driver}) {
-    final normalized = status?.toUpperCase();
-    if (normalized == 'ACTIVE') return true;
-    if (normalized == 'PENDING') return false;
-    return (driver ?? '').toLowerCase() != 'no driver';
+  static String _resolveDriver(
+      Map<String, dynamic> c,
+      List<dynamic> members,
+      ) {
+    if (c['driverId'] != null) {
+      final driverObj = c['driver'];
+      if (driverObj is Map<String, dynamic>) {
+        final name = driverObj['name']?.toString();
+        if (name != null && name.isNotEmpty) return name;
+      }
+    }
+
+    for (final member in members) {
+      final memberMap = member as Map<String, dynamic>;
+      final role = memberMap['role']?.toString().toUpperCase();
+      if (role == 'DRIVER') {
+        final isMe =
+            memberMap['isMe'] == true || memberMap['isCurrentUser'] == true;
+        return isMe
+            ? 'You'
+            : (memberMap['user']?['name']?.toString() ??
+            memberMap['name']?.toString() ??
+            'Driver');
+      }
+    }
+
+    return 'No Driver';
+  }
+
+  static _StatusInfo _resolveDisplayStatus({
+    required String? backendStatus,
+    required Map<String, dynamic> repeatRule,
+  }) {
+    final normalized = backendStatus?.toUpperCase();
+
+    if (normalized == 'COMPLETED') {
+      return const _StatusInfo(label: 'Completed', isActive: false);
+    }
+    if (normalized == 'CANCELLED') {
+      return const _StatusInfo(label: 'Cancelled', isActive: false);
+    }
+    if (normalized == 'IN_PROGRESS') {
+      return const _StatusInfo(label: 'Active', isActive: true);
+    }
+
+    final startDateRaw = repeatRule['startDate']?.toString() ?? '';
+    final parsed = DateTime.tryParse(startDateRaw)?.toLocal();
+
+    if (parsed != null) {
+      final now = DateTime.now();
+      final tripDate = DateTime(parsed.year, parsed.month, parsed.day);
+      final today = DateTime(now.year, now.month, now.day);
+
+      if (tripDate.isAfter(today)) {
+        return const _StatusInfo(label: 'Upcoming', isActive: false);
+      }
+      if (tripDate.isAtSameMomentAs(today)) {
+        return const _StatusInfo(label: 'Active', isActive: true);
+      }
+    }
+
+    if (normalized == 'SCHEDULED') {
+      return const _StatusInfo(label: 'Upcoming', isActive: false);
+    }
+
+    return const _StatusInfo(label: 'Upcoming', isActive: false);
   }
 
   static int _toInt(dynamic value) {
@@ -341,20 +408,88 @@ class _CarpoolCardViewData {
     return int.tryParse(value?.toString() ?? '') ?? 0;
   }
 
-  static String _formatDate(Map<String, dynamic> repeatRule) {
+  static String _formatDate(
+      Map<String, dynamic> repeatRule, {
+        String? fallback,
+      }) {
     final timeOfDay = repeatRule['timeOfDay']?.toString() ?? '';
     final startDateRaw = repeatRule['startDate']?.toString() ?? '';
+    final formattedTime = _formatTime(timeOfDay);
 
     if (startDateRaw.isNotEmpty) {
-      final parsed = DateTime.tryParse(startDateRaw);
+      final parsed = DateTime.tryParse(startDateRaw)?.toLocal();
       if (parsed != null) {
-        final uiDate =
-            '${parsed.month.toString().padLeft(2, '0')}/${parsed.day.toString().padLeft(2, '0')}/${parsed.year}';
-        return timeOfDay.isNotEmpty ? '$uiDate • $timeOfDay' : uiDate;
+        final dateLabel = _formatDateLabel(parsed);
+        return formattedTime.isNotEmpty
+            ? '$dateLabel • $formattedTime'
+            : dateLabel;
       }
     }
 
-    if (timeOfDay.isNotEmpty) return timeOfDay;
+    if (fallback != null && fallback.trim().isNotEmpty) {
+      return _formatFallbackDate(fallback, formattedTime);
+    }
+
+    if (formattedTime.isNotEmpty) return formattedTime;
     return 'Date TBD';
   }
+
+  static String _formatFallbackDate(String raw, String formattedTime) {
+    final parts = raw.split('•').map((e) => e.trim()).toList();
+
+    if (parts.isNotEmpty) {
+      final parsed = DateTime.tryParse(parts.first)?.toLocal();
+      if (parsed != null) {
+        final dateLabel = _formatDateLabel(parsed);
+        final time = formattedTime.isNotEmpty
+            ? formattedTime
+            : (parts.length > 1 ? _formatTime(parts[1]) : '');
+        return time.isNotEmpty ? '$dateLabel • $time' : dateLabel;
+      }
+    }
+
+    return raw;
+  }
+
+  static String _formatDateLabel(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final tripDate = DateTime(date.year, date.month, date.day);
+    final diff = tripDate.difference(today).inDays;
+
+    if (diff == 0) return 'Today';
+    if (diff == 1) return 'Tomorrow';
+    if (diff == -1) return 'Yesterday';
+
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[date.month - 1]} ${date.day}, ${date.year}';
+  }
+
+  static String _formatTime(String timeOfDay) {
+    if (timeOfDay.isEmpty) return '';
+
+    final parts = timeOfDay.split(':');
+    if (parts.length < 2) return timeOfDay;
+
+    final hour = int.tryParse(parts[0]) ?? 0;
+    final minute = int.tryParse(parts[1]) ?? 0;
+
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
+
+    return '$hour12:${minute.toString().padLeft(2, '0')} $period';
+  }
+}
+
+class _StatusInfo {
+  final String label;
+  final bool isActive;
+
+  const _StatusInfo({
+    required this.label,
+    required this.isActive,
+  });
 }

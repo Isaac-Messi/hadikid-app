@@ -12,4 +12,12 @@ class NotificationService {
       withAuth: true,
     );
   }
+
+  static Future<Map<String, dynamic>> deleteNotification(String notificationId) async {
+    return await CustomHttp.delete(
+      '/notifications/$notificationId',
+      withAuth: true,
+    );
+  }
+
 }

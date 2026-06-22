@@ -1,7 +1,6 @@
 import '../core/custom_http.dart';
 
 class CarpoolService {
-
   /// GET getMyCarpools
   static Future<Map<String, dynamic>> getMyCarpools() async {
     return await CustomHttp.get(
@@ -41,7 +40,6 @@ class CarpoolService {
     );
   }
 
-
   /// GET getIncomingInvites
   static Future<Map<String, dynamic>> getIncomingInvites() async {
     return await CustomHttp.get(
@@ -51,30 +49,33 @@ class CarpoolService {
   }
 
   /// POST acceptInvite
-  static Future<Map<String, dynamic>> acceptInvite(String inviteId) async {
+  static Future<Map<String, dynamic>> acceptInvite(String carpoolId) async {
     return await CustomHttp.post(
-      '/carpools/invites/$inviteId/accept',
+      '/carpools/invites/$carpoolId/accept',
       body: {},
       withAuth: true,
     );
   }
 
   /// DELETE declineInvite
-  static Future<Map<String, dynamic>> declineInvite(String inviteId) async {
+  static Future<Map<String, dynamic>> declineInvite(String carpoolId) async {
     return await CustomHttp.delete(
-      '/carpools/invites/$inviteId',
+      '/carpools/invites/$carpoolId',
       withAuth: true,
     );
   }
 
-
-// DELETE deleteCarpool
+  /// DELETE deleteCarpool
   static Future<Map<String, dynamic>> deleteCarpool(String carpoolId) async {
-    return await CustomHttp.delete('/carpools/$carpoolId', withAuth: true);
+    return await CustomHttp.delete(
+      '/carpools/$carpoolId',
+      withAuth: true,
+    );
   }
 
-// PATCH assignMyselfAsDriver
-  static Future<Map<String, dynamic>> assignMyselfAsDriver(String carpoolId) async {
+  /// PATCH assignMyselfAsDriver
+  static Future<Map<String, dynamic>> assignMyselfAsDriver(
+      String carpoolId) async {
     return await CustomHttp.patch(
       '/carpools/$carpoolId/driver',
       body: {},
@@ -82,8 +83,9 @@ class CarpoolService {
     );
   }
 
-// DELETE resignFromDrivingSeat
-  static Future<Map<String, dynamic>> resignFromDrivingSeat(String carpoolId) async {
+  /// DELETE resignFromDrivingSeat
+  static Future<Map<String, dynamic>> resignFromDrivingSeat(
+      String carpoolId) async {
     return await CustomHttp.delete(
       '/carpools/$carpoolId/driver',
       withAuth: true,
@@ -93,20 +95,23 @@ class CarpoolService {
   /// GET getOutgoingInvites
   static Future<Map<String, dynamic>> getOutgoingInvites() async {
     return await CustomHttp.get(
-      '/carpools/invites/outgoing', // ← Postman verify
+      '/carpools/invites/outgoing',
       withAuth: true,
     );
   }
 
   /// DELETE withdrawInvite
-  static Future<Map<String, dynamic>> withdrawInvite(String carpoolId, String invitedUserId) async {
+  static Future<Map<String, dynamic>> withdrawInvite(
+      String carpoolId,
+      String invitedUserId,
+      ) async {
     return await CustomHttp.delete(
-      '/carpools/$carpoolId/invites/$invitedUserId',
+      '/carpools/invites/$carpoolId/$invitedUserId',
       withAuth: true,
     );
   }
 
-// GET startRound
+  /// GET startRound
   static Future<Map<String, dynamic>> startRound(String carpoolId) async {
     return await CustomHttp.get(
       '/carpools/rounds/$carpoolId/start',
@@ -114,7 +119,7 @@ class CarpoolService {
     );
   }
 
-// DELETE leaveCarpool (optional — UI add করলে)
+  /// DELETE leaveCarpool
   static Future<Map<String, dynamic>> leaveCarpool(String carpoolId) async {
     return await CustomHttp.delete(
       '/carpools/$carpoolId/members/me',

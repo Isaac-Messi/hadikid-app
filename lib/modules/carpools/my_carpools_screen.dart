@@ -20,7 +20,7 @@ class MyCarpoolsScreen extends StatefulWidget {
 class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
   final _searchCtrl = TextEditingController();
   String _selectedFilter = 'All';
-  final List<String> _filters = ['All', 'Active', 'Pending'];
+  final List<String> _filters = ['All', 'Active', 'Upcoming'];
 
   String _searchQuery = '';
   String _selectedSort = '';
@@ -71,16 +71,30 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
     final members = item['members'] as List<dynamic>? ?? [];
 
     String driver = 'No Driver';
-    for (final member in members) {
-      final role = member['role']?.toString().toUpperCase();
-      if (role == 'DRIVER' || role == 'OWNER') {
-        final isMe = member['isMe'] == true || member['isCurrentUser'] == true;
-        driver = isMe
-            ? 'You'
-            : (member['user']?['name']?.toString() ??
-            member['name']?.toString() ??
-            'No Driver');
-        break;
+
+    if (item['driverId'] != null) {
+      final driverObj = item['driver'];
+      if (driverObj is Map<String, dynamic>) {
+        final name = driverObj['name']?.toString();
+        if (name != null && name.isNotEmpty) {
+          driver = name;
+        }
+      }
+    }
+
+    if (driver == 'No Driver') {
+      for (final member in members) {
+        final role = member['role']?.toString().toUpperCase();
+        if (role == 'DRIVER') {
+          final isMe =
+              member['isMe'] == true || member['isCurrentUser'] == true;
+          driver = isMe
+              ? 'You'
+              : (member['user']?['name']?.toString() ??
+              member['name']?.toString() ??
+              'Driver');
+          break;
+        }
       }
     }
 
@@ -104,10 +118,17 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
     }
     if (date.isEmpty) date = 'Date TBD';
 
+    final displayStatus = _resolveDisplayStatus(
+      backendStatus: item['status']?.toString(),
+      repeatRule: repeatRule,
+    );
+
     return {
       'id': item['id']?.toString() ?? '',
       'title': item['title']?.toString() ?? 'Carpool',
-      'status': _normalizeStatus(item['status']?.toString()),
+      'status': item['status']?.toString() ?? '',
+      'displayStatus': displayStatus,
+      'repeatRule': repeatRule,
       'date': date,
       'from': pickup['addressLine1']?.toString() ?? '',
       'to': dropoff['addressLine1']?.toString() ?? '',
@@ -117,26 +138,41 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
     };
   }
 
-  String _normalizeStatus(String? raw) {
-    switch (raw?.toUpperCase()) {
-      case 'ACTIVE':
-        return 'Active';
-      case 'PENDING':
-        return 'Pending';
-      default:
-        return raw ?? 'Pending';
+  String _resolveDisplayStatus({
+    required String? backendStatus,
+    required Map<String, dynamic> repeatRule,
+  }) {
+    final normalized = backendStatus?.toUpperCase();
+
+    if (normalized == 'COMPLETED') return 'Completed';
+    if (normalized == 'CANCELLED') return 'Cancelled';
+    if (normalized == 'IN_PROGRESS') return 'Active';
+
+    final startDateRaw = repeatRule['startDate']?.toString() ?? '';
+    final parsed = DateTime.tryParse(startDateRaw);
+
+    if (parsed != null) {
+      final now = DateTime.now();
+      final tripDate = DateTime(parsed.year, parsed.month, parsed.day);
+      final today = DateTime(now.year, now.month, now.day);
+
+      if (tripDate.isAfter(today)) return 'Upcoming';
+      if (tripDate.isAtSameMomentAs(today)) return 'Active';
     }
+
+    if (normalized == 'SCHEDULED') return 'Upcoming';
+    return 'Upcoming';
   }
 
   List<Map<String, dynamic>> get _filtered {
     final all = _carpools;
 
-    // status filter
     var result = _selectedFilter == 'All'
         ? all
-        : all.where((c) => c['status'] == _selectedFilter).toList();
+        : all
+        .where((c) => c['displayStatus'] == _selectedFilter)
+        .toList();
 
-    // role filter
     if (_selectedRole.isNotEmpty) {
       result = result.where((c) {
         final driver = (c['driver'] ?? '').toString().toLowerCase();
@@ -149,14 +185,12 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
       }).toList();
     }
 
-    // sort
     if (_selectedSort == 'A - Z') {
       result.sort((a, b) => (a['title'] ?? '').compareTo(b['title'] ?? ''));
     } else if (_selectedSort == 'Oldest') {
       result = result.reversed.toList();
     }
 
-    // search
     if (_searchQuery.trim().isEmpty) return result;
     final query = _searchQuery.toLowerCase().trim();
     return result.where((c) {
@@ -196,21 +230,25 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 16.h),
+                padding: EdgeInsets.symmetric(horizontal: 23.w, vertical: 16.h),
                 child: Column(
                   children: [
                     _buildSearchBar(),
                     SizedBox(height: 16.h),
                     _buildFilterRow(),
                     SizedBox(height: 20.h),
-                    Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
+                    Divider(
+                      color: Colors.grey.shade300,
+                      height: 2,
+                      thickness: 2,
+                    ),
                     SizedBox(height: 8.h),
                   ],
                 ),
               ),
             ),
             if (_isLoading)
-              SliverFillRemaining(
+             const SliverFillRemaining(
                 child: Center(
                   child: CircularProgressIndicator(color: AppColors.primary),
                 ),
@@ -244,7 +282,10 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 16.w),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
-                        (_, i) => CarpoolCard(carpool: list[i])
+                        (_, i) => CarpoolCard(
+                      carpool: list[i],
+                      onChanged: _fetchCarpools,
+                    )
                         .animate()
                         .fadeIn(delay: (i * 80).ms, duration: 300.ms)
                         .slideY(begin: 0.1),
@@ -272,7 +313,8 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
         'assets/icons/search_outlined.svg',
         width: 20.sp,
         height: 20.sp,
-        colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn),
+        colorFilter:
+        const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn),
       ),
       onChanged: (value) => setState(() => _searchQuery = value),
     );
@@ -281,33 +323,35 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
   Widget _buildFilterRow() {
     return Row(
       children: [
-        ..._filters.map((f) => GestureDetector(
-          onTap: () => setState(() => _selectedFilter = f),
-          child: Container(
-            height: 36.h,
-            margin: EdgeInsets.only(right: 8.w),
-            padding: EdgeInsets.symmetric(horizontal: 32.w, vertical: 8.h),
-            decoration: BoxDecoration(
-              color: _selectedFilter == f
-                  ? AppColors.primary
-                  : const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(10.r),
-              border: Border.all(
+        ..._filters.map(
+              (f) => GestureDetector(
+            onTap: () => setState(() => _selectedFilter = f),
+            child: Container(
+              height: 36.h,
+              margin: EdgeInsets.only(right: 7.w),
+              padding: EdgeInsets.symmetric(horizontal: 30.w, vertical: 8.h),
+              decoration: BoxDecoration(
                 color: _selectedFilter == f
                     ? AppColors.primary
                     : const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(
+                  color: _selectedFilter == f
+                      ? AppColors.primary
+                      : const Color(0xFFF3F4F6),
+                ),
               ),
-            ),
-            child: Text(
-              f,
-              style: AppTextStyles.mark.copyWith(
-                color: _selectedFilter == f
-                    ? Colors.white
-                    : const Color(0xFF4A5565),
+              child: Text(
+                f,
+                style: AppTextStyles.mark.copyWith(
+                  color: _selectedFilter == f
+                      ? Colors.white
+                      : const Color(0xFF4A5565),
+                ),
               ),
             ),
           ),
-        )),
+        ),
         GestureDetector(
           onTap: _showFilterSheet,
           child: Container(
@@ -315,8 +359,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
             height: 36.w,
             decoration: BoxDecoration(
               color: const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(10.r),
-            ),
+              borderRadius: BorderRadius.circular(10.r)),
             child: Center(
               child: SvgPicture.asset(
                 'assets/icons/filter_alt_outlined.svg',
@@ -366,7 +409,9 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
               SizedBox(height: 20.h),
               Text(
                 'Sort By',
-                style: AppTextStyles.mark.copyWith(color: const Color(0xFF364153)),
+                style: AppTextStyles.mark.copyWith(
+                  color: const Color(0xFF364153),
+                ),
               ),
               SizedBox(height: 10.h),
               Wrap(
@@ -404,7 +449,9 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
               SizedBox(height: 20.h),
               Text(
                 'Role',
-                style: AppTextStyles.mark.copyWith(color: const Color(0xFF364153)),
+                style: AppTextStyles.mark.copyWith(
+                  color: const Color(0xFF364153),
+                ),
               ),
               SizedBox(height: 10.h),
               Wrap(
@@ -445,7 +492,9 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                   Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: Colors.grey.withValues(alpha: 0.4)),
+                        side: BorderSide(
+                          color: Colors.grey.withValues(alpha: 0.4),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10.r),
                         ),
@@ -484,7 +533,9 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                       },
                       child: Text(
                         'Apply',
-                        style: AppTextStyles.medium.copyWith(color: Colors.white),
+                        style: AppTextStyles.medium.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),

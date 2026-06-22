@@ -10,6 +10,8 @@ import '../../services/contact_service.dart';
 import '../../services/conversation_service.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/app_text_field.dart';
+import '../carpools/carpool_profile_screen.dart';
+import '../carpools/helpers/carpool_invite_helper.dart';
 import 'chat_detail_screen.dart';
 
 class MessagesScreen extends StatefulWidget {
@@ -27,18 +29,15 @@ class _MessagesScreenState extends State<MessagesScreen>
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
 
-  // Chats
   bool _isLoading = false;
   String? _myUserId;
   List<Map<String, dynamic>> _conversations = [];
 
-  // Contact Invitations
   bool _isLoadingInvitations = false;
   List<Map<String, dynamic>> _contactInvitations = [];
   List<Map<String, dynamic>> _outgoingRequests = [];
   bool _isLoadingOutgoing = false;
 
-  // Carpool Invitations
   List<Map<String, dynamic>> _carpoolInvitations = [];
   List<Map<String, dynamic>> _outgoingCarpoolInvites = [];
   bool _isLoadingCarpoolInvites = false;
@@ -68,6 +67,28 @@ class _MessagesScreenState extends State<MessagesScreen>
     _fetchOutgoingCarpoolInvites();
   }
 
+  String _formatAddress(Map<String, dynamic> location) {
+    final parts = [
+      location['addressLine1'],
+      location['addressLine2'],
+      location['city'],
+      location['state'],
+      location['zipCode'],
+    ].where((e) => e != null && e.toString().trim().isNotEmpty).toList();
+    return parts.join(', ');
+  }
+
+  String _formatDistance(dynamic distanceKm) {
+    if (distanceKm == null) return '0 km';
+    if (distanceKm is num) {
+      final value = distanceKm % 1 == 0
+          ? distanceKm.toInt().toString()
+          : distanceKm.toString();
+      return '${value}km';
+    }
+    return '${distanceKm}km';
+  }
+
   Future<void> _fetchConversations() async {
     setState(() => _isLoading = true);
     final result = await ConversationService.getConversations();
@@ -85,15 +106,15 @@ class _MessagesScreenState extends State<MessagesScreen>
           }
 
           final lastMsg = conv['lastMessage'];
-
-          String preview = ConversationService.stripHtml(lastMsg?['content']);
+          String preview =
+          ConversationService.stripHtml(lastMsg?['content']);
           String? lastImageUrl;
 
           final attachments = lastMsg?['attachments'] as List? ?? [];
           if (attachments.isNotEmpty) {
             final att = attachments.first;
-            lastImageUrl = att['url']?.toString() ??
-                att['file']?['url']?.toString();
+            lastImageUrl =
+                att['url']?.toString() ?? att['file']?['url']?.toString();
           }
 
           if (preview.isEmpty &&
@@ -139,6 +160,7 @@ class _MessagesScreenState extends State<MessagesScreen>
           final imageUrl = sender['profilePicture']?['url']?.toString() ?? '';
           return {
             'id': req['id']?.toString() ?? '',
+            'userId': sender['id'] ?? sender['userId'],
             'name': sender['name']?.toString() ?? '',
             'phone': sender['publicPhone']?.toString() ??
                 sender['phone']?.toString() ??
@@ -177,9 +199,11 @@ class _MessagesScreenState extends State<MessagesScreen>
       setState(() {
         _outgoingRequests = data.map<Map<String, dynamic>>((req) {
           final receiver = req['receiver'] as Map<String, dynamic>? ?? {};
-          final imageUrl = receiver['profilePicture']?['url']?.toString() ?? '';
+          final imageUrl =
+              receiver['profilePicture']?['url']?.toString() ?? '';
           return {
             'id': req['id']?.toString() ?? '',
+            'userId': receiver['id'] ?? receiver['userId'],
             'name': receiver['name']?.toString() ?? '',
             'phone': receiver['publicPhone']?.toString() ??
                 receiver['phone']?.toString() ??
@@ -206,6 +230,36 @@ class _MessagesScreenState extends State<MessagesScreen>
     }
   }
 
+  void _openInvitationProfile(Map<String, dynamic> item) {
+    final userId = int.tryParse(
+      item['userId']?.toString() ??
+          item['invitedUserId']?.toString() ??
+          '',
+    );
+    if (userId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile not available')),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CarpoolProfileScreen(
+          familyData: {
+            'name': item['name'] ?? '',
+            'image': item['image'] ?? '',
+            'distance': item['distance']?.toString() ?? '',
+            'info': item['address'] ?? item['phone'] ?? '',
+            'sentRequest': item['isPending'] == true,
+          },
+          userId: userId,
+        ),
+      ),
+    );
+  }
+
   Future<void> _fetchIncomingCarpoolInvites() async {
     setState(() => _isLoadingCarpoolInvites = true);
     final result = await CarpoolService.getIncomingInvites();
@@ -214,17 +268,24 @@ class _MessagesScreenState extends State<MessagesScreen>
       final List data = result['data'] ?? [];
       setState(() {
         _carpoolInvitations = data.map<Map<String, dynamic>>((invite) {
-          final carpool = invite['carpool'] as Map<String, dynamic>? ?? {};
-          final pickup = carpool['pickup'] as Map<String, dynamic>? ?? {};
+          final pickup = invite['pickup'] as Map<String, dynamic>? ?? {};
+          final owner = invite['owner'] as Map<String, dynamic>? ??
+              invite['user'] as Map<String, dynamic>? ??
+              {};
+          final imageUrl = owner['profilePicture']?['url']?.toString() ?? '';
+          final carpoolId = invite['id']?.toString() ??
+              invite['carpoolId']?.toString() ??
+              '';
 
           return {
-            'id': invite['id']?.toString() ?? '',
-            'carpoolId':
-            invite['carpoolId']?.toString() ?? carpool['id']?.toString() ?? '',
-            'name': carpool['title']?.toString() ?? 'Carpool',
-            'address': pickup['addressLine1']?.toString() ?? '',
-            'distance': '0 km',
-            'image': '',
+            'carpoolId': carpoolId,
+            'userId': owner['id'] ?? owner['userId'],
+            'name': owner['name']?.toString() ??
+                invite['title']?.toString() ??
+                'Carpool',
+            'address': _formatAddress(pickup),
+            'distance': _formatDistance(invite['distanceKm']),
+            'image': imageUrl,
             'isPending': false,
           };
         }).toList();
@@ -235,93 +296,127 @@ class _MessagesScreenState extends State<MessagesScreen>
     }
   }
 
+  /// Outgoing: GET getOutgoingInvites
   Future<void> _fetchOutgoingCarpoolInvites() async {
     setState(() => _isLoadingOutgoingCarpool = true);
     final result = await CarpoolService.getOutgoingInvites();
 
-    if (result['success'] == true) {
-      final List data = result['data'] ?? [];
+    if (result['success'] != true) {
+      if (mounted) setState(() => _isLoadingOutgoingCarpool = false);
+      return;
+    }
+
+    final List data = result['data'] ?? [];
+    final List<Map<String, dynamic>> mapped = [];
+
+    for (final item in data) {
+      final carpool = item as Map<String, dynamic>;
+      final carpoolId = carpool['id']?.toString() ?? '';
+      if (carpoolId.isEmpty) continue;
+
+
+      final person = carpool['user'] as Map<String, dynamic>? ??
+          carpool['invitee'] as Map<String, dynamic>? ??
+          {};
+
+      final invitedUserId = person['id']?.toString() ?? '';
+      if (invitedUserId.isEmpty) continue;
+
+      final pickup = carpool['pickup'] as Map<String, dynamic>? ?? {};
+      final imageUrl = person['profilePicture'] is Map
+          ? person['profilePicture']['url']?.toString() ?? ''
+          : '';
+
+      mapped.add({
+        'carpoolId': carpoolId,
+        'invitedUserId': invitedUserId,
+        'userId': person['id'],
+        'name': person['name']?.toString() ?? 'Unknown',
+        'address': _formatAddress(pickup),
+        'distance': _formatDistance(carpool['distanceKm']),
+        'image': imageUrl,
+        'isPending': true,
+      });
+    }
+
+    if (mounted) {
       setState(() {
-        _outgoingCarpoolInvites = data.map<Map<String, dynamic>>((invite) {
-          final carpool = invite['carpool'] as Map<String, dynamic>? ?? {};
-          final pickup = carpool['pickup'] as Map<String, dynamic>? ?? {};
-          final invitee = invite['invitee'] as Map<String, dynamic>? ?? {};
-
-          final invitedUserId = invite['inviteeUserId']?.toString() ??
-              invite['userId']?.toString() ??
-              invitee['id']?.toString() ??
-              '';
-
-          final imageUrl = invitee['profilePicture']?['url']?.toString() ?? '';
-
-          return {
-            'id': invite['id']?.toString() ?? '',
-            'carpoolId':
-            invite['carpoolId']?.toString() ?? carpool['id']?.toString() ?? '',
-            'invitedUserId': invitedUserId,
-            'name': invitee['name']?.toString() ?? 'Parent',
-            'address': pickup['addressLine1']?.toString() ?? '',
-            'distance': '0 km',
-            'image': imageUrl,
-            'isPending': true,
-          };
-        }).toList();
+        _outgoingCarpoolInvites = mapped;
         _isLoadingOutgoingCarpool = false;
       });
-    } else {
-      setState(() => _isLoadingOutgoingCarpool = false);
     }
   }
 
+
   Future<void> _withdrawCarpoolInvite(
       String carpoolId, String invitedUserId) async {
+    if (carpoolId.isEmpty || invitedUserId.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invite data incomplete')),
+        );
+      }
+      return;
+    }
+
+    print('WITHDRAW → DELETE /carpools/$carpoolId/invites/$invitedUserId');
+
     final result =
     await CarpoolService.withdrawInvite(carpoolId, invitedUserId);
 
-    if (result['success'] == true && mounted) {
+    print('WITHDRAW RESULT → $result');
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
       setState(() {
         _outgoingCarpoolInvites.removeWhere((r) =>
-        r['carpoolId'] == carpoolId &&
-            r['invitedUserId'] == invitedUserId);
+        r['carpoolId'].toString() == carpoolId &&
+            r['invitedUserId'].toString() == invitedUserId);
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Invite cancelled')),
       );
-    } else if (mounted) {
+    } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to cancel invite')),
+        SnackBar(
+          content: Text(result['message'] ?? 'Failed to cancel invite'),
+        ),
       );
     }
   }
 
-  Future<void> _acceptCarpoolInvite(String inviteId) async {
-    final result = await CarpoolService.acceptInvite(inviteId);
+
+  Future<void> _acceptCarpoolInvite(String carpoolId) async {
+    final result = await CarpoolService.acceptInvite(carpoolId);
 
     if (result['success'] == true && mounted) {
-      setState(() =>
-          _carpoolInvitations.removeWhere((r) => r['id'] == inviteId));
+      setState(() => _carpoolInvitations
+          .removeWhere((r) => r['carpoolId'] == carpoolId));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Carpool invitation accepted!')),
       );
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to accept invite')),
+        SnackBar(
+            content: Text(result['message'] ?? 'Failed to accept invite')),
       );
     }
   }
 
-  Future<void> _declineCarpoolInvite(String inviteId) async {
-    final result = await CarpoolService.declineInvite(inviteId);
+  Future<void> _declineCarpoolInvite(String carpoolId) async {
+    final result = await CarpoolService.declineInvite(carpoolId);
 
     if (result['success'] == true && mounted) {
-      setState(() =>
-          _carpoolInvitations.removeWhere((r) => r['id'] == inviteId));
+      setState(() => _carpoolInvitations
+          .removeWhere((r) => r['carpoolId'] == carpoolId));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Carpool invitation declined')),
       );
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to decline invite')),
+        SnackBar(
+            content: Text(result['message'] ?? 'Failed to decline invite')),
       );
     }
   }
@@ -623,97 +718,103 @@ class _MessagesScreenState extends State<MessagesScreen>
           final isPending = item['isPending'] == true;
           final imageUrl = item['image']?.toString() ?? '';
 
-          return Container(
-            margin: EdgeInsets.only(bottom: 8.h),
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFCFCFC),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 32.r,
-                      backgroundImage: imageUrl.startsWith('http')
-                          ? NetworkImage(imageUrl)
-                          : const AssetImage('assets/images/avatar.jpg')
-                      as ImageProvider,
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(item['name'],
-                              style: AppTextStyles.social
-                                  .copyWith(color: const Color(0xFF0C0C0C))),
-                          SizedBox(height: 4.h),
-                          Text(item['phone'],
-                              style: AppTextStyles.hintText
-                                  .copyWith(color: const Color(0xFF707070))),
-                        ],
-                      ),
-                    ),
-                    if (isPending)
-                      GestureDetector(
-                        onTap: () => _cancelOutgoingRequest(item['id']),
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                              horizontal: 12.w, vertical: 4.h),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFD8D8),
-                            borderRadius: BorderRadius.circular(10.r),
-                          ),
-                          child: Text('Pending', style: AppTextStyles.pending),
-                        ),
-                      ),
-                  ],
-                ),
-                if (!isPending) ...[
-                  SizedBox(height: 12.h),
+          return GestureDetector(
+            onTap: () => _openInvitationProfile(item),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              margin: EdgeInsets.only(bottom: 8.h),
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFCFCFC),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Column(
+                children: [
                   Row(
                     children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 40.h,
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFFF53838)),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12.r)),
-                            ),
-                            onPressed: () =>
-                                _respondToRequest(item['id'], 'DECLINED'),
-                            child: Text('Delete',
-                                style: AppTextStyles.display
-                                    .copyWith(color: const Color(0xFFF53838))),
-                          ),
-                        ),
+                      CircleAvatar(
+                        radius: 32.r,
+                        backgroundImage: imageUrl.startsWith('http')
+                            ? NetworkImage(imageUrl)
+                            : const AssetImage('assets/images/avatar.jpg')
+                        as ImageProvider,
                       ),
                       SizedBox(width: 12.w),
                       Expanded(
-                        child: SizedBox(
-                          height: 40.h,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12.r)),
-                            ),
-                            onPressed: () =>
-                                _respondToRequest(item['id'], 'ACCEPTED'),
-                            child: Text('Confirm',
-                                style: AppTextStyles.display
-                                    .copyWith(color: Colors.white)),
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(item['name'],
+                                style: AppTextStyles.social
+                                    .copyWith(color: const Color(0xFF0C0C0C))),
+                            SizedBox(height: 4.h),
+                            Text(item['phone'],
+                                style: AppTextStyles.hintText
+                                    .copyWith(color: const Color(0xFF707070))),
+                          ],
                         ),
                       ),
+                      if (isPending)
+                        GestureDetector(
+                          onTap: () => _cancelOutgoingRequest(item['id']),
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                                horizontal: 12.w, vertical: 4.h),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFD8D8),
+                              borderRadius: BorderRadius.circular(10.r),
+                            ),
+                            child:
+                            Text('Pending', style: AppTextStyles.pending),
+                          ),
+                        ),
                     ],
                   ),
+                  if (!isPending) ...[
+                    SizedBox(height: 12.h),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 40.h,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(
+                                    color: Color(0xFFF53838)),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12.r)),
+                              ),
+                              onPressed: () =>
+                                  _respondToRequest(item['id'], 'DECLINED'),
+                              child: Text('Delete',
+                                  style: AppTextStyles.display.copyWith(
+                                      color: const Color(0xFFF53838))),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: SizedBox(
+                            height: 40.h,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12.r)),
+                              ),
+                              onPressed: () =>
+                                  _respondToRequest(item['id'], 'ACCEPTED'),
+                              child: Text('Confirm',
+                                  style: AppTextStyles.display
+                                      .copyWith(color: Colors.white)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ).animate().fadeIn(delay: (i * 80).ms, duration: 300.ms);
         },
@@ -775,147 +876,154 @@ class _MessagesScreenState extends State<MessagesScreen>
           final isPending = item['isPending'] == true;
           final imageUrl = item['image']?.toString() ?? '';
 
-          return Container(
-            margin: EdgeInsets.only(bottom: 8.h),
-            padding: EdgeInsets.all(12.w),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFCFCFC),
-              borderRadius: BorderRadius.circular(12.r),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    CircleAvatar(
-                      radius: 32.r,
-                      backgroundColor: const Color(0xFFEEEEEE),
-                      backgroundImage: imageUrl.startsWith('http')
-                          ? NetworkImage(imageUrl)
-                          : null,
-                      child: imageUrl.startsWith('http')
-                          ? null
-                          : SvgPicture.asset(
-                        'assets/icons/person_outline.svg',
-                        width: 32.w,
-                        height: 32.h,
-                        colorFilter: const ColorFilter.mode(
-                            Colors.grey, BlendMode.srcIn),
-                      ),
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item['name'].toString(),
-                                  style: AppTextStyles.social.copyWith(
-                                      color: const Color(0xFF0C0C0C)),
-                                ),
-                              ),
-                              if (isPending)
-                                GestureDetector(
-                                  onTap: () => _withdrawCarpoolInvite(
-                                    item['carpoolId'].toString(),
-                                    item['invitedUserId'].toString(),
-                                  ),
-                                  child: Container(
-                                    padding: EdgeInsets.symmetric(
-                                        horizontal: 12.w, vertical: 4.h),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFFD8D8),
-                                      borderRadius: BorderRadius.circular(10.r),
-                                    ),
-                                    child: Text('Pending',
-                                        style: AppTextStyles.pending),
-                                  ),
-                                )
-                              else
-                                Text(
-                                  item['distance'].toString(),
-                                  style: AppTextStyles.hintText.copyWith(
-                                      color: const Color(0xFF0C0C0C)),
-                                ),
-                            ],
-                          ),
-                          SizedBox(height: 4.h),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              SvgPicture.asset(
-                                'assets/icons/location.svg',
-                                width: 24.sp,
-                                height: 24.sp,
-                                colorFilter: const ColorFilter.mode(
-                                    Color(0xFF2A2B2D), BlendMode.srcIn),
-                              ),
-                              SizedBox(width: 8.w),
-                              Expanded(
-                                child: Text(
-                                  item['address'].toString(),
-                                  style: AppTextStyles.address,
-                                  maxLines: 2,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                if (!isPending) ...[
-                  SizedBox(height: 12.h),
+          return GestureDetector(
+            onTap: () => _openInvitationProfile(item),
+            behavior: HitTestBehavior.opaque,
+            child: Container(
+              margin: EdgeInsets.only(bottom: 8.h),
+              padding: EdgeInsets.all(12.w),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFCFCFC),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Expanded(
-                        child: SizedBox(
-                          height: 40.h,
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              side: const BorderSide(color: Color(0xFFF53838)),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12.r)),
-                            ),
-                            onPressed: () =>
-                                _declineCarpoolInvite(item['id']),
-                            child: Text(
-                              'Delete',
-                              style: AppTextStyles.display
-                                  .copyWith(color: const Color(0xFFF53838)),
-                            ),
-                          ),
+                      CircleAvatar(
+                        radius: 32.r,
+                        backgroundColor: const Color(0xFFEEEEEE),
+                        backgroundImage: imageUrl.startsWith('http')
+                            ? NetworkImage(imageUrl)
+                            : null,
+                        child: imageUrl.startsWith('http')
+                            ? null
+                            : SvgPicture.asset(
+                          'assets/icons/person_outline.svg',
+                          width: 32.w,
+                          height: 32.h,
+                          colorFilter: const ColorFilter.mode(
+                              Colors.grey, BlendMode.srcIn),
                         ),
                       ),
                       SizedBox(width: 12.w),
                       Expanded(
-                        child: SizedBox(
-                          height: 40.h,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12.r)),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item['name'].toString(),
+                                    style: AppTextStyles.social.copyWith(
+                                        color: const Color(0xFF0C0C0C)),
+                                  ),
+                                ),
+                                if (isPending)
+                                  GestureDetector(
+                                    onTap: () => _withdrawCarpoolInvite(
+                                      item['carpoolId'].toString(),
+                                      item['invitedUserId'].toString(),
+                                    ),
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Container(
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: 12.w, vertical: 4.h),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFD8D8),
+                                        borderRadius:
+                                        BorderRadius.circular(10.r),
+                                      ),
+                                      child: Text('Pending',
+                                          style: AppTextStyles.pending),
+                                    ),
+                                  )
+                                else
+                                  Text(
+                                    item['distance'].toString(),
+                                    style: AppTextStyles.hintText.copyWith(
+                                        color: const Color(0xFF0C0C0C)),
+                                  ),
+                              ],
                             ),
-                            onPressed: () =>
-                                _acceptCarpoolInvite(item['id']),
-                            child: Text(
-                              'Confirm',
-                              style: AppTextStyles.display
-                                  .copyWith(color: const Color(0xFFFCFCFC)),
+                            SizedBox(height: 4.h),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                SvgPicture.asset(
+                                  'assets/icons/location.svg',
+                                  width: 24.sp,
+                                  height: 24.sp,
+                                  colorFilter: const ColorFilter.mode(
+                                      Color(0xFF2A2B2D), BlendMode.srcIn),
+                                ),
+                                SizedBox(width: 8.w),
+                                Expanded(
+                                  child: Text(
+                                    item['address'].toString(),
+                                    style: AppTextStyles.address,
+                                    maxLines: 2,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
+                          ],
                         ),
                       ),
                     ],
                   ),
+                  if (!isPending) ...[
+                    SizedBox(height: 12.h),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 40.h,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                side: const BorderSide(
+                                    color: Color(0xFFF53838)),
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12.r)),
+                              ),
+                              onPressed: () =>
+                                  _declineCarpoolInvite(item['carpoolId']),
+                              child: Text(
+                                'Delete',
+                                style: AppTextStyles.display
+                                    .copyWith(color: const Color(0xFFF53838)),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(width: 12.w),
+                        Expanded(
+                          child: SizedBox(
+                            height: 40.h,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12.r)),
+                              ),
+                              onPressed: () =>
+                                  _acceptCarpoolInvite(item['carpoolId']),
+                              child: Text(
+                                'Confirm',
+                                style: AppTextStyles.display
+                                    .copyWith(color: const Color(0xFFFCFCFC)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ).animate().fadeIn(delay: (i * 80).ms, duration: 300.ms);
         },
