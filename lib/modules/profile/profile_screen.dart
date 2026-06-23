@@ -12,12 +12,14 @@ import '../../models/profile_model.dart';
 import '../../services/child_service.dart';
 import '../../services/profile_service.dart';
 import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/custom_delete_dialog.dart';
 import '../../widgets/logout_button.dart';
 import '../carpools/contact_list_screen.dart';
 import 'app_settings_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
 import 'help_support_screen.dart';
+import 'manage_children/child_detail_screen.dart';
 import 'manage_children/manage_children_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -53,6 +55,55 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     setState(() => _isLoading = false);
+  }
+
+  Future<void> _openChildDetail(ChildModel child) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChildDetailScreen(
+          child: child,
+          onDelete: () => _confirmDeleteChild(child, isFromDetailScreen: true),
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    final childrenResponse = await ChildService.getChildren();
+    if (childrenResponse['success'] == true) {
+      final data = childrenResponse['data'] as List<dynamic>;
+      AppData().children.value =
+          data.map((e) => ChildModel.fromJson(e)).toList();
+    }
+  }
+
+  void _confirmDeleteChild(
+      ChildModel childToDelete, {
+        bool isFromDetailScreen = false,
+      }) {
+    CustomDeleteDialog.show(
+      context: context,
+      title: 'Delete Child',
+      message:
+      'Are you sure you want to remove this child from your profile? This action cannot be undone.',
+      onConfirm: () async {
+        final response = await ChildService.deleteChild(childToDelete.id);
+        if (response['success'] == true) {
+          final updatedList = List<ChildModel>.from(AppData().children.value);
+          updatedList.removeWhere((c) => c.id == childToDelete.id);
+          AppData().children.value = updatedList;
+
+          if (isFromDetailScreen && mounted) Navigator.pop(context);
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(response['message'] ?? 'Failed to delete.'),
+            ),
+          );
+        }
+      },
+    );
   }
 
 
@@ -400,49 +451,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
              if (childList.isEmpty) {
               return Text("No children added yet.", style: AppTextStyles.school);
                   }
-               return Column(
-               children: childList.map((child) => Container(
-               margin: EdgeInsets.only(bottom: 10.h),
-                 decoration: BoxDecoration(
-                        color: Colors.white,
-                          borderRadius: BorderRadius.circular(14.r),
-                             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 3)],
-                          ),
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 24.r,
-                          backgroundColor: const Color(0x336DB3A5),
-                          backgroundImage: child.photoUrl != null && child.photoUrl!.isNotEmpty
-                              ? NetworkImage(child.photoUrl!) as ImageProvider
-                              : child.photoPath != null && child.photoPath!.isNotEmpty
-                              ? FileImage(File(child.photoPath!)) as ImageProvider
-                              : null,
-                          child: (child.photoUrl == null && child.photoPath == null)
-                              ? SvgPicture.asset(
-                            'assets/icons/person_outline.svg',
-                            width: 24.sp, height: 24.sp,
-                            colorFilter: const ColorFilter.mode(Color(0xFF66B2A3), BlendMode.srcIn),
-                          )
-                              : null,
-                        ),
-                        SizedBox(width: 16.w),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(child.fullName, style: AppTextStyles.name.copyWith(height: 1.5)),
-                            SizedBox(height: 1.h),
-                            Text(child.grade,
-                                style: AppTextStyles.school.copyWith(color: const Color(0xFF4A5565))),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-               )).toList(),
-               );
+             return Column(
+               children: childList.map((child) {
+                 return GestureDetector(
+                   onTap: () => _openChildDetail(child),
+                   behavior: HitTestBehavior.opaque,
+                   child: Container(
+                     margin: EdgeInsets.only(bottom: 10.h),
+                     decoration: BoxDecoration(
+                       color: Colors.white,
+                       borderRadius: BorderRadius.circular(14.r),
+                       boxShadow: [
+                         BoxShadow(
+                           color: Colors.black.withValues(alpha: 0.1),
+                           blurRadius: 3,
+                         ),
+                       ],
+                     ),
+                     child: Padding(
+                       padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+                       child: Row(
+                         children: [
+                           CircleAvatar(
+                             radius: 24.r,
+                             backgroundColor: const Color(0x336DB3A5),
+                             backgroundImage:
+                             child.photoUrl != null && child.photoUrl!.isNotEmpty
+                                 ? NetworkImage(child.photoUrl!) as ImageProvider
+                                 : child.photoPath != null &&
+                                 child.photoPath!.isNotEmpty
+                                 ? FileImage(File(child.photoPath!))
+                             as ImageProvider
+                                 : null,
+                             child: (child.photoUrl == null && child.photoPath == null)
+                                 ? SvgPicture.asset(
+                               'assets/icons/person_outline.svg',
+                               width: 24.sp,
+                               height: 24.sp,
+                               colorFilter: const ColorFilter.mode(
+                                 Color(0xFF66B2A3),
+                                 BlendMode.srcIn,
+                               ),
+                             )
+                                 : null,
+                           ),
+                           SizedBox(width: 16.w),
+                           Column(
+                             crossAxisAlignment: CrossAxisAlignment.start,
+                             children: [
+                               Text(
+                                 child.fullName,
+                                 style: AppTextStyles.name.copyWith(height: 1.5),
+                               ),
+                               SizedBox(height: 1.h),
+                               Text(
+                                 child.grade,
+                                 style: AppTextStyles.school
+                                     .copyWith(color: const Color(0xFF4A5565)),
+                               ),
+                             ],
+                           ),
+                         ],
+                       ),
+                     ),
+                   ),
+                 );
+               }).toList(),
+             );
             },
           ),
         ],

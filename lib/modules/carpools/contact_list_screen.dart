@@ -7,6 +7,7 @@ import '../../models/contact_model.dart';
 import '../../services/contact_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
+import 'carpool_profile_screen.dart';
 
 class ContactListScreen extends StatefulWidget {
   final bool isFromCreateCarpool;
@@ -114,6 +115,30 @@ class _ContactListScreenState extends State<ContactListScreen> {
   void _submitCarpoolSelections() {
     if (_selectedForCarpool.isEmpty) return;
     Navigator.pop(context, List<Map<String, dynamic>>.from(_selectedForCarpool));
+  }
+
+  void _openContactProfile(ContactModel c) {
+    if (c.contactUserId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile not available')),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CarpoolProfileScreen(
+          familyData: {
+            'name': c.displayName,
+            'image': c.profilePictureUrl ?? '',
+            'info': c.publicPhone ?? c.publicEmail ?? '',
+            'isAccepted': true,
+          },
+          userId: c.contactUserId,
+        ),
+      ),
+    );
   }
 
   @override
@@ -305,7 +330,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
     final canSelect = _canSelectForCarpool(c);
     final isSelected = _isSelectedForCarpool(c);
 
-    return Opacity(
+    final tile = Opacity(
       opacity: isCarpoolMode && !canSelect ? 0.5 : 1,
       child: Container(
         margin: EdgeInsets.only(bottom: 12.h),
@@ -363,6 +388,14 @@ class _ContactListScreenState extends State<ContactListScreen> {
         ),
       ),
     );
+
+    if (isCarpoolMode) return tile;
+
+    return GestureDetector(
+      onTap: () => _openContactProfile(c),
+      behavior: HitTestBehavior.opaque,
+      child: tile,
+    );
   }
 
   Widget _buildCarpoolAction(
@@ -401,6 +434,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
   Widget _buildNormalAction(ContactModel c) {
     return GestureDetector(
       onTap: () => _showDeleteDialog(c),
+      behavior: HitTestBehavior.opaque,
       child: CircleAvatar(
         radius: 20.r,
         backgroundColor: const Color(0xFFFAE6E6),

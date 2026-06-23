@@ -49,10 +49,15 @@ class CarpoolService {
   }
 
   /// POST acceptInvite
-  static Future<Map<String, dynamic>> acceptInvite(String carpoolId) async {
+  static Future<Map<String, dynamic>> acceptInvite({
+    required String carpoolId,
+    required List<String> selectedChildrenIds,
+  }) async {
     return await CustomHttp.post(
       '/carpools/invites/$carpoolId/accept',
-      body: {},
+      body: {
+        'selectedChildrenIds': selectedChildrenIds,
+      },
       withAuth: true,
     );
   }
@@ -83,6 +88,8 @@ class CarpoolService {
     );
   }
 
+
+
   /// DELETE resignFromDrivingSeat
   static Future<Map<String, dynamic>> resignFromDrivingSeat(
       String carpoolId) async {
@@ -111,18 +118,82 @@ class CarpoolService {
     );
   }
 
-  /// GET startRound
-  static Future<Map<String, dynamic>> startRound(String carpoolId) async {
-    return await CustomHttp.get(
-      '/carpools/rounds/$carpoolId/start',
-      withAuth: true,
-    );
-  }
 
   /// DELETE leaveCarpool
   static Future<Map<String, dynamic>> leaveCarpool(String carpoolId) async {
     return await CustomHttp.delete(
       '/carpools/$carpoolId/members/me',
+      withAuth: true,
+    );
+  }
+
+
+// ─── Round / Trip APIs ───────────────────────────────────────────
+
+  /// POST startRound
+  static Future<Map<String, dynamic>> startRound(String roundId) async {
+    return await CustomHttp.post(
+      '/carpools/rounds/$roundId/start',
+      body: {},
+      withAuth: true,
+    );
+  }
+
+
+  /// PATCH updatePickupChecklist
+  /// Body example:
+  /// [
+  ///   {
+  ///     "childId": "46156f71-c033-4978-8107-dc4c8d396743",
+  ///     "status": "PRESENT", // PENDING | PRESENT | ABSENT
+  ///     "note": "optional"
+  ///   }
+  /// ]
+  static Future<Map<String, dynamic>> updatePickupChecklist({
+    required String roundId,
+    required List<Map<String, dynamic>> checklist,
+  }) async {
+    return await CustomHttp.patch(
+      '/carpools/rounds/$roundId/pickup-checklist',
+      body: checklist,
+      withAuth: true,
+    );
+  }
+
+
+  /// PATCH updateDropoffChecklist
+  static Future<Map<String, dynamic>> updateDropoffChecklist({
+    required String roundId,
+    required List<Map<String, dynamic>> checklist,
+  }) async {
+    return await CustomHttp.patch(
+      '/carpools/rounds/$roundId/dropoff-checklist',
+      body: checklist,
+      withAuth: true,
+    );
+  }
+
+  /// POST completeRound
+  static Future<Map<String, dynamic>> completeRound(String roundId) async {
+    return await CustomHttp.post(
+      '/carpools/rounds/$roundId/complete',
+      body: {},
+      withAuth: true,
+    );
+  }
+
+  /// POST updateVehicleLocation
+  static Future<Map<String, dynamic>> updateVehicleLocation({
+    required String carpoolId,
+    required double latitude,
+    required double longitude,
+  }) async {
+    return await CustomHttp.post(
+      '/carpools/$carpoolId/vehicle-location',
+      body: {
+        'latitude': latitude,
+        'longitude': longitude,
+      },
       withAuth: true,
     );
   }

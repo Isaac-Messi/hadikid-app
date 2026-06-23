@@ -1,13 +1,18 @@
+import 'package:carpooling/modules/carpools/rating_screen.dart';
+import 'package:carpooling/modules/inbox/chat_detail_screen.dart';
+import 'package:carpooling/modules/inbox/messages_screen.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
+import '../../core/app_storage.dart';
 import '../../data/app_data.dart';
 import '../../models/notification_model.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_bottom_nav.dart';
+
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -16,87 +21,344 @@ class NotificationsScreen extends StatefulWidget {
 }
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
+  static const int _pageLimit = 20;
+
+  final ScrollController _scrollController = ScrollController();
+
   bool _showUnreadOnly = false;
   bool _isLoading = true;
+  bool _isLoadingMore = false;
+
+  int _currentPage = 1;
+  int _totalPages = 1;
+  int _totalUnread = 0;
+
   List<NotificationModel> _notifications = [];
   List<NotificationModel> _displayNotifications = [];
 
   @override
   void initState() {
     super.initState();
-    _fetchNotifications();
+    _scrollController.addListener(_onScroll);
+    _fetchNotifications(refresh: true);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_isLoading || _isLoadingMore) return;
+    if (_currentPage >= _totalPages) return;
+
+    final position = _scrollController.position;
+    if (position.pixels >= position.maxScrollExtent - 200) {
+      _loadMoreNotifications();
+    }
+  }
+
+  Future<void> _fetchUnreadTotal() async {
+    final response = await NotificationService.getNotifications(
+      page: 1,
+      limit: 1,
+      isRead: false,
+    );
+
+    if (response['success'] == true) {
+      final pagination =
+          response['pagination'] as Map<String, dynamic>? ?? {};
+      _totalUnread = pagination['total'] ?? 0;
+      _updateGlobalBadgeCount();
+    }
   }
 
   void _updateGlobalBadgeCount() {
-    final count = _notifications.where((n) => !n.isRead).length;
-    AppData().unreadCount.value = count;
+    AppData().unreadCount.value = _totalUnread;
   }
-
 
   void _updateDisplayList() {
-    setState(() {
-      if (_showUnreadOnly) {
-        _displayNotifications = _notifications.where((n) => !n.isRead).toList();
-      } else {
-        _displayNotifications = List.from(_notifications);
-      }
-    });
+    if (_showUnreadOnly) {
+      _displayNotifications =
+          _notifications.where((n) => !n.isRead).toList();
+    } else {
+      _displayNotifications = List.from(_notifications);
+    }
   }
 
-  Future<void> _fetchNotifications() async {
-    setState(() => _isLoading = true);
-    final response = await NotificationService.getNotifications();
+  Future<void> _fetchNotifications({bool refresh = false}) async {
+    if (refresh) {
+      setState(() {
+        _isLoading = true;
+        _currentPage = 1;
+        _totalPages = 1;
+        _notifications.clear();
+        _displayNotifications.clear();
+      });
+    }
+
+    final response = await NotificationService.getNotifications(
+      page: _currentPage,
+      limit: _pageLimit,
+      isRead: _showUnreadOnly ? false : null,
+    );
+
+    if (!mounted) return;
 
     if (response['success'] == true) {
-      final data = response['data'] as List<dynamic>;
+      final data = response['data'] as List<dynamic>? ?? [];
+      final pagination =
+          response['pagination'] as Map<String, dynamic>? ?? {};
+      final fetched =
+      data.map((e) => NotificationModel.fromJson(e)).toList();
 
-      for (final e in data) {
-        print('Notification type: ${e['type']} | title: ${e['title']}');
-      }
+      setState(() {
+        if (refresh) {
+          _notifications = fetched;
+        } else {
+          final existingIds = _notifications.map((e) => e.id).toSet();
+          _notifications.addAll(
+            fetched.where((n) => !existingIds.contains(n.id)),
+          );
+        }
 
-      _notifications = data.map((e) => NotificationModel.fromJson(e)).toList();
+        _currentPage = pagination['page'] ?? _currentPage;
+        _totalPages = pagination['totalPages'] ?? 1;
 
-      _updateDisplayList();
-      _updateGlobalBadgeCount();
+        _updateDisplayList();
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+
+      await _fetchUnreadTotal();
+    } else {
+      setState(() {
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
     }
-    setState(() => _isLoading = false);
+  }
+
+  Future<void> _loadMoreNotifications() async {
+    if (_isLoadingMore || _currentPage >= _totalPages) return;
+
+    setState(() => _isLoadingMore = true);
+
+    final nextPage = _currentPage + 1;
+
+    final response = await NotificationService.getNotifications(
+      page: nextPage,
+      limit: _pageLimit,
+      isRead: _showUnreadOnly ? false : null,
+    );
+
+    if (!mounted) return;
+
+    if (response['success'] == true) {
+      final data = response['data'] as List<dynamic>? ?? [];
+      final pagination =
+          response['pagination'] as Map<String, dynamic>? ?? {};
+      final fetched =
+      data.map((e) => NotificationModel.fromJson(e)).toList();
+
+      setState(() {
+        final existingIds = _notifications.map((e) => e.id).toSet();
+        _notifications.addAll(
+          fetched.where((n) => !existingIds.contains(n.id)),
+        );
+
+        _currentPage = pagination['page'] ?? nextPage;
+        _totalPages = pagination['totalPages'] ?? _totalPages;
+
+        _updateDisplayList();
+        _isLoadingMore = false;
+      });
+    } else {
+      setState(() => _isLoadingMore = false);
+    }
   }
 
   Future<void> _markAsRead(NotificationModel n) async {
     if (n.isRead) return;
+
     setState(() {
       final globalIdx = _notifications.indexWhere((e) => e.id == n.id);
       if (globalIdx != -1) {
-        _notifications[globalIdx] = _notifications[globalIdx].copyWith(isRead: true);
+        _notifications[globalIdx] =
+            _notifications[globalIdx].copyWith(isRead: true);
       }
-      final displayIdx = _displayNotifications.indexWhere((e) => e.id == n.id);
-      if (displayIdx != -1) {
-        _displayNotifications[displayIdx] = _displayNotifications[displayIdx].copyWith(isRead: true);
+
+      if (_showUnreadOnly) {
+        _displayNotifications.removeWhere((e) => e.id == n.id);
+      } else {
+        final displayIdx =
+        _displayNotifications.indexWhere((e) => e.id == n.id);
+        if (displayIdx != -1) {
+          _displayNotifications[displayIdx] =
+              _displayNotifications[displayIdx].copyWith(isRead: true);
+        }
       }
+
+      if (_totalUnread > 0) _totalUnread--;
+      _updateGlobalBadgeCount();
     });
 
-    if (AppData().unreadCount.value > 0) {
-      AppData().unreadCount.value--;
-    }
     try {
       final response = await NotificationService.markAsRead(n.id);
       if (response['success'] != true) {
-        _fetchNotifications();
+        await _fetchNotifications(refresh: true);
       }
-    } catch (e) {
-      _fetchNotifications();
+    } catch (_) {
+      await _fetchNotifications(refresh: true);
     }
+  }
+
+  Future<void> _onNotificationTap(NotificationModel n) async {
+    if (!n.isRead) {
+      await _markAsRead(n);
+    }
+    if (!mounted) return;
+    await _handleNotificationNavigation(n);
+  }
+
+  Future<void> _handleNotificationNavigation(NotificationModel n) async {
+    switch (n.type.toUpperCase()) {
+      case 'TRIP_COMPLETED':
+        await _openRatingFromNotification(n);
+        break;
+
+      case 'MESSAGE':
+        await _openChatFromNotification(n);
+        break;
+
+      case 'CARPOOL_REQUEST':
+        _openMessagesTab(2);
+        break;
+
+      case 'CONTACT_REQUEST':
+        _openMessagesTab(1);
+        break;
+
+      case 'INFO':
+      case 'WARNING':
+      case 'DRIVER_UPDATED':
+      case 'CARPOOL_UPDATED':
+      // শুধু read — navigate না
+        break;
+
+      default:
+        break;
+    }
+  }
+
+  void _openMessagesTab(int tabIndex) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MessagesScreen(
+          initialTab: tabIndex,
+          showBottomNav: false,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openRatingFromNotification(NotificationModel n) async {
+    final data = n.metadata;
+    final subjectId = data['driverUserId'] ?? data['subjectId'];
+
+    if (subjectId == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Driver info not found in notification')),
+      );
+      return;
+    }
+
+    final myUserId = await AppStorage.getUserId();
+    if (myUserId != null && myUserId == subjectId.toString()) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('You cannot rate yourself')),
+      );
+      return;
+    }
+
+    if (!mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RatingScreen(
+          driverInfo: {
+            'name': data['driverName']?.toString() ?? 'Driver',
+            'avatar': data['driverAvatar']?.toString() ?? '',
+            'subjectId': subjectId,
+            'userId': subjectId,
+          },
+          tripTitle: data['carpoolTitle']?.toString() ?? n.title,
+          date: data['date']?.toString() ?? '',
+          carpoolId: data['carpoolId']?.toString(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openChatFromNotification(NotificationModel n) async {
+    final data = n.metadata;
+    final conversationId = data['conversationId']?.toString() ??
+        data['conversation_id']?.toString();
+
+    if (conversationId == null || conversationId.isEmpty) {
+      if (!mounted) return;
+      _openMessagesTab(0);
+      return;
+    }
+
+    final myUserId = await AppStorage.getUserId();
+
+    if (!mounted) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatDetailScreen(
+          chatName: data['chatName']?.toString() ??
+              data['senderName']?.toString() ??
+              n.title,
+          conversationId: conversationId,
+          myUserId: myUserId,
+          chatData: {
+            'id': conversationId,
+            'name': data['chatName']?.toString() ??
+                data['senderName']?.toString() ??
+                n.title,
+            'image': data['senderAvatar']?.toString() ??
+                data['image']?.toString() ??
+                '',
+          },
+        ),
+      ),
+    );
   }
 
   Future<void> _markAllRead() async {
     final unread = _notifications.where((n) => !n.isRead).toList();
-    if (unread.isEmpty) return;
+    if (unread.isEmpty && _totalUnread == 0) return;
 
     setState(() {
-      _notifications = _notifications.map((n) => n.copyWith(isRead: true)).toList();
-      _displayNotifications = _displayNotifications.map((n) => n.copyWith(isRead: true)).toList();
+      _notifications =
+          _notifications.map((n) => n.copyWith(isRead: true)).toList();
+      _displayNotifications = _showUnreadOnly
+          ? <NotificationModel>[]
+          : _displayNotifications
+          .map((n) => n.copyWith(isRead: true))
+          .toList();
+      _totalUnread = 0;
+      _updateGlobalBadgeCount();
     });
-    AppData().unreadCount.value = 0;
 
     try {
       await Future.wait(unread.map((n) => NotificationService.markAsRead(n.id)));
@@ -109,11 +371,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _notifications.removeWhere((e) => e.id == n.id);
       _displayNotifications.removeWhere((e) => e.id == n.id);
-    });
 
-    if (wasUnread && AppData().unreadCount.value > 0) {
-      AppData().unreadCount.value--;
-    }
+      if (wasUnread && _totalUnread > 0) {
+        _totalUnread--;
+        _updateGlobalBadgeCount();
+      }
+    });
 
     try {
       final response = await NotificationService.deleteNotification(n.id);
@@ -121,103 +384,120 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(response['message'] ?? 'Failed to delete')),
         );
-        await _fetchNotifications();
+        await _fetchNotifications(refresh: true);
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Failed to delete notification')),
         );
-        await _fetchNotifications();
+        await _fetchNotifications(refresh: true);
       }
     }
   }
-
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
-      body:RefreshIndicator(
-          onRefresh: _fetchNotifications,
-          color: AppColors.primary,
-          child: CustomScrollView(
-        slivers: [
-          SliverAppBar(
-            backgroundColor: const Color(0xFFF9FAFB),
-            elevation: 0,
-            scrolledUnderElevation: 0,
-            automaticallyImplyLeading: false,
-            centerTitle: false,
-            title: Text('Notifications', style: AppTextStyles.heading),
-            actions: [
-              TextButton(
-                onPressed: _markAllRead,
-                child: Text('Mark all read', style: AppTextStyles.mark),
-              ),
-            ],
-            floating: true,
-            snap: true,
-          ),
-
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
-              child: Column(
-                children: [
-                  _buildToggle(),
-                  SizedBox(height: 12.h),
-                  Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
-                ],
-              ),
+      body: RefreshIndicator(
+        onRefresh: () => _fetchNotifications(refresh: true),
+        color: AppColors.primary,
+        child: CustomScrollView(
+          controller: _scrollController,
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverAppBar(
+              backgroundColor: const Color(0xFFF9FAFB),
+              elevation: 0,
+              scrolledUnderElevation: 0,
+              automaticallyImplyLeading: false,
+              centerTitle: false,
+              title: Text('Notifications', style: AppTextStyles.heading),
+              actions: [
+                TextButton(
+                  onPressed: _markAllRead,
+                  child: Text('Mark all read', style: AppTextStyles.mark),
+                ),
+              ],
+              floating: true,
+              snap: true,
             ),
-          ),
-
-          if (_isLoading)
-            const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_displayNotifications.isEmpty)
-            SliverFillRemaining(
-              child: Center(
-                child: Text('No notifications',
-                    style: AppTextStyles.medium.copyWith(color: Colors.grey)),
-              ),
-            )
-          else
-            SliverPadding(
-              padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 4.h),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                      (_, i) => _notificationCard(_displayNotifications[i], i),
-                  childCount: _displayNotifications.length,
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
+                child: Column(
+                  children: [
+                    _buildToggle(),
+                    SizedBox(height: 12.h),
+                    Divider(
+                      color: Colors.grey.shade300,
+                      height: 2,
+                      thickness: 2,
+                    ),
+                  ],
                 ),
               ),
             ),
-        ],
+            if (_isLoading)
+              const SliverFillRemaining(
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_displayNotifications.isEmpty)
+              SliverFillRemaining(
+                child: Center(
+                  child: Text(
+                    'No notifications',
+                    style: AppTextStyles.medium.copyWith(color: Colors.grey),
+                  ),
+                ),
+              )
+            else ...[
+                SliverPadding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 4.h),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                          (_, i) => _notificationCard(_displayNotifications[i], i),
+                      childCount: _displayNotifications.length,
+                    ),
+                  ),
+                ),
+                if (_isLoadingMore)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16.h),
+                      child: const Center(child: CircularProgressIndicator()),
+                    ),
+                  ),
+              ],
+          ],
+        ),
       ),
-    ),
       bottomNavigationBar: const AppBottomNav(currentIndex: 3),
     );
   }
-
 
   Widget _buildToggle() {
     return Row(
       children: [
         _toggleBtn('All', !_showUnreadOnly, () {
-          _showUnreadOnly = false;
-          _updateDisplayList();
+          if (!_showUnreadOnly) return;
+          setState(() => _showUnreadOnly = false);
+          _fetchNotifications(refresh: true);
         }),
         SizedBox(width: 8.w),
-        _toggleBtn('Unread', _showUnreadOnly, () {
-          _showUnreadOnly = true;
-          _updateDisplayList();
-        }),
+        _toggleBtn(
+          'Unread${_totalUnread > 0 ? ' ($_totalUnread)' : ''}',
+          _showUnreadOnly,
+              () {
+            if (_showUnreadOnly) return;
+            setState(() => _showUnreadOnly = true);
+            _fetchNotifications(refresh: true);
+          },
+        ),
       ],
     );
   }
-
 
   Widget _toggleBtn(String label, bool active, VoidCallback onTap) {
     return GestureDetector(
@@ -244,7 +524,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     return Dismissible(
       key: ValueKey(n.id),
-      direction: DismissDirection.startToEnd, // Right swipe
+      direction: DismissDirection.startToEnd,
       background: Container(
         margin: EdgeInsets.only(bottom: 13.h),
         alignment: Alignment.centerRight,
@@ -257,7 +537,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ),
       onDismissed: (_) => _deleteNotification(n),
       child: GestureDetector(
-        onTap: () => _markAsRead(n),
+        onTap: () => _onNotificationTap(n),
         child: Container(
           margin: EdgeInsets.only(bottom: 13.h),
           padding: EdgeInsets.all(16.w),

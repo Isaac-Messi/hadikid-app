@@ -1,3 +1,4 @@
+import 'package:carpooling/services/rating_service.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -12,79 +13,241 @@ class ReviewsRatingsScreen extends StatefulWidget {
   State<ReviewsRatingsScreen> createState() => _ReviewsRatingsScreenState();
 }
 
-class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
+class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
+    with SingleTickerProviderStateMixin {
+  static const _months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
+  late TabController _tabController;
+
   String _selectedSort = 'Recent Reviews';
   bool _positiveOnly = false;
 
-  final List<Map<String, dynamic>> _reviews = [
-    {
-      'reviewer': 'Sarah Ahmed',
-      'avatarUrl': null,
-      'reviewed': 'Abdullah Rahman',
-      'date': 'May 12, 2026',
-      'rating': 5,
-      'comment': 'Very safe and punctual driver. Kids felt comfortable throughout the ride.',
-    },
-    {
-      'reviewer': 'Rahman Khan',
-      'avatarUrl': null,
-      'reviewed': 'Sarah Ahmed',
-      'date': 'May 11, 2026',
-      'rating': 5,
-      'comment': 'Excellent experience! Very responsible and caring with the children.',
-    },
-    {
-      'reviewer': 'Nadia Hossain',
-      'avatarUrl': null,
-      'reviewed': 'Karim Ali',
-      'date': 'May 10, 2026',
-      'rating': 4,
-      'comment': 'Good driver, but was 5 minutes late. Otherwise great service.',
-    },
-    {
-      'reviewer': 'Karim Ali',
-      'avatarUrl': null,
-      'reviewed': 'Rahman Khan',
-      'date': 'May 9, 2026',
-      'rating': 5,
-      'comment': 'Highly recommend! Very professional and friendly driver.',
-    },
-  ];
+  bool _isLoadingIncoming = true;
+  bool _isLoadingOutgoing = true;
+
+  List<Map<String, dynamic>> _incomingReviews = [];
+  List<Map<String, dynamic>> _outgoingReviews = [];
+
+  Map<int, int> _incomingBreakdown = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+  Map<int, int> _outgoingBreakdown = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+
+  int _incomingTotal = 0;
+  int _outgoingTotal = 0;
+
+  bool get _isIncomingTab => _tabController.index == 0;
+
+  List<Map<String, dynamic>> get _activeReviews =>
+      _isIncomingTab ? _incomingReviews : _outgoingReviews;
+
+  Map<int, int> get _activeBreakdown =>
+      _isIncomingTab ? _incomingBreakdown : _outgoingBreakdown;
+
+  int get _activeTotal => _isIncomingTab ? _incomingTotal : _outgoingTotal;
 
   List<Map<String, dynamic>> get _filtered {
-    List<Map<String, dynamic>> list = List.from(_reviews);
-    if (_positiveOnly) list = list.where((r) => r['rating'] >= 4).toList();
-    if (_selectedSort == 'Highest Rated') {
-      list.sort((a, b) => b['rating'].compareTo(a['rating']));
+    List<Map<String, dynamic>> list = List.from(_activeReviews);
+
+    if (_positiveOnly) {
+      list = list.where((r) => (r['rating'] as int) >= 4).toList();
     }
+
+    if (_selectedSort == 'Highest Rated') {
+      list.sort((a, b) => (b['rating'] as int).compareTo(a['rating'] as int));
+    } else {
+      list.sort((a, b) {
+        final aDate = DateTime.tryParse(a['createdAt']?.toString() ?? '') ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        final bDate = DateTime.tryParse(b['createdAt']?.toString() ?? '') ??
+            DateTime.fromMillisecondsSinceEpoch(0);
+        return bDate.compareTo(aDate);
+      });
+    }
+
     return list;
   }
 
-  double get _averageRating {
-    if (_reviews.isEmpty) return 0;
-    final total = _reviews.fold(0, (sum, r) => sum + (r['rating'] as int));
-    return total / _reviews.length;
+  double get _averageRating => _averageFromBreakdown(_activeBreakdown);
+
+  int get _totalReviews => _activeTotal;
+
+  int get _positiveCount {
+    final dist = _activeBreakdown;
+    return (dist[5] ?? 0) + (dist[4] ?? 0);
   }
 
-  int get _totalReviews => _reviews.length;
+  int get _positivePercent {
+    if (_totalReviews == 0) return 0;
+    return (_positiveCount * 100 / _totalReviews).round();
+  }
 
-  int get _positiveCount =>
-      _reviews.where((r) => r['rating'] >= 4).length;
+  Map<int, int> get _dynamicStarDist => _activeBreakdown;
 
-  int get _positivePercent =>
-      _totalReviews == 0 ? 0 : (_positiveCount * 100 / _totalReviews).round();
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+    _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
+    _loadIncomingReviews();
+    _loadOutgoingReviews();
+  }
 
-  Map<int, int> get _dynamicStarDist {
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadIncomingReviews() async {
+    setState(() => _isLoadingIncoming = true);
+
+    final result = await RatingService.getReceivedRatings(page: 1, limit: 50);
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      final data = result['data'] as List<dynamic>? ?? [];
+      final pagination =
+          result['pagination'] as Map<String, dynamic>? ?? {};
+      final meta = result['meta'] as Map<String, dynamic>? ?? {};
+
+      setState(() {
+        _incomingReviews =
+            data.map((e) => _parseIncomingReview(e as Map<String, dynamic>)).toList();
+        _incomingBreakdown = _parseBreakdown(meta);
+        _incomingTotal = pagination['total'] ?? _incomingReviews.length;
+        _isLoadingIncoming = false;
+      });
+    } else {
+      setState(() => _isLoadingIncoming = false);
+    }
+  }
+
+  Future<void> _loadOutgoingReviews() async {
+    setState(() => _isLoadingOutgoing = true);
+
+    final result = await RatingService.getGivenRatings(page: 1, limit: 50);
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      final data = result['data'] as List<dynamic>? ?? [];
+      final pagination =
+          result['pagination'] as Map<String, dynamic>? ?? {};
+      final meta = result['meta'] as Map<String, dynamic>? ?? {};
+
+      setState(() {
+        _outgoingReviews =
+            data.map((e) => _parseOutgoingReview(e as Map<String, dynamic>)).toList();
+        _outgoingBreakdown = _parseBreakdown(meta);
+        if (_outgoingBreakdown.values.every((v) => v == 0)) {
+          _outgoingBreakdown = _breakdownFromReviews(_outgoingReviews);
+        }
+        _outgoingTotal = pagination['total'] ?? _outgoingReviews.length;
+        _isLoadingOutgoing = false;
+      });
+    } else {
+      setState(() => _isLoadingOutgoing = false);
+    }
+  }
+
+  Map<String, dynamic> _parseIncomingReview(Map<String, dynamic> json) {
+    final reviewer = json['reviewer'] as Map<String, dynamic>? ?? {};
+    final profilePicture =
+        reviewer['profilePicture'] as Map<String, dynamic>? ?? {};
+    final reviewerName = reviewer['name']?.toString() ?? 'Someone';
+
+    return {
+      'titleLine': '$reviewerName rated you',
+      'avatarUrl': profilePicture['url']?.toString(),
+      'date': _formatReviewDate(json['createdAt']?.toString()),
+      'rating': int.tryParse(json['rating']?.toString() ?? '') ?? 0,
+      'comment': json['comment']?.toString() ?? '',
+      'createdAt': json['createdAt']?.toString() ?? '',
+    };
+  }
+
+  Map<String, dynamic> _parseOutgoingReview(Map<String, dynamic> json) {
+    final subject = json['subject'] as Map<String, dynamic>? ?? {};
+    final profilePicture =
+        subject['profilePicture'] as Map<String, dynamic>? ?? {};
+    final subjectName = subject['name']?.toString() ?? 'User';
+
+    return {
+      'titleLine': 'You rated $subjectName',
+      'avatarUrl': profilePicture['url']?.toString(),
+      'date': _formatReviewDate(json['createdAt']?.toString()),
+      'rating': int.tryParse(json['rating']?.toString() ?? '') ?? 0,
+      'comment': json['comment']?.toString() ?? '',
+      'createdAt': json['createdAt']?.toString() ?? '',
+    };
+  }
+
+  Map<int, int> _parseBreakdown(Map<String, dynamic> meta) {
     final dist = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
-    for (final r in _reviews) {
-      final star = r['rating'] as int;
-      dist[star] = (dist[star] ?? 0) + 1;
+    final breakdown = meta['ratingBreakdown'] as Map<String, dynamic>?;
+    if (breakdown == null) return dist;
+
+    breakdown.forEach((key, value) {
+      final star = int.tryParse(key);
+      if (star != null && dist.containsKey(star)) {
+        dist[star] = (value as num?)?.toInt() ?? 0;
+      }
+    });
+
+    return dist;
+  }
+
+  Map<int, int> _breakdownFromReviews(List<Map<String, dynamic>> reviews) {
+    final dist = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
+    for (final r in reviews) {
+      final star = r['rating'] as int? ?? 0;
+      if (dist.containsKey(star)) {
+        dist[star] = (dist[star] ?? 0) + 1;
+      }
     }
     return dist;
   }
 
+  double _averageFromBreakdown(Map<int, int> dist) {
+    var total = 0;
+    var weighted = 0;
+    dist.forEach((star, count) {
+      total += count;
+      weighted += star * count;
+    });
+    if (total == 0) return 0;
+    return weighted / total;
+  }
+
+  String _formatReviewDate(String? iso) {
+    if (iso == null || iso.isEmpty) return '';
+    try {
+      final dt = DateTime.parse(iso).toLocal();
+      return '${_months[dt.month - 1]} ${dt.day}, ${dt.year}';
+    } catch (_) {
+      return iso;
+    }
+  }
+
+  Future<void> _refreshCurrentTab() async {
+    if (_isIncomingTab) {
+      await _loadIncomingReviews();
+    } else {
+      await _loadOutgoingReviews();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isLoading = _isIncomingTab ? _isLoadingIncoming : _isLoadingOutgoing;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -101,26 +264,87 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
             child: Container(
               decoration: const BoxDecoration(
                 color: Color(0xFFF3F4F6),
-                shape: BoxShape.circle),
-              child: Icon(Icons.arrow_back,
-                  size: 22.sp, color: const Color(0xFF364153))))),
-        title: Text('Reviews & Ratings', style: AppTextStyles.heading)),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.arrow_back,
+                size: 22.sp,
+                color: const Color(0xFF364153),
+              ),
+            ),
+          ),
+        ),
+        title: Text('Reviews & Ratings', style: AppTextStyles.heading),
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(52.h),
+          child: Column(
+            children: [
+              Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
+              TabBar(
+                controller: _tabController,
+                labelColor: AppColors.primary,
+                unselectedLabelColor: const Color(0xFF6A7282),
+                indicatorColor: AppColors.primary,
+                labelStyle: AppTextStyles.mark,
+                unselectedLabelStyle: AppTextStyles.mark,
+                indicatorSize: TabBarIndicatorSize.label,
+                dividerColor: Colors.transparent,
+                tabs: const [
+                  Tab(text: 'Incoming'),
+                  Tab(text: 'Outgoing'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      body: TabBarView(
+        controller: _tabController,
+        children: [
+          _buildTabBody(isLoading),
+          _buildTabBody(isLoading),
+        ],
+      ),
+    );
+  }
 
-      body: SingleChildScrollView(
+  Widget _buildTabBody(bool isLoading) {
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return RefreshIndicator(
+      onRefresh: _refreshCurrentTab,
+      color: AppColors.primary,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.all(24.w),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
-            SizedBox(height: 20.h),
             _buildSummaryCard().animate().fadeIn(duration: 400.ms),
             SizedBox(height: 24.h),
             _buildSortRow().animate().fadeIn(delay: 100.ms, duration: 300.ms),
             SizedBox(height: 24.h),
-            ..._filtered.asMap().entries.map((e) => _reviewCard(e.value)
-                .animate()
-                .fadeIn(delay: (200 + e.key * 80).ms, duration: 300.ms)
-                .slideY(begin: 0.1)),
+            if (_filtered.isEmpty)
+              Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40.h),
+                  child: Text(
+                    _isIncomingTab
+                        ? 'No incoming reviews yet'
+                        : 'You have not given any ratings yet',
+                    style: AppTextStyles.medium.copyWith(color: Colors.grey),
+                  ),
+                ),
+              )
+            else
+              ..._filtered.asMap().entries.map(
+                    (e) => _reviewCard(e.value)
+                    .animate()
+                    .fadeIn(delay: (200 + e.key * 80).ms, duration: 300.ms)
+                    .slideY(begin: 0.1),
+              ),
           ],
         ),
       ),
@@ -128,22 +352,28 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
   }
 
   Widget _buildSummaryCard() {
+    final totalLabel = _isIncomingTab
+        ? '$_totalReviews Reviews Received'
+        : '$_totalReviews Ratings Given';
+
     return Container(
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: const Color(0xFF2A8D79),
         borderRadius: BorderRadius.circular(16.r),
-        boxShadow:const [
+        boxShadow: const [
           BoxShadow(
-              color:  Color(0x1A000000),
-              offset: Offset(0, 4.07),
-              blurRadius: 6.1,
-              spreadRadius: -4.07),
+            color: Color(0x1A000000),
+            offset: Offset(0, 4.07),
+            blurRadius: 6.1,
+            spreadRadius: -4.07,
+          ),
           BoxShadow(
-            color:  Color(0x1A000000),
+            color: Color(0x1A000000),
             offset: Offset(0, 10.16),
             blurRadius: 15.25,
-            spreadRadius: -3.05),
+            spreadRadius: -3.05,
+          ),
         ],
       ),
       child: Column(
@@ -154,13 +384,17 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_averageRating.toStringAsFixed(1),
-                      style: AppTextStyles.average),
+                  Text(
+                    _averageRating.toStringAsFixed(1),
+                    style: AppTextStyles.average,
+                  ),
                   SizedBox(height: 4.h),
                   _starRow(_averageRating, color: Colors.white, size: 20.sp),
                   SizedBox(height: 4.h),
-                  Text('Average Rating',
-                      style: AppTextStyles.school.copyWith(color: Colors.white)),
+                  Text(
+                    _isIncomingTab ? 'Average Rating' : 'Average Given',
+                    style: AppTextStyles.school.copyWith(color: Colors.white),
+                  ),
                 ],
               ),
               const Spacer(),
@@ -169,21 +403,42 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
                 children: [
                   Row(
                     children: [
-                      SvgPicture.asset('assets/icons/car.svg', width: 20.sp, height: 22.sp,
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
+                      SvgPicture.asset(
+                        'assets/icons/car.svg',
+                        width: 20.sp,
+                        height: 22.sp,
+                        colorFilter: const ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
+                        ),
+                      ),
                       SizedBox(width: 10.w),
-                      Text('$_totalReviews Completed Rides',
-                          style: AppTextStyles.social.copyWith(color: Colors.white,fontWeight: FontWeight.w600)),
+                      Text(
+                        totalLabel,
+                        style: AppTextStyles.social.copyWith(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ],
                   ),
                   SizedBox(height: 8.h),
                   Row(
                     children: [
-                      SvgPicture.asset('assets/icons/trending_up.svg', width: 20.sp, height: 22.sp,
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
+                      SvgPicture.asset(
+                        'assets/icons/trending_up.svg',
+                        width: 20.sp,
+                        height: 22.sp,
+                        colorFilter: const ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
+                        ),
+                      ),
                       SizedBox(width: 4.w),
-                      Text('$_positivePercent% positive reviews',
-                          style: AppTextStyles.school.copyWith(color: Colors.white)),
+                      Text(
+                        '$_positivePercent% positive reviews',
+                        style: AppTextStyles.school.copyWith(color: Colors.white),
+                      ),
                     ],
                   ),
                 ],
@@ -199,39 +454,54 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
 
   Widget _starBar(int star) {
     final dist = _dynamicStarDist;
-    final total = _reviews.length;
+    final total = _totalReviews == 0 ? 1 : _totalReviews;
     final count = dist[star] ?? 0;
-    final ratio = total == 0 ? 0.0 : count / total;
+    final ratio = count / total;
 
     return Padding(
       padding: EdgeInsets.only(bottom: 14.h),
       child: Row(
         children: [
-          Text('$star',
-              style: AppTextStyles.school.copyWith(color: Colors.white)),
+          Text(
+            '$star',
+            style: AppTextStyles.school.copyWith(color: Colors.white),
+          ),
           SizedBox(width: 4.w),
-          SvgPicture.asset('assets/icons/star.svg', width: 14.sp, height: 14.sp,
-              colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
+          SvgPicture.asset(
+            'assets/icons/star.svg',
+            width: 14.sp,
+            height: 14.sp,
+            colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+          ),
           SizedBox(width: 8.w),
           Expanded(
-              child: Container(
-                  height: 8.h,
+            child: Container(
+              height: 8.h,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(4.r),
+              ),
+              alignment: Alignment.centerLeft,
+              child: FractionallySizedBox(
+                widthFactor: ratio.clamp(0.0, 1.0),
+                child: Container(
                   decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(4.r)),
-                  alignment: Alignment.centerLeft,
-                  child: FractionallySizedBox(
-                      widthFactor: ratio,
-                      child: Container(
-                          decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(4.r)))))),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4.r),
+                  ),
+                ),
+              ),
+            ),
+          ),
           SizedBox(width: 8.w),
           SizedBox(
             width: 20.w,
-            child: Text('$count',
-                style: AppTextStyles.school.copyWith(color: Colors.white),
-                textAlign: TextAlign.right)),
+            child: Text(
+              '$count',
+              style: AppTextStyles.school.copyWith(color: Colors.white),
+              textAlign: TextAlign.right,
+            ),
+          ),
         ],
       ),
     );
@@ -240,47 +510,75 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
   Widget _buildSortRow() {
     return Row(
       children: [
-        SvgPicture.asset('assets/icons/filter_alt_outlined.svg', width: 18.sp, height: 20.sp,
-            colorFilter: const ColorFilter.mode(Color(0xFF4A5565), BlendMode.srcIn)),
+        SvgPicture.asset(
+          'assets/icons/filter_alt_outlined.svg',
+          width: 18.sp,
+          height: 20.sp,
+          colorFilter: const ColorFilter.mode(
+            Color(0xFF4A5565),
+            BlendMode.srcIn,
+          ),
+        ),
         SizedBox(width: 8.w),
         Expanded(
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                // Recent Reviews & Highest Rated
                 ...['Recent Reviews', 'Highest Rated'].map((o) {
                   final selected = _selectedSort == o;
                   return GestureDetector(
                     onTap: () => setState(() => _selectedSort = o),
                     child: Container(
                       margin: EdgeInsets.only(right: 8.w),
-                      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 8.h),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 6.w,
+                        vertical: 8.h,
+                      ),
                       decoration: BoxDecoration(
                         color: selected ? AppColors.primary : Colors.white,
                         borderRadius: BorderRadius.circular(12.r),
                         border: Border.all(
-                          color: selected ? AppColors.primary : const Color(0xFFD1D5DC))),
-                      child: Text(o,
-                          style: AppTextStyles.mark.copyWith(
-                              color: selected ? Colors.white :const Color(0xFF364153))),
+                          color: selected
+                              ? AppColors.primary
+                              : const Color(0xFFD1D5DC),
+                        ),
+                      ),
+                      child: Text(
+                        o,
+                        style: AppTextStyles.mark.copyWith(
+                          color: selected
+                              ? Colors.white
+                              : const Color(0xFF364153),
+                        ),
+                      ),
                     ),
                   );
                 }),
-
-                // Positive Only
                 GestureDetector(
                   onTap: () => setState(() => _positiveOnly = !_positiveOnly),
                   child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 8.h),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 6.w,
+                      vertical: 8.h,
+                    ),
                     decoration: BoxDecoration(
                       color: _positiveOnly ? AppColors.primary : Colors.white,
                       borderRadius: BorderRadius.circular(12.r),
                       border: Border.all(
-                        color: _positiveOnly ? AppColors.primary : const Color(0xFFD1D5DC))),
-                    child: Text('Positive Only',
-                        style: AppTextStyles.mark.copyWith(
-                            color: _positiveOnly ? Colors.white :const Color(0xFF364153))),
+                        color: _positiveOnly
+                            ? AppColors.primary
+                            : const Color(0xFFD1D5DC),
+                      ),
+                    ),
+                    child: Text(
+                      'Positive Only',
+                      style: AppTextStyles.mark.copyWith(
+                        color: _positiveOnly
+                            ? Colors.white
+                            : const Color(0xFF364153),
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -292,24 +590,28 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
   }
 
   Widget _reviewCard(Map<String, dynamic> r) {
+    final comment = r['comment']?.toString().trim() ?? '';
+
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(22.w),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: const Color(0xFFE5E7EB),width: 1.24),
+        border: Border.all(color: const Color(0xFFE5E7EB), width: 1.24),
         boxShadow: const [
           BoxShadow(
             color: Color(0x1A000000),
             offset: Offset(0, 1.02),
             blurRadius: 2.03,
-            spreadRadius: -1.02),
+            spreadRadius: -1.02,
+          ),
           BoxShadow(
             color: Color(0x1A000000),
             offset: Offset(0, 1.02),
             blurRadius: 3.05,
-            spreadRadius: 0),
+            spreadRadius: 0,
+          ),
         ],
       ),
       child: Column(
@@ -318,24 +620,30 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              //  Avatar — network image অথবা default SVG
               CircleAvatar(
                 radius: 24.r,
                 backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-                //যদি Network ইমেজ থাকে তবে সেটিই দেখাবে
-                backgroundImage: r['avatarUrl'] != null
-                    ? NetworkImage(r['avatarUrl']) as ImageProvider
+                backgroundImage: (r['avatarUrl'] != null &&
+                    r['avatarUrl'].toString().startsWith('http'))
+                    ? NetworkImage(r['avatarUrl'].toString())
                     : null,
-                // Network ইমেজ না থাকলে লোকাল Image দেখাবে
-                child: r['avatarUrl'] == null
+                child: (r['avatarUrl'] == null ||
+                    !r['avatarUrl'].toString().startsWith('http'))
                     ? ClipOval(
-                  child: Image.asset('assets/images/avatar.jpg', width: 48.r, height: 48.r,
+                  child: Image.asset(
+                    'assets/images/avatar.jpg',
+                    width: 48.r,
+                    height: 48.r,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
-                      //  যদি লোকাল ইমেজও না পায়, তবে SVG দেখাবে
                       return SvgPicture.asset(
-                        'assets/icons/person_outline.svg', width: 24.w, height: 24.w,
-                        colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn),
+                        'assets/icons/person_outline.svg',
+                        width: 24.w,
+                        height: 24.w,
+                        colorFilter: const ColorFilter.mode(
+                          AppColors.primary,
+                          BlendMode.srcIn,
+                        ),
                       );
                     },
                   ),
@@ -347,45 +655,59 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${r['reviewer']} rated ${r['reviewed']}',
-                      style: AppTextStyles.action.copyWith(color:const Color(0xFF101828))),
-                    Text( r['date'],
-                      style: AppTextStyles.time.copyWith(color: const Color(0xFF4A5565))),
+                    Text(
+                      r['titleLine']?.toString() ?? '',
+                      style: AppTextStyles.action.copyWith(
+                        color: const Color(0xFF101828),
+                      ),
+                    ),
+                    Text(
+                      r['date']?.toString() ?? '',
+                      style: AppTextStyles.time.copyWith(
+                        color: const Color(0xFF4A5565),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-
           SizedBox(height: 12.h),
-
-          _starRow(r['rating'].toDouble(), color:const Color(0xFFFFB900), size: 20.sp),
-
+          _starRow(
+            (r['rating'] as int).toDouble(),
+            color: const Color(0xFFFFB900),
+            size: 20.sp,
+          ),
           SizedBox(height: 12.h),
-
           Text(
-            '"${r['comment']}"',
-            style: AppTextStyles.school.copyWith(height: 1.62),
+            comment.isNotEmpty ? '"$comment"' : 'No written review',
+            style: AppTextStyles.school.copyWith(
+              height: 1.62,
+              color: comment.isNotEmpty
+                  ? const Color(0xFF364153)
+                  : const Color(0xFF9CA3AF),
+              fontStyle:
+              comment.isNotEmpty ? FontStyle.normal : FontStyle.italic,
+            ),
           ),
         ],
       ),
     );
   }
 
-
-
   Widget _starRow(double rating, {required Color color, required double size}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: List.generate(5, (i) {
-        String iconPath;
+        final String iconPath;
         if (i < rating.floor()) {
-          iconPath = 'assets/icons/star_filled.svg';      // পূর্ণ star
+          iconPath = 'assets/icons/star_filled.svg';
         } else if (i < rating && rating - i >= 0.5) {
-          iconPath = 'assets/icons/star_half.svg';        // অর্ধেক star
+          iconPath = 'assets/icons/star_half.svg';
         } else {
-          iconPath = 'assets/icons/star_border.svg';      // খালি star
+          iconPath = 'assets/icons/star_border.svg';
         }
+
         return Padding(
           padding: EdgeInsets.symmetric(horizontal: 2.w),
           child: SvgPicture.asset(

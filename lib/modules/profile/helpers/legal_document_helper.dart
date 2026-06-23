@@ -1,6 +1,14 @@
 class LegalDocumentHelper {
   LegalDocumentHelper._();
 
+  static final RegExp _htmlTagRegex = RegExp(r'<[^>]+>');
+
+  /// Returns true if content contains HTML tags
+  static bool isHtml(String? value) {
+    if (value == null || value.trim().isEmpty) return false;
+    return _htmlTagRegex.hasMatch(value);
+  }
+
   /// API returns:
   /// { "success": true, "data": "plain text string" }
   /// OR
@@ -105,6 +113,24 @@ class LegalDocumentHelper {
 
     if (data is Map<String, dynamic>) {
       return data['content']?.toString().trim() ?? '';
+    }
+
+    return '';
+  }
+
+  /// Read raw HTML/string content from API
+  static String readHtmlContent(Map<String, dynamic> result) {
+    if (result['success'] != true) return '';
+
+    final data = result['data'];
+
+    if (data is String) return data.trim();
+
+    if (data is Map<String, dynamic>) {
+      return data['content']?.toString().trim() ??
+          data['html']?.toString().trim() ??
+          data['body']?.toString().trim() ??
+          '';
     }
 
     return '';

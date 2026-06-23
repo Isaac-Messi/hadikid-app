@@ -1,11 +1,20 @@
-import 'package:carpooling/modules/carpools/widgets/zoomable_map_painter.dart';
+import 'dart:async';
+
+import 'package:carpooling/core/app_storage.dart';
+import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
+import 'package:carpooling/modules/carpools/widgets/user_avatar.dart';
+import 'package:carpooling/services/carpool_service.dart';
+import 'package:carpooling/services/directions_service.dart';
+import 'package:carpooling/services/vehicle_location_socket_service.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
-import '../../widgets/app_buttons.dart';
-import 'live_tracking_screen.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+
+import 'helpers/map_marker_helper.dart';
 
 class RouteMapScreen extends StatefulWidget {
   final Map<String, dynamic>? carpool;
@@ -17,8 +26,411 @@ class RouteMapScreen extends StatefulWidget {
 }
 
 class _RouteMapScreenState extends State<RouteMapScreen> {
-  double _zoomFactor = 1.0;
-  Offset _mapOffset = Offset.zero;
+  static const _defaultPosition = LatLng(23.8103, 90.4125);
+  static const _avgSpeedKmh = 30.0;
+  static const _pickupReachedMeters = 150.0;
+
+  GoogleMapController? _mapController;
+  LatLng? _vehiclePosition;
+
+  Timer? _driverLocationTimer;
+  Timer? _polylineRefreshTimer;
+
+  final VehicleLocationSocketService _socketService =
+  VehicleLocationSocketService();
+  BitmapDescriptor? _vehicleMarkerIcon;
+
+  Set<Polyline> _polylines = {};
+  List<LatLng> _pickupToDropoffPoints = [];
+  bool _isLoadingRoutes = false;
+
+  String get _carpoolId =>
+      widget.carpool?['carpoolId']?.toString() ??
+          widget.carpool?['id']?.toString() ??
+          '';
+
+  LatLng? get _pickupLatLng => _readLatLng(widget.carpool?['pickup']);
+  LatLng? get _dropoffLatLng => _readLatLng(widget.carpool?['dropoff']);
+
+  LatLng get _initialCameraTarget =>
+      _pickupLatLng ?? _dropoffLatLng ?? _defaultPosition;
+
+  bool get _hasReachedPickup {
+    if (_vehiclePosition == null || _pickupLatLng == null) return false;
+
+    final meters = Geolocator.distanceBetween(
+      _vehiclePosition!.latitude,
+      _vehiclePosition!.longitude,
+      _pickupLatLng!.latitude,
+      _pickupLatLng!.longitude,
+    );
+
+    return meters <= _pickupReachedMeters;
+  }
+
+  /// উপরের ETA card — pickup → destination
+  double? get _pickupToDestinationKm =>
+      _distanceKmBetween(_pickupLatLng, _dropoffLatLng);
+
+  int? get _pickupToDestinationEtaMinutes {
+    final km = _pickupToDestinationKm;
+    if (km == null) return null;
+    if (km <= 0) return 0;
+    return (km / _avgSpeedKmh * 60).ceil();
+  }
+
+  /// driver → pickup (শুধু driver card-এর জন্য)
+  double? get _driverToPickupKm {
+    if (_vehiclePosition == null || _pickupLatLng == null) return null;
+    return _distanceKmBetween(_vehiclePosition, _pickupLatLng);
+  }
+
+  int? get _driverToPickupEtaMinutes {
+    final km = _driverToPickupKm;
+    if (km == null) return null;
+    if (km <= 0) return 0;
+    return (km / _avgSpeedKmh * 60).ceil();
+  }
+
+  /// নিচের driver card — driver → pickup + pickup → destination
+  double? get _driverTotalRemainingKm {
+    final toPickup = _driverToPickupKm;
+    final toDestination = _pickupToDestinationKm;
+    if (toPickup == null || toDestination == null) return null;
+    return toPickup + toDestination;
+  }
+
+  int? get _driverTotalEtaMinutes {
+    final pickupLeg = _driverToPickupEtaMinutes;
+    final destinationLeg = _pickupToDestinationEtaMinutes;
+    if (pickupLeg == null || destinationLeg == null) return null;
+    return pickupLeg + destinationLeg;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVehicleMarkerIcon();
+    _initTracking();
+    _loadPickupToDropoffRoute();
+  }
+  Future<void> _loadVehicleMarkerIcon() async {
+    try {
+      final icon = await MapMarkerHelper.vehicleMarkerFromCarSvg();
+      if (!mounted) return;
+      setState(() => _vehicleMarkerIcon = icon);
+    } catch (e) {
+      print('VEHICLE MARKER ICON ERROR => $e');
+    }
+  }
+
+
+  @override
+  void dispose() {
+    _driverLocationTimer?.cancel();
+    _polylineRefreshTimer?.cancel();
+    _socketService.disconnect();
+    _mapController?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _initTracking() async {
+    if (_carpoolId.isEmpty) {
+      print('ROUTE MAP: carpoolId missing');
+      return;
+    }
+
+    print('ROUTE MAP: carpoolId=$_carpoolId');
+    print('ROUTE MAP: pickup=$_pickupLatLng dropoff=$_dropoffLatLng');
+
+    await _socketService.connectAndListen(
+      carpoolId: _carpoolId,
+      onLocationUpdated: (data) {
+        print('SOCKET LOCATION: $data');
+
+        final lat = (data['latitude'] as num?)?.toDouble();
+        final lng = (data['longitude'] as num?)?.toDouble();
+        if (lat == null || lng == null) return;
+
+        final next = LatLng(lat, lng);
+        if (!mounted) return;
+
+        setState(() => _vehiclePosition = next);
+        _mapController?.animateCamera(CameraUpdate.newLatLng(next));
+        _schedulePolylineRefresh();
+      },
+    );
+
+    await _startDriverLocationUpdatesIfNeeded();
+  }
+
+  Future<void> _startDriverLocationUpdatesIfNeeded() async {
+    final myUserId = await AppStorage.getUserId();
+    final driverUserId = widget.carpool?['driver_user_id']?.toString();
+
+    if (driverUserId != null &&
+        driverUserId.isNotEmpty &&
+        myUserId != null &&
+        driverUserId != myUserId) {
+      return;
+    }
+
+    final permission = await Geolocator.requestPermission();
+    if (permission == LocationPermission.denied ||
+        permission == LocationPermission.deniedForever) {
+      print('ROUTE MAP: location permission denied');
+      return;
+    }
+
+    _driverLocationTimer?.cancel();
+    _driverLocationTimer = Timer.periodic(
+      const Duration(seconds: 5),
+          (_) => _sendCurrentLocation(),
+    );
+
+    await _sendCurrentLocation();
+  }
+
+  Future<void> _sendCurrentLocation() async {
+    if (_carpoolId.isEmpty) return;
+
+    try {
+      final pos = await Geolocator.getCurrentPosition();
+      final latLng = LatLng(pos.latitude, pos.longitude);
+
+      if (mounted) {
+        setState(() => _vehiclePosition = latLng);
+      }
+
+      final result = await CarpoolService.updateVehicleLocation(
+        carpoolId: _carpoolId,
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+      );
+
+      print('UPDATE VEHICLE LOCATION => $result');
+      _schedulePolylineRefresh();
+    } catch (e) {
+      print('UPDATE VEHICLE LOCATION ERROR => $e');
+    }
+  }
+
+  void _schedulePolylineRefresh() {
+    _polylineRefreshTimer?.cancel();
+    _polylineRefreshTimer = Timer(
+      const Duration(seconds: 3),
+      _refreshPolylines,
+    );
+  }
+
+  Future<void> _loadPickupToDropoffRoute() async {
+    final pickup = _pickupLatLng;
+    final dropoff = _dropoffLatLng;
+    if (pickup == null || dropoff == null) {
+      print('ROUTE MAP: pickup or dropoff missing');
+      return;
+    }
+
+    final points = await DirectionsService.getRoutePoints(pickup, dropoff);
+    print('ROUTE MAP: pickup→dropoff points=${points.length}');
+
+    if (!mounted) return;
+
+    setState(() => _pickupToDropoffPoints = points);
+    await _refreshPolylines();
+  }
+
+  void _addPolylineIfValid({
+    required Set<Polyline> polylines,
+    required String id,
+    required List<LatLng> points,
+    required Color color,
+  }) {
+    if (points.length < 2) return;
+
+    polylines.add(
+      Polyline(
+        polylineId: PolylineId(id),
+        points: points,
+        color: color,
+        width: 5,
+        geodesic: false,
+      ),
+    );
+  }
+
+  Future<void> _refreshPolylines() async {
+    if (_isLoadingRoutes) return;
+    _isLoadingRoutes = true;
+
+    try {
+      final polylines = <Polyline>{};
+
+      _addPolylineIfValid(
+        polylines: polylines,
+        id: 'pickup_to_dropoff',
+        points: _pickupToDropoffPoints,
+        color: const Color(0xFF155DFC),
+      );
+
+      final vehicle = _vehiclePosition;
+      final pickup = _pickupLatLng;
+      final dropoff = _dropoffLatLng;
+
+      if (vehicle != null && pickup != null && dropoff != null) {
+        if (!_hasReachedPickup) {
+          final driverToPickup =
+          await DirectionsService.getRoutePoints(vehicle, pickup);
+          print('ROUTE MAP: driver→pickup points=${driverToPickup.length}');
+
+          _addPolylineIfValid(
+            polylines: polylines,
+            id: 'driver_to_pickup',
+            points: driverToPickup,
+            color: const Color(0xFF009966),
+          );
+        } else {
+          final driverToDropoff =
+          await DirectionsService.getRoutePoints(vehicle, dropoff);
+          print('ROUTE MAP: driver→dropoff points=${driverToDropoff.length}');
+
+          _addPolylineIfValid(
+            polylines: polylines,
+            id: 'driver_to_dropoff',
+            points: driverToDropoff,
+            color: const Color(0xFF3B82F6),
+          );
+        }
+      }
+
+      if (!mounted) return;
+      setState(() => _polylines = polylines);
+    } finally {
+      _isLoadingRoutes = false;
+    }
+  }
+
+  LatLng? _readLatLng(dynamic location) {
+    if (location is! Map) return null;
+    final lat = (location['latitude'] as num?)?.toDouble();
+    final lng = (location['longitude'] as num?)?.toDouble();
+    if (lat == null || lng == null) return null;
+    return LatLng(lat, lng);
+  }
+
+  int? _driverUserId() {
+    return int.tryParse(widget.carpool?['driver_user_id']?.toString() ?? '');
+  }
+
+  double? _distanceKmBetween(LatLng? from, LatLng? to) {
+    if (from == null || to == null) return null;
+
+    final meters = Geolocator.distanceBetween(
+      from.latitude,
+      from.longitude,
+      to.latitude,
+      to.longitude,
+    );
+    return meters / 1000;
+  }
+
+  String _formatDistance(double? km) {
+    if (km == null) return '-- km';
+    if (km < 1) return '${(km * 1000).round()} m';
+    return '${km.toStringAsFixed(km >= 10 ? 0 : 1)} km';
+  }
+
+  String _formatTravelTime(int? minutes) {
+    if (minutes == null) return '-- min';
+    if (minutes <= 0) return '0 min';
+    if (minutes < 60) return '$minutes min';
+
+    final hours = minutes ~/ 60;
+    final mins = minutes % 60;
+    return mins == 0 ? '${hours}h' : '${hours}h ${mins}m';
+  }
+
+  String _arrivesInText(int? minutes) {
+    if (minutes == null) return 'Calculating arrival...';
+    if (minutes <= 0) return 'Arrived';
+    if (minutes == 1) return 'Arrives in 1 minute';
+    return 'Arrives in $minutes minutes';
+  }
+
+  Set<Marker> _buildMarkers() {
+    final markers = <Marker>{};
+
+    if (_pickupLatLng != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('pickup'),
+          position: _pickupLatLng!,
+          infoWindow: const InfoWindow(title: 'Pickup'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueGreen,
+          ),
+        ),
+      );
+    }
+
+    if (_dropoffLatLng != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('destination'),
+          position: _dropoffLatLng!,
+          infoWindow: const InfoWindow(title: 'Destination'),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueRed,
+          ),
+        ),
+      );
+    }
+
+    if (_vehiclePosition != null) {
+      markers.add(
+        Marker(
+          markerId: const MarkerId('vehicle'),
+          position: _vehiclePosition!,
+          anchor: const Offset(0.5, 0.5),
+          flat: true,
+          zIndex: 3,
+          icon: _vehicleMarkerIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueAzure,
+              ),
+          infoWindow: const InfoWindow(title: 'Vehicle'),
+        ),
+      );
+    }
+
+    return markers;
+  }
+
+  Future<void> _zoomIn() async {
+    final controller = _mapController;
+    if (controller == null) return;
+    await controller.animateCamera(CameraUpdate.zoomIn());
+  }
+
+  Future<void> _zoomOut() async {
+    final controller = _mapController;
+    if (controller == null) return;
+    await controller.animateCamera(CameraUpdate.zoomOut());
+  }
+
+  Future<void> _recenterMap() async {
+    final controller = _mapController;
+    if (controller == null) return;
+
+    final target = _vehiclePosition ?? _pickupLatLng ?? _dropoffLatLng;
+    if (target == null) return;
+
+    await controller.animateCamera(
+      CameraUpdate.newCameraPosition(
+        CameraPosition(target: target, zoom: 15),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,69 +438,26 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light, // For iOS
+        statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFF9FAFB),
         body: Stack(
           children: [
-            // ── Interactive Map Background ──
-            GestureDetector(
-              onPanUpdate: (details) {
-                setState(() {
-                  _mapOffset += details.delta;
-                });
-              },
-              child:Stack(
-                  children: [
-                    Container(
-                color: const Color(0xFFF1F5F2), // Light map background color
-                child: ClipRect(
-                  child: CustomPaint(
-                    painter: ZoomableMapPainter(
-                      zoomFactor: _zoomFactor,
-                      offset: _mapOffset,
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
+            GoogleMap(
+              initialCameraPosition: CameraPosition(
+                target: _initialCameraTarget,
+                zoom: 13,
               ),
-                    // ── Pickup Pin ──
-                    Positioned(
-                      left: MediaQuery.of(context).size.width * 0.15,
-                      top: MediaQuery.of(context).size.height * 0.2,
-                      child: Column(
-                        children: [
-                          Icon(Icons.location_on, color: Colors.green, size: 40.sp),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20.r)),
-                            child: Text("Pickup", style: AppTextStyles.cs.copyWith(color: const Color(0xFF101828))),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                 // ── Destination Pin ──
-                    Positioned(
-                      right: MediaQuery.of(context).size.width * 0.15,
-                      bottom: MediaQuery.of(context).size.height * 0.3,
-                      child: Column(
-                        children: [
-                          Icon(Icons.location_on, color: Colors.red, size: 40.sp),
-                          Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20.r)),
-                            child: Text("Destination",style: AppTextStyles.cs.copyWith(color: const Color(0xFF101828))),
-                          ),
-                        ],
-                      ),
-                    ),
-              ]
-            )
+              onMapCreated: (controller) => _mapController = controller,
+              markers: _buildMarkers(),
+              polylines: _polylines,
+              myLocationEnabled: false,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: false,
+              compassEnabled: false,
+              mapToolbarEnabled: false,
             ),
-
-            // ── Top Title Bar ──
             Positioned(
               top: 50.h,
               left: 16.w,
@@ -97,15 +466,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                 children: [
                   _circleButton(
                     Icons.arrow_back,
-                    onTap: () => Navigator.pop(context)),
+                    onTap: () => Navigator.pop(context),
+                  ),
                   SizedBox(width: 16.w),
-                  Text('Route Map',
-                    style: AppTextStyles.tagline)
+                  Text('Live Tracking', style: AppTextStyles.tagline),
                 ],
               ),
             ),
-
-            // ── Distance & Time Card (Top Left) ──
             Positioned(
               top: 120.h,
               left: 16.w,
@@ -119,62 +486,43 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                       color: Colors.black.withValues(alpha: 0.08),
                       blurRadius: 16,
                       offset: const Offset(0, 4),
-                    )
+                    ),
                   ],
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _statChip('8.5 km', 'Distance'),
+                    _statChip(
+                      _formatDistance(_pickupToDestinationKm),
+                      'Distance',
+                    ),
                     Container(
                       width: 1.w,
                       height: 32.h,
                       color: const Color(0xFFE2E8F0),
-                      margin: EdgeInsets.symmetric(horizontal: 16.w)),
-                    _statChip('15 min', 'Travel Time'),
+                      margin: EdgeInsets.symmetric(horizontal: 16.w),
+                    ),
+                    _statChip(
+                      _formatTravelTime(_pickupToDestinationEtaMinutes),
+                      'Travel Time',
+                    ),
                   ],
                 ),
               ),
             ),
-
-            // ── Map Zoom/Location Controls (Top Right) ──
             Positioned(
               top: 120.h,
               right: 16.w,
               child: Column(
                 children: [
-                  _mapControlButton(
-                    Icons.zoom_in,
-                    onTap: () {
-                      setState(() {
-                        _zoomFactor = (_zoomFactor + 0.15).clamp(0.6, 2.5);
-                      });
-                    },
-                  ),
+                  _mapControlButton(Icons.zoom_in, onTap: _zoomIn),
                   SizedBox(height: 12.h),
-                  _mapControlButton(
-                    Icons.zoom_out,
-                    onTap: () {
-                      setState(() {
-                        _zoomFactor = (_zoomFactor - 0.15).clamp(0.6, 2.5);
-                      });
-                    },
-                  ),
+                  _mapControlButton(Icons.zoom_out, onTap: _zoomOut),
                   SizedBox(height: 12.h),
-                  _mapControlButton(
-                    Icons.gps_fixed,
-                    onTap: () {
-                      setState(() {
-                        _zoomFactor = 1.0;
-                        _mapOffset = Offset.zero;
-                      });
-                    },
-                  ),
+                  _mapControlButton(Icons.gps_fixed, onTap: _recenterMap),
                 ],
               ),
             ),
-
-            // ── Bottom Sheet Information Panel ──
             Positioned(
               left: 0,
               right: 0,
@@ -198,13 +546,14 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        CircleAvatar(
+                        UserAvatar(
+                          userId: _driverUserId(),
+                          imageUrl: widget.carpool?['driver_avatar']?.toString(),
+                          fallbackName:
+                          widget.carpool?['driver_raw_name']?.toString() ??
+                              widget.carpool?['driver']?.toString(),
                           radius: 32.r,
-                          backgroundColor: Colors.grey.shade100,
-                  backgroundImage: (widget.carpool?['driver_avatar'] != null)
-                      ? AssetImage(widget.carpool!['driver_avatar'])
-                      : const AssetImage('assets/images/avatar1.jpg')),
-
+                        ),
                         SizedBox(width: 16.w),
                         Expanded(
                           child: Column(
@@ -212,19 +561,36 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                             children: [
                               Text(
                                 widget.carpool?['title'] ?? 'Morning School Run',
-                                style: AppTextStyles.name),
+                                style: AppTextStyles.name,
+                              ),
                               SizedBox(height: 4.h),
-                              Text( 'Driver: ${widget.carpool?['driver'] ?? 'Unknown Driver'}',
-                                style: AppTextStyles.school.copyWith(color: const Color(0xFF4A5565))),
+                              Text(
+                                'Driver: ${widget.carpool?['driver'] ?? 'Unknown Driver'}',
+                                style: AppTextStyles.school.copyWith(
+                                  color: const Color(0xFF4A5565),
+                                ),
+                              ),
                               SizedBox(height: 4.h),
                               Row(
                                 children: [
-                                  SvgPicture.asset('assets/icons/clock.svg', width: 16.sp, height: 16.sp,
-                                      colorFilter: const ColorFilter.mode(Color(0xFF009966), BlendMode.srcIn)),
+                                  SvgPicture.asset(
+                                    'assets/icons/clock.svg',
+                                    width: 16.sp,
+                                    height: 16.sp,
+                                    colorFilter: const ColorFilter.mode(
+                                      Color(0xFF009966),
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
                                   SizedBox(width: 6.w),
-                                  Text( 'Arrives in 15 minutes',
-                                    style: AppTextStyles.action.copyWith(
-                                      color: const Color(0xFF009966))),
+                                  Flexible(
+                                    child: Text(
+                                      _arrivesInText(_driverTotalEtaMinutes),
+                                      style: AppTextStyles.action.copyWith(
+                                        color: const Color(0xFF009966),
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ],
@@ -233,23 +599,12 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                       ],
                     ),
                     SizedBox(height: 20.h),
-                    // Track Live button
-                    PrimaryButton(
-                      text: 'Track Live',
-                      textColor: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      icon: SvgPicture.asset('assets/icons/send1.svg', width: 20.sp, height: 20.sp,
-                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn)),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => LiveTrackingScreen(
-                              carpool: widget.carpool ?? const {},
-                            ),
-                          ),
-                        );
-                      },
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 24.w),
+                      child: CarpoolActionButtons(
+                        carpool: widget.carpool ?? {},
+                        mode: CarpoolActionButtonMode.routeMap,
+                      ),
                     ),
                   ],
                 ),
@@ -261,20 +616,18 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     );
   }
 
-  // ── Helpers ──
-
   Widget _statChip(String value, String label) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          value,
-          style: AppTextStyles.heading),
+        Text(value, style: AppTextStyles.heading),
         SizedBox(height: 2.h),
         Text(
           label,
           style: AppTextStyles.notice.copyWith(
-            color: const Color(0xFF4A5565))),
+            color: const Color(0xFF4A5565),
+          ),
+        ),
       ],
     );
   }
@@ -293,7 +646,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
               color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 12,
               offset: const Offset(0, 4),
-            )
+            ),
           ],
         ),
         child: Icon(icon, size: 20.sp, color: const Color(0xFF364153)),
@@ -315,7 +668,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
               color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 12,
               offset: const Offset(0, 4),
-            )
+            ),
           ],
         ),
         child: Icon(icon, size: 20.sp, color: const Color(0xFF364153)),

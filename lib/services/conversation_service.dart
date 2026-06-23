@@ -68,4 +68,9 @@ class ConversationService {
     }
     return '${dt.day}/${dt.month}';
   }
+
+  static Future<Map<String, dynamic>> getSupportConversation() async {
+    return await CustomHttp.get('/conversations/support', withAuth: true);
+  }
+
 }

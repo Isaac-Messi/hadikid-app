@@ -1,19 +1,15 @@
-import 'dart:io';
-import 'package:carpooling/modules/profile/support_call_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../widgets/app_buttons.dart';
+import '../../core/app_storage.dart';
+import '../../services/conversation_service.dart';
 import '../../widgets/app_snackbar.dart';
-import '../../widgets/app_text_field.dart';
-import 'email_support_screen.dart';
+import '../inbox/chat_detail_screen.dart';
 import 'legal_document_screen.dart';
-import 'live_chat_support_screen.dart';
 
 class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
@@ -25,6 +21,11 @@ class HelpSupportScreen extends StatefulWidget {
 class _HelpSupportScreenState extends State<HelpSupportScreen> {
   final _reportCtrl = TextEditingController();
   int? _expandedFaq;
+
+
+  static const String _supportPhone = '+880 1712-345678';
+  static const String _supportEmail = 'support@carpool.com';
+
 
   final List<Map<String, String>> _faqs = [
     {
@@ -58,6 +59,103 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     }
   }
 
+  Future<void> _openLiveChat() async {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final myUserId = await AppStorage.getUserId();
+    final result = await ConversationService.getSupportConversation();
+
+    if (mounted) Navigator.pop(context); // loader close
+
+    if (!mounted) return;
+
+    if (result['success'] != true) {
+      AppSnackBar.show(
+        context: context,
+        message: result['message'] ?? 'Failed to open support chat',
+        backgroundColor: Colors.red,
+      );
+      return;
+    }
+
+    final data = result['data'] as Map<String, dynamic>? ?? {};
+    final conversationId = data['id']?.toString();
+
+    if (conversationId == null || conversationId.isEmpty) {
+      AppSnackBar.show(
+        context: context,
+        message: 'Support conversation not found',
+        backgroundColor: Colors.red,
+      );
+      return;
+    }
+
+    final image = data['image'];
+    final imageUrl = image is Map ? image['url']?.toString() ?? '' : '';
+    final chatName = data['name']?.toString() ?? 'Customer Support';
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatDetailScreen(
+          chatName: chatName,
+          conversationId: conversationId,
+          myUserId: myUserId,
+          chatData: {
+            'id': conversationId,
+            'name': chatName,
+            'image': imageUrl,
+          },
+        ),
+      ),
+    );
+  }
+
+
+  Future<void> _callSupport() async {
+    final cleaned = _supportPhone.replaceAll(RegExp(r'[^\d+]'), '');
+    final uri = Uri(scheme: 'tel', path: cleaned);
+
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+      return;
+    }
+
+    if (!mounted) return;
+    AppSnackBar.show(
+      context: context,
+      message: 'Could not open phone dialer',
+      backgroundColor: Colors.red,
+    );
+  }
+
+  Future<void> _emailSupport() async {
+    final uri = Uri(
+      scheme: 'mailto',
+      path: _supportEmail,
+      queryParameters: const {
+        'subject': 'HadiKid Support Request',
+      },
+    );
+
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    if (!mounted) return;
+    AppSnackBar.show(
+      context: context,
+      message: 'Could not open email app',
+      backgroundColor: Colors.red,
+    );
+  }
+
+/*
   File? _selectedImage;
 
   // ─── Submit Text Only ──────────────────────────────────────────
@@ -106,7 +204,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       _selectedImage = null;
       _reportCtrl.clear();
     });
-  }
+  }  */
 
 
   @override
@@ -153,8 +251,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             SizedBox(height: 24.38.h),
 
             // Report a Problem
-            _buildReport().animate().fadeIn(delay: 200.ms, duration: 300.ms),
-            SizedBox(height: 24.38.h),
+            // _buildReport().animate().fadeIn(delay: 200.ms, duration: 300.ms),
+          //  SizedBox(height: 24.38.h),
 
             // App Information
             _buildAppInfo().animate().fadeIn(delay: 250.ms, duration: 300.ms),
@@ -306,35 +404,34 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
           //  প্রতিটা item আলাদা inner card এ
           _contactCard(
-              svgPath: 'assets/icons/chat.svg',
-              iconColor: AppColors.primary,
-              bgColor: const Color(0xFFEFF6FF),
-              title: 'Live Chat Support',
-              sub:'Chat with our support team',
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const LiveChatSupportScreen()))),
+            svgPath: 'assets/icons/chat.svg',
+            iconColor: AppColors.primary,
+            bgColor: const Color(0xFFEFF6FF),
+            title: 'Live Chat Support',
+            sub: 'Chat with our support team',
+            onTap: _openLiveChat,
+          ),
 
           SizedBox(height: 12.19.h),
 
           _contactCard(
-              svgPath: 'assets/icons/email_outlined.svg',
-              iconColor: const Color(0xFF9810FA),
-              bgColor: const Color(0xFFFAF5FF),
-              title:'Email Support',
-              sub:'support@carpool.com',
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const EmailSupportScreen()))),
+            svgPath: 'assets/icons/email_outlined.svg',
+            iconColor: const Color(0xFF9810FA),
+            bgColor: const Color(0xFFFAF5FF),
+            title: 'Email Support',
+            sub: _supportEmail,
+            onTap: _emailSupport,
+          ),
 
           SizedBox(height: 12.19.h),
 
           _contactCard(
             svgPath: 'assets/icons/phone_outlined.svg',
-            iconColor:const Color(0xFF009966),
+            iconColor: const Color(0xFF009966),
             bgColor: const Color(0xFFECFDF5),
-            title:'Call Support',
-            sub:'+880 1712-345678',
-            onTap: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const SupportCallScreen())),
+            title: 'Call Support',
+            sub: _supportPhone,
+            onTap: _callSupport,
           ),
         ],
       ),
@@ -465,7 +562,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     );
   }
 
-  // ─── Report a Problem ─────────────────────────────────────────
+/*  // ─── Report a Problem ─────────────────────────────────────────
   Widget _buildReport() {
     return Container(
       width: double.infinity,
@@ -552,7 +649,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         ],
       ),
     );
-  }
+  }*/
 
   // ─── App Information ──────────────────────────────────────────
   Widget _buildAppInfo() {

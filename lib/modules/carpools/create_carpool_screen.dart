@@ -1,5 +1,4 @@
 import 'dart:convert';
-
 import 'package:carpooling/modules/carpools/place_picker_map_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -56,6 +55,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     'Sunday',
   ];
   final Set<String> _selectedDays = {};
+  final Set<String> _initialInvitedUserIds = {};
 
   List<ChildModel> _children = [];
   final Set<String> _selectedChildren = {};
@@ -168,14 +168,17 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       ..clear()
       ..addAll(parsed.selectedChildren);
     _invitedParents = parsed.invitedParents;
+
+    _initialInvitedUserIds
+      ..clear()
+      ..addAll(
+        _invitedParents
+            .map((p) => p.userId?.toString())
+            .whereType<String>(),
+      );
   }
 
   Map<String, dynamic> _mapSelectedPlace(SelectedPlace place) {
-    final street = [
-      if (place.addressLine2 != null && place.addressLine2!.isNotEmpty)
-        '${place.addressLine2}, ',
-    ].join();
-
     return {
       'addressLine1': place.address.split(',').first.trim(),
       'latitude': place.latitude,
@@ -289,7 +292,9 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
           _selectedStartTime.isEmpty ||
           _selectedArrivalTime.isEmpty) {
         print('BLOCKED: date/time missing');
-        print('DATE: $_selectedDate | START: $_selectedStartTime | ARRIVAL: $_selectedArrivalTime');
+        print(
+          'DATE: $_selectedDate | START: $_selectedStartTime | ARRIVAL: $_selectedArrivalTime',
+        );
         AppSnackBar.show(
           context: context,
           message: 'Please select Date, Start Time, and Arrival Time',
@@ -336,6 +341,13 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       return;
     }
 
+    final newMemberIds = _isEditing
+        ? CreateCarpoolFormHelper.extractNewMemberIds(
+      invitedParents: _invitedParents,
+      initialInvitedUserIds: _initialInvitedUserIds,
+    )
+        : <int>[];
+
     setState(() => _isSubmitting = true);
 
     final body = _isEditing
@@ -346,6 +358,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       dropoffData: _dropoffData,
       pickupAddress: _pickupCtrl.text,
       dropoffAddress: _destCtrl.text,
+      newMemberIds: newMemberIds,
     )
         : CreateCarpoolFormHelper.buildCreateBody(
       title: _titleCtrl.text,
@@ -367,6 +380,8 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     print('PICKUP DATA: $_pickupData');
     print('DROPOFF DATA: $_dropoffData');
     print('SELECTED CHILDREN: $_selectedChildren');
+    print('INITIAL INVITED IDS: $_initialInvitedUserIds');
+    print('NEW MEMBER IDS: $newMemberIds');
     print('INVITED PARENTS: ${_invitedParents.map((p) => p.userId).toList()}');
     print('BODY JSON:\n${const JsonEncoder.withIndent('  ').convert(body)}');
     print('==================================');
@@ -408,7 +423,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       );
     }
   }
-
 
   Future<void> _pickDate() async {
     if (_isEditing) return;
@@ -491,7 +505,10 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     setState(() => _withdrawingInviteIndexes.remove(index));
 
     if (result['success'] == true) {
-      setState(() => _invitedParents.removeAt(index));
+      setState(() {
+        _invitedParents.removeAt(index);
+        _initialInvitedUserIds.remove(userId);
+      });
       AppSnackBar.show(
         context: context,
         message: 'Invite cancelled',
@@ -636,7 +653,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
             ),
             if (_isLoadingDetails)
               Container(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 child: const Center(child: CircularProgressIndicator()),
               ),
           ],

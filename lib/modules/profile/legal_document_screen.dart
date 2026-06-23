@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:flutter_html/flutter_html.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class LegalDocumentScreen extends StatelessWidget {
   final String title;
@@ -172,12 +174,9 @@ class _LegalSectionsScreenState extends State<_LegalSectionsScreen> {
                         ),
                         SizedBox(height: 16.h),
                       ],
-                      Text(
-                        body,
-                        style: AppTextStyles.hintText.copyWith(
-                          color: const Color(0xFF424242),
-                        ),
-                      ).animate().fadeIn(
+                      _buildLegalBody(body)
+                          .animate()
+                          .fadeIn(
                         delay: (e.key * 100 + 50).ms,
                         duration: 400.ms,
                       ),
@@ -308,7 +307,14 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
                       ),
                     ),
                     SizedBox(height: 10.61.h),
-                    Text(
+                    LegalDocumentHelper.isHtml(_welcomeBody)
+                        ? _buildLegalHtml(
+                      _welcomeBody,
+                      textColor: Colors.white,
+                      headingColor: Colors.white,
+                      linkColor: const Color(0xFFDBEAFE),
+                    )
+                        : Text(
                       _welcomeBody,
                       style: AppTextStyles.label,
                     ),
@@ -386,7 +392,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
               ).animate().fadeIn(delay: 250.ms, duration: 300.ms),
 
               SizedBox(height: 24.h),
-
+/*
               // Reporting Violations
               Container(
                 width: double.infinity,
@@ -438,7 +444,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
               ).animate().fadeIn(delay: 300.ms, duration: 300.ms),
 
               SizedBox(height: 24.h),
-
+*/
               // Consequences
               Container(
                 width: double.infinity,
@@ -583,6 +589,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
     );
   }
 
+  /*
   Widget _reportBtn(String label, Color bgColor, Color textColor) {
     return SizedBox(
       width: double.infinity,
@@ -606,6 +613,91 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
       ),
     );
   }
+
+   */
+
+
+}
+
+
+
+// ─── HTML Helpers ───────────────────────────────────────────────
+Widget _buildLegalHtml(
+    String html, {
+      Color textColor = const Color(0xFF424242),
+      Color? headingColor,
+      Color? linkColor,
+    }) {
+  return Html(
+    data: html,
+    style: {
+      'body': Style(
+        margin: Margins.zero,
+        padding: HtmlPaddings.zero,
+        fontSize: FontSize(14.sp),
+        color: textColor,
+        lineHeight:const LineHeight(1.6),
+      ),
+      'p': Style(
+        margin: Margins.only(bottom: 12.h),
+      ),
+      'ul': Style(
+        margin: Margins.only(left: 16.w, bottom: 12.h),
+        padding: HtmlPaddings.only(left: 8.w),
+      ),
+      'ol': Style(
+        margin: Margins.only(left: 16.w, bottom: 12.h),
+        padding: HtmlPaddings.only(left: 8.w),
+      ),
+      'li': Style(
+        margin: Margins.only(bottom: 6.h),
+      ),
+      'h1': Style(
+        fontSize: FontSize(20.sp),
+        fontWeight: FontWeight.w600,
+        color: headingColor ?? const Color(0xFF212121),
+        margin: Margins.only(bottom: 8.h, top: 16.h),
+      ),
+      'h2': Style(
+        fontSize: FontSize(18.sp),
+        fontWeight: FontWeight.w600,
+        color: headingColor ?? const Color(0xFF212121),
+        margin: Margins.only(bottom: 8.h, top: 14.h),
+      ),
+      'h3': Style(
+        fontSize: FontSize(16.sp),
+        fontWeight: FontWeight.w600,
+        color: headingColor ?? const Color(0xFF212121),
+        margin: Margins.only(bottom: 6.h, top: 12.h),
+      ),
+      'strong': Style(fontWeight: FontWeight.w600),
+      'b': Style(fontWeight: FontWeight.w600),
+      'a': Style(
+        color: linkColor ?? AppColors.primary,
+        textDecoration: TextDecoration.underline,
+      ),
+    },
+    onLinkTap: (url, attributes, element) async {
+      if (url == null) return;
+      final uri = Uri.tryParse(url);
+      if (uri != null && await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      }
+    },
+  );
+}
+
+Widget _buildLegalBody(String body) {
+  if (LegalDocumentHelper.isHtml(body)) {
+    return _buildLegalHtml(body);
+  }
+
+  return Text(
+    body,
+    style: AppTextStyles.hintText.copyWith(
+      color: const Color(0xFF424242),
+    ),
+  );
 }
 
 // ─── Shared AppBar ──────────────────────────────────────────────

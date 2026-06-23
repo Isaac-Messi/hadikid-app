@@ -41,9 +41,23 @@ class CreateCarpoolFormHelper {
     'id',
     'createdAt',
     'updatedAt',
+    'deletedAt',
     'userId',
     'pickupId',
     'dropoffId',
+  };
+
+  static const _addressAllowedKeys = {
+    'remarks',
+    'latitude',
+    'longitude',
+    'addressLine1',
+    'addressLine2',
+    'country',
+    'state',
+    'city',
+    'zipCode',
+    'note',
   };
 
   static CarpoolDetailsParsed parseDetails(Map<String, dynamic> data) {
@@ -94,7 +108,8 @@ class CreateCarpoolFormHelper {
       final dt = DateTime.tryParse(topLevelDate);
       if (dt != null) {
         if (selectedDate.isEmpty) {
-          selectedDate = CreateCarpoolMapper.formatIsoDateToDisplay(topLevelDate);
+          selectedDate =
+              CreateCarpoolMapper.formatIsoDateToDisplay(topLevelDate);
         }
         if (selectedStartTime.isEmpty) {
           selectedStartTime =
@@ -136,14 +151,21 @@ class CreateCarpoolFormHelper {
     required String addressLine1,
     bool stripServerFields = true,
   }) {
-    final map = Map<String, dynamic>.from(data);
-    map['addressLine1'] = addressLine1.trim();
+    final map = <String, dynamic>{};
 
-    if (stripServerFields) {
-      for (final key in _serverOnlyKeys) {
-        map.remove(key);
-      }
+    for (final entry in data.entries) {
+      final key = entry.key;
+      final value = entry.value;
+
+      if (value == null) continue;
+      if (stripServerFields && _serverOnlyKeys.contains(key)) continue;
+      if (!_addressAllowedKeys.contains(key)) continue;
+      if (value is String && value.trim().isEmpty) continue;
+
+      map[key] = value;
     }
+
+    map['addressLine1'] = addressLine1.trim();
 
     return map;
   }
@@ -155,6 +177,22 @@ class CreateCarpoolFormHelper {
         lng != null &&
         lat.toString().isNotEmpty &&
         lng.toString().isNotEmpty;
+  }
+
+
+  static List<int> extractNewMemberIds({
+    required List<InvitedParentItem> invitedParents,
+    required Set<String> initialInvitedUserIds,
+  }) {
+    return invitedParents
+        .where((p) {
+      final id = p.userId?.toString();
+      return id != null &&
+          id.isNotEmpty &&
+          !initialInvitedUserIds.contains(id);
+    })
+        .map((p) => int.tryParse(p.userId.toString()) ?? p.userId as int)
+        .toList();
   }
 
   static String? _defaultEndDate(String selectedDate) {
@@ -233,10 +271,11 @@ class CreateCarpoolFormHelper {
     required Map<String, dynamic> dropoffData,
     required String pickupAddress,
     required String dropoffAddress,
+    List<int>? newMemberIds,
   }) {
     final trimmedNotes = notes.trim();
 
-    return {
+    final body = <String, dynamic>{
       'title': title.trim(),
       if (trimmedNotes.isNotEmpty) 'notes': trimmedNotes,
       'pickupAddress': buildLocationBody(
@@ -250,5 +289,11 @@ class CreateCarpoolFormHelper {
         stripServerFields: true,
       ),
     };
+
+    if (newMemberIds != null && newMemberIds.isNotEmpty) {
+      body['memberIds'] = newMemberIds;
+    }
+
+    return body;
   }
 }

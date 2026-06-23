@@ -13,7 +13,6 @@ class AppData {
   final ValueNotifier<List<ChildModel>> children = ValueNotifier([]);
   final ValueNotifier<ProfileModel?> profile = ValueNotifier(null);
 
-
   void updateUnreadCount(int count) {
     unreadCount.value = count;
   }
@@ -22,27 +21,23 @@ class AppData {
     children.value = newChildren;
   }
 
-  void fetchInitialCount() async {
-    final response = await NotificationService.getNotifications();
+  Future<void> fetchInitialCount() async {
+    final response = await NotificationService.getNotifications(
+      page: 1,
+      limit: 1,
+      isRead: false,
+    );
+
     if (response['success'] == true) {
-      final List data = response['data'] ?? [];
-      unreadCount.value = data.where((e) {
-        return e['isRead'] != true && e['is_read'] != true;
-      }).length;
+      if (response['unreadCount'] != null) {
+        unreadCount.value = response['unreadCount'];
+        return;
+      }
+
+      final pagination = response['pagination'] as Map<String, dynamic>? ?? {};
+      unreadCount.value = pagination['total'] ?? 0;
     }
   }
-
-
-  // ── User profile ──
-  final ValueNotifier<Map<String, String>> userProfile = ValueNotifier({
-    'name': 'John Doe',
-    'phone': '1712-345678',
-    'address': '123 Main Street, Gulshan, Dhaka',
-    'school': 'Greenfield International School',
-    'bio': '',
-    'emergency': '+880 1823-456789',
-    'avatar': 'assets/images/avatar1.jpg',
-  });
 
   // Card data
   final ValueNotifier<Map<String, String>> cardData = ValueNotifier({
@@ -51,7 +46,6 @@ class AppData {
     'expiry': '',
     'cvv': '',
   });
-
 
   static Map<String, dynamic> getNotificationStyle(String type) {
     switch (type) {
@@ -96,6 +90,13 @@ class AppData {
           'icon': 'assets/icons/delete_outline.svg',
           'color': const Color(0xFFE7000B),
           'bgColor': const Color(0xFFFFE2E2),
+        };
+
+      case 'TRIP_COMPLETED':
+        return {
+          'icon': 'assets/icons/star_filled.svg',
+          'color': const Color(0xFFFFB900),
+          'bgColor': const Color(0xFFFFFBEB),
         };
       default:
         return {

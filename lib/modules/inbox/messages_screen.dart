@@ -5,13 +5,16 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../core/app_storage.dart';
+import '../../models/child_model.dart';
 import '../../services/carpool_service.dart';
+import '../../services/child_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/conversation_service.dart';
 import '../../widgets/app_bottom_nav.dart';
+import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
 import '../carpools/carpool_profile_screen.dart';
-import '../carpools/helpers/carpool_invite_helper.dart';
+import '../carpools/widgets/checkbox_list_item.dart';
 import 'chat_detail_screen.dart';
 
 class MessagesScreen extends StatefulWidget {
@@ -387,8 +390,23 @@ class _MessagesScreenState extends State<MessagesScreen>
   }
 
 
-  Future<void> _acceptCarpoolInvite(String carpoolId) async {
-    final result = await CarpoolService.acceptInvite(carpoolId);
+  Future<void> _acceptCarpoolInvite(
+      String carpoolId,
+      List<String> selectedChildrenIds,
+      ) async {
+    if (selectedChildrenIds.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Please select at least one child')),
+        );
+      }
+      return;
+    }
+
+    final result = await CarpoolService.acceptInvite(
+      carpoolId: carpoolId,
+      selectedChildrenIds: selectedChildrenIds,
+    );
 
     if (result['success'] == true && mounted) {
       setState(() => _carpoolInvitations
@@ -399,10 +417,12 @@ class _MessagesScreenState extends State<MessagesScreen>
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(result['message'] ?? 'Failed to accept invite')),
+          content: Text(result['message'] ?? 'Failed to accept invite'),
+        ),
       );
     }
   }
+
 
   Future<void> _declineCarpoolInvite(String carpoolId) async {
     final result = await CarpoolService.declineInvite(carpoolId);
@@ -419,6 +439,126 @@ class _MessagesScreenState extends State<MessagesScreen>
             content: Text(result['message'] ?? 'Failed to decline invite')),
       );
     }
+  }
+
+  Future<void> _showAcceptCarpoolSheet(String carpoolId) async {
+    final response = await ChildService.getChildren();
+
+    if (!mounted) return;
+
+    if (response['success'] != true) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(response['message'] ?? 'Failed to load children'),
+        ),
+      );
+      return;
+    }
+
+    final List data = response['data'] ?? [];
+    final children = data
+        .map((e) => ChildModel.fromJson(e as Map<String, dynamic>))
+        .where((c) => c.id.isNotEmpty)
+        .toList();
+
+    if (children.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No children found. Please add a child first.'),
+        ),
+      );
+      return;
+    }
+
+    final selectedIds = <String>{};
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 24.w,
+                right: 24.w,
+                top: 16.h,
+                bottom: MediaQuery.of(context).viewInsets.bottom + 24.h,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE5E7EB),
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  Text(
+                    'Select Children',
+                    style: AppTextStyles.heading,
+                  ),
+                  SizedBox(height: 8.h),
+                  Text(
+                    'Choose at least one child for this carpool',
+                    style: AppTextStyles.school.copyWith(
+                      color: const Color(0xFF707070),
+                    ),
+                  ),
+                  SizedBox(height: 16.h),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        children: children.map((child) {
+                          final isSelected = selectedIds.contains(child.id);
+                          return CheckboxListItem(
+                            label: child.fullName,
+                            subtitle:
+                            child.grade.isNotEmpty ? child.grade : null,
+                            selected: isSelected,
+                            onTap: () {
+                              setSheetState(() {
+                                isSelected
+                                    ? selectedIds.remove(child.id)
+                                    : selectedIds.add(child.id);
+                              });
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
+                  PrimaryButton(
+                    text: 'Confirm',
+                    fontWeight: FontWeight.w600,
+                    onPressed: selectedIds.isEmpty
+                        ? null
+                        : () async {
+                      Navigator.pop(sheetContext);
+                      await _acceptCarpoolInvite(
+                        carpoolId,
+                        selectedIds.toList(),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   Widget _scrollablePlaceholder(Widget child) {
@@ -1009,8 +1149,9 @@ class _MessagesScreenState extends State<MessagesScreen>
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12.r)),
                               ),
-                              onPressed: () =>
-                                  _acceptCarpoolInvite(item['carpoolId']),
+                              onPressed: () => _showAcceptCarpoolSheet(
+                                item['carpoolId'].toString(),
+                              ),
                               child: Text(
                                 'Confirm',
                                 style: AppTextStyles.display

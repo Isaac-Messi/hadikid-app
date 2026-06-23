@@ -50,8 +50,10 @@ class CustomHttp {
     if (response.body.isEmpty) {
       return {
         'success': response.statusCode >= 200 && response.statusCode < 300,
-        'message': response.statusCode >= 200 && response.statusCode < 300 ? 'Success' : 'Error',
-        'data': null
+        'message': response.statusCode >= 200 && response.statusCode < 300
+            ? 'Success'
+            : 'Error',
+        'data': null,
       };
     }
     try {
@@ -65,20 +67,25 @@ class CustomHttp {
       }
       return {
         'success': response.statusCode >= 200 && response.statusCode < 300,
-        'data': decoded
+        'data': decoded,
       };
     } catch (e) {
       return {
         'success': response.statusCode >= 200 && response.statusCode < 300,
         'message': 'Invalid JSON response',
-        'data': response.body
+        'data': response.body,
       };
     }
   }
 
+  static String _encodeBody(Object? body) {
+    if (body == null) return jsonEncode({});
+    return jsonEncode(body);
+  }
+
   static Future<Map<String, dynamic>> post(
       String endpoint, {
-        Map<String, dynamic>? body,
+        Object? body,
         String? token,
         bool withAuth = false,
       }) async {
@@ -93,7 +100,7 @@ class CustomHttp {
       };
 
       var response = await http
-          .post(url, headers: headers, body: jsonEncode(body ?? {}))
+          .post(url, headers: headers, body: _encodeBody(body))
           .timeout(_timeout);
 
       if (response.statusCode == 401 && withAuth) {
@@ -101,7 +108,7 @@ class CustomHttp {
         if (newToken != null) {
           headers['Authorization'] = 'Bearer $newToken';
           response = await http
-              .post(url, headers: headers, body: jsonEncode(body ?? {}))
+              .post(url, headers: headers, body: _encodeBody(body))
               .timeout(_timeout);
         }
       }
@@ -153,7 +160,7 @@ class CustomHttp {
 
   static Future<Map<String, dynamic>> put(
       String endpoint, {
-        Map<String, dynamic>? body,
+        Object? body,
         String? token,
         bool withAuth = false,
       }) async {
@@ -168,7 +175,7 @@ class CustomHttp {
       };
 
       var response = await http
-          .put(url, headers: headers, body: jsonEncode(body ?? {}))
+          .put(url, headers: headers, body: _encodeBody(body))
           .timeout(_timeout);
 
       if (response.statusCode == 401 && withAuth) {
@@ -176,7 +183,7 @@ class CustomHttp {
         if (newToken != null) {
           headers['Authorization'] = 'Bearer $newToken';
           response = await http
-              .put(url, headers: headers, body: jsonEncode(body ?? {}))
+              .put(url, headers: headers, body: _encodeBody(body))
               .timeout(_timeout);
         }
       }
@@ -230,7 +237,7 @@ class CustomHttp {
 
   static Future<Map<String, dynamic>> patch(
       String endpoint, {
-        Map<String, dynamic>? body,
+        Object? body,
         String? token,
         bool withAuth = false,
       }) async {
@@ -245,7 +252,7 @@ class CustomHttp {
       };
 
       var response = await http
-          .patch(url, headers: headers, body: jsonEncode(body ?? {}))
+          .patch(url, headers: headers, body: _encodeBody(body))
           .timeout(_timeout);
 
       if (response.statusCode == 401 && withAuth) {
@@ -253,7 +260,7 @@ class CustomHttp {
         if (newToken != null) {
           headers['Authorization'] = 'Bearer $newToken';
           response = await http
-              .patch(url, headers: headers, body: jsonEncode(body ?? {}))
+              .patch(url, headers: headers, body: _encodeBody(body))
               .timeout(_timeout);
         }
       }
