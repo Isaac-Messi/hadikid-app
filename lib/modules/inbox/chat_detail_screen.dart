@@ -13,6 +13,7 @@ import '../../core/app_credentials.dart';
 import '../../core/app_storage.dart';
 import '../../services/child_service.dart';
 import '../../services/conversation_service.dart';
+import '../../services/conversation_socket_service.dart';
 
 class ChatDetailScreen extends StatefulWidget {
   final String? chatName;
@@ -40,6 +41,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   bool _showEmojiPicker = false;
   List<Map<String, dynamic>> _messages = [];
 
+  final ConversationSocketService _socketService =
+      ConversationSocketService.instance;
+  void Function(Map<String, dynamic>)? _onSocketNewMessage;
+  void Function(Map<String, dynamic>)? _onSocketDeliverAck;
+  void Function(Map<String, dynamic>)? _onSocketMessagesSeen;
+  void Function(Map<String, dynamic>)? _onSocketMessagesDelivered;
+
   final List<String> _quickReplies = [
     'I\'m on the way',
     'Running late',
@@ -52,7 +60,142 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     if (widget.conversationId != null) {
       _fetchMessages(showFullLoader: true);
       ConversationService.markAsRead(widget.conversationId!);
+      _initSocket();
     }
+  }
+
+  Future<void> _initSocket() async {
+    final conversationId = widget.conversationId;
+    if (conversationId == null) return;
+
+    _onSocketNewMessage = (data) {
+      if (!mounted) return;
+      _handleIncomingSocketMessage(data);
+    };
+    _onSocketDeliverAck = (data) {
+      if (!mounted) return;
+      _handleDeliverAck(data);
+    };
+    _onSocketMessagesSeen = (data) {
+      if (!mounted) return;
+      _handleMessagesSeen(data);
+    };
+    _onSocketMessagesDelivered = (data) {
+      if (!mounted) return;
+      _handleMessagesDelivered(data);
+    };
+
+    await _socketService.acquire();
+    _socketService.onNewMessage(conversationId, _onSocketNewMessage!);
+    _socketService.onDeliverAck(conversationId, _onSocketDeliverAck!);
+    _socketService.onMessagesSeen(_onSocketMessagesSeen!);
+    _socketService.onMessagesDelivered(_onSocketMessagesDelivered!);
+  }
+
+  void _handleIncomingSocketMessage(Map<String, dynamic> msg) {
+    final isMe = !_isSystemMessage(msg) &&
+        msg['senderId']?.toString() == widget.myUserId;
+    if (isMe) return;
+
+    final id = msg['id']?.toString() ?? '';
+    if (id.isNotEmpty &&
+        _messages.any((m) => m['id']?.toString() == id)) {
+      return;
+    }
+
+    setState(() {
+      _messages.add(_messageFromApi(msg));
+    });
+    _scrollToBottom();
+  }
+
+  void _handleDeliverAck(Map<String, dynamic> ack) {
+    final messageId = ack['messageId']?.toString();
+    if (messageId == null || messageId.isEmpty) return;
+
+    setState(() {
+      for (var i = 0; i < _messages.length; i++) {
+        if (_messages[i]['id']?.toString() == messageId &&
+            _messages[i]['isMe'] == true) {
+          _messages[i] = Map<String, dynamic>.from(_messages[i])
+            ..['isRead'] = true;
+        }
+      }
+    });
+  }
+
+  void _handleMessagesSeen(Map<String, dynamic> data) {
+    if (data['conversationId']?.toString() != widget.conversationId) return;
+
+    final seenBy = data['seenByUserId']?.toString();
+    if (seenBy == null || seenBy == widget.myUserId) return;
+
+    final lastSeenId = data['lastSeenMessageId']?.toString();
+    if (lastSeenId == null || lastSeenId.isEmpty) return;
+
+    _markOwnMessagesReadUpTo(lastSeenId);
+  }
+
+  void _handleMessagesDelivered(Map<String, dynamic> data) {
+    if (data['conversationId']?.toString() != widget.conversationId) return;
+
+    final deliveredTo = data['deliveredToUserId']?.toString();
+    if (deliveredTo == null || deliveredTo == widget.myUserId) return;
+
+    setState(() {
+      for (var i = 0; i < _messages.length; i++) {
+        if (_messages[i]['isMe'] == true) {
+          _messages[i] = Map<String, dynamic>.from(_messages[i])
+            ..['isDelivered'] = true;
+        }
+      }
+    });
+  }
+
+  void _markOwnMessagesReadUpTo(String lastSeenMessageId) {
+    final lastIndex = _messages.indexWhere(
+      (m) => m['id']?.toString() == lastSeenMessageId,
+    );
+    if (lastIndex < 0) return;
+
+    setState(() {
+      for (var i = 0; i <= lastIndex; i++) {
+        if (_messages[i]['isMe'] == true) {
+          _messages[i] = Map<String, dynamic>.from(_messages[i])
+            ..['isRead'] = true;
+        }
+      }
+    });
+  }
+
+  Map<String, dynamic> _messageFromApi(Map<String, dynamic> msg) {
+    final isSystem = _isSystemMessage(msg);
+    final isMe =
+        !isSystem && msg['senderId']?.toString() == widget.myUserId;
+
+    final sender = msg['sender'] as Map<String, dynamic>? ?? {};
+    final senderImage = sender['profilePicture']?['url']?.toString() ?? '';
+
+    String? imageUrl;
+    final attachments = msg['attachments'] as List? ?? [];
+    if (attachments.isNotEmpty) {
+      final att = attachments.first;
+      imageUrl =
+          att['url']?.toString() ?? att['file']?['url']?.toString() ?? '';
+    }
+
+    return {
+      'id': msg['id'] ?? '',
+      'sender': sender['name']?.toString() ?? 'System',
+      'senderImage': senderImage,
+      'msg': ConversationService.stripHtml(msg['content']),
+      'time': ConversationService.formatTime(msg['createdAt']),
+      'isMe': isMe,
+      'isSystem': isSystem,
+      'isRead': false,
+      'isDelivered': false,
+      if (imageUrl != null && imageUrl.isNotEmpty) 'imageUrl': imageUrl,
+    };
   }
 
   bool _isSystemMessage(Map<String, dynamic> msg) {
@@ -81,36 +224,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       final List data = result['data'] ?? [];
       if (!mounted) return;
       setState(() {
-        _messages = data.reversed.map<Map<String, dynamic>>((msg) {
-          final isSystem = _isSystemMessage(msg);
-          final isMe = !isSystem &&
-              msg['senderId']?.toString() == widget.myUserId;
-
-          final sender = msg['sender'] as Map<String, dynamic>? ?? {};
-          final senderImage =
-              sender['profilePicture']?['url']?.toString() ?? '';
-
-          String? imageUrl;
-          final attachments = msg['attachments'] as List? ?? [];
-          if (attachments.isNotEmpty) {
-            final att = attachments.first;
-            imageUrl = att['url']?.toString() ??
-                att['file']?['url']?.toString() ??
-                '';
-          }
-
-          return {
-            'id': msg['id'] ?? '',
-            'sender': sender['name']?.toString() ?? 'System',
-            'senderImage': senderImage,
-            'msg': ConversationService.stripHtml(msg['content']),
-            'time': ConversationService.formatTime(msg['createdAt']),
-            'isMe': isMe,
-            'isSystem': isSystem,
-            'isRead': false,
-            if (imageUrl != null && imageUrl.isNotEmpty) 'imageUrl': imageUrl,
-          };
-        }).toList();
+        _messages = data.reversed
+            .map<Map<String, dynamic>>(
+              (msg) => _messageFromApi(Map<String, dynamic>.from(msg as Map)),
+            )
+            .toList();
         _isInitialLoading = false;
       });
       _scrollToBottom();
@@ -189,6 +307,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   @override
   void dispose() {
+    final conversationId = widget.conversationId;
+    if (conversationId != null &&
+        _onSocketNewMessage != null &&
+        _onSocketDeliverAck != null) {
+      _socketService.offNewMessage(conversationId, _onSocketNewMessage!);
+      _socketService.offDeliverAck(conversationId, _onSocketDeliverAck!);
+    }
+    if (_onSocketMessagesSeen != null) {
+      _socketService.offMessagesSeen(_onSocketMessagesSeen!);
+    }
+    if (_onSocketMessagesDelivered != null) {
+      _socketService.offMessagesDelivered(_onSocketMessagesDelivered!);
+    }
+    _socketService.release();
     _msgCtrl.dispose();
     _scrollCtrl.dispose();
     super.dispose();

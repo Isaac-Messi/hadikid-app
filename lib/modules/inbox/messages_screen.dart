@@ -11,6 +11,7 @@ import '../../services/carpool_service.dart';
 import '../../services/child_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/conversation_service.dart';
+import '../../services/conversation_socket_service.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
@@ -47,6 +48,10 @@ class _MessagesScreenState extends State<MessagesScreen>
   bool _isLoadingCarpoolInvites = false;
   bool _isLoadingOutgoingCarpool = false;
 
+  final ConversationSocketService _socketService =
+      ConversationSocketService.instance;
+  final Set<String> _subscribedConversationIds = {};
+
   List<Map<String, dynamic>> get _filteredChats => _conversations
       .where((c) => c['name']
       .toString()
@@ -61,6 +66,66 @@ class _MessagesScreenState extends State<MessagesScreen>
         length: 3, vsync: this, initialIndex: widget.initialTab);
     _tabController.addListener(_onTabChanged);
     _loadData();
+    _initSocket();
+  }
+
+  Future<void> _initSocket() async {
+    await _socketService.acquire();
+    _socketService.onConversationCreated(_onConversationCreated);
+    _socketService.onMessagesSeen(_onMessagesSeen);
+    _socketService.onMessagesDelivered(_onMessagesDelivered);
+  }
+
+  void _onConversationCreated(Map<String, dynamic> data) {
+    if (!mounted) return;
+    _fetchConversations(showLoader: false);
+  }
+
+  void _onMessagesSeen(Map<String, dynamic> data) {
+    if (!mounted) return;
+    _fetchConversations(showLoader: false);
+  }
+
+  void _onMessagesDelivered(Map<String, dynamic> data) {
+    if (!mounted) return;
+    _fetchConversations(showLoader: false);
+  }
+
+  void _onConversationNewMessage(Map<String, dynamic> data) {
+    if (!mounted) return;
+    _fetchConversations(showLoader: false);
+  }
+
+  void _syncConversationSocketListeners() {
+    final ids = _conversations
+        .map((c) => c['id']?.toString())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
+
+    for (final oldId in _subscribedConversationIds.toList()) {
+      if (!ids.contains(oldId)) {
+        _socketService.offNewMessage(oldId, _onConversationNewMessage);
+        _subscribedConversationIds.remove(oldId);
+      }
+    }
+
+    for (final id in ids) {
+      if (_subscribedConversationIds.contains(id)) continue;
+      _socketService.onNewMessage(id, _onConversationNewMessage);
+      _subscribedConversationIds.add(id);
+    }
+  }
+
+  void _disposeSocketListeners() {
+    _socketService.offConversationCreated(_onConversationCreated);
+    _socketService.offMessagesSeen(_onMessagesSeen);
+    _socketService.offMessagesDelivered(_onMessagesDelivered);
+    for (final id in _subscribedConversationIds.toList()) {
+      _socketService.offNewMessage(id, _onConversationNewMessage);
+    }
+    _subscribedConversationIds.clear();
+    _socketService.release();
   }
 
   void _onTabChanged() {
@@ -100,11 +165,12 @@ class _MessagesScreenState extends State<MessagesScreen>
     return '${distanceKm}km';
   }
 
-  Future<void> _fetchConversations() async {
-    setState(() => _isLoading = true);
+  Future<void> _fetchConversations({bool showLoader = true}) async {
+    if (showLoader) setState(() => _isLoading = true);
     final result = await ConversationService.getConversations();
     if (result['success'] == true) {
       final List data = result['data'] ?? [];
+      if (!mounted) return;
       setState(() {
         _conversations = data.map<Map<String, dynamic>>((conv) {
           final participants = conv['participants'] as List? ?? [];
@@ -155,7 +221,8 @@ class _MessagesScreenState extends State<MessagesScreen>
         }).toList();
         _isLoading = false;
       });
-    } else {
+      _syncConversationSocketListeners();
+    } else if (mounted) {
       setState(() => _isLoading = false);
     }
   }
@@ -740,6 +807,7 @@ class _MessagesScreenState extends State<MessagesScreen>
 
   @override
   void dispose() {
+    _disposeSocketListeners();
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     _searchCtrl.dispose();
