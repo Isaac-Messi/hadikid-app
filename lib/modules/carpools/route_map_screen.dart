@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:carpooling/core/app_settings.dart';
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/core/app_storage.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
 import 'package:carpooling/modules/carpools/widgets/user_avatar.dart';
@@ -358,11 +359,11 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     return mins == 0 ? '${hours}h' : '${hours}h ${mins}m';
   }
 
-  String _arrivesInText(int? minutes) {
-    if (minutes == null) return 'Calculating arrival...';
-    if (minutes <= 0) return 'Arrived';
-    if (minutes == 1) return 'Arrives in 1 minute';
-    return 'Arrives in $minutes minutes';
+  String _arrivesInText(BuildContext context, int? minutes) {
+    if (minutes == null) return context.l10n.calculatingArrival;
+    if (minutes <= 0) return context.l10n.arrived;
+    if (minutes == 1) return context.l10n.arrivesInOneMinute;
+    return context.l10n.arrivesInMinutes(minutes);
   }
 
   Set<Marker> _buildMarkers() {
@@ -373,7 +374,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         Marker(
           markerId: const MarkerId('pickup'),
           position: _pickupLatLng!,
-          infoWindow: const InfoWindow(title: 'Pickup'),
+          infoWindow: InfoWindow(title: context.l10n.pickup),
           icon: BitmapDescriptor.defaultMarkerWithHue(
             BitmapDescriptor.hueGreen,
           ),
@@ -386,7 +387,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         Marker(
           markerId: const MarkerId('destination'),
           position: _dropoffLatLng!,
-          infoWindow: const InfoWindow(title: 'Destination'),
+          infoWindow: InfoWindow(title: context.l10n.destination),
           icon: BitmapDescriptor.defaultMarkerWithHue(
             BitmapDescriptor.hueRed,
           ),
@@ -406,7 +407,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
               BitmapDescriptor.defaultMarkerWithHue(
                 BitmapDescriptor.hueAzure,
               ),
-          infoWindow: const InfoWindow(title: 'Vehicle'),
+          infoWindow: InfoWindow(title: context.l10n.vehicleMarker),
         ),
       );
     }
@@ -478,7 +479,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                     onTap: () => Navigator.pop(context),
                   ),
                   SizedBox(width: 16.w),
-                  Text('Live Tracking', style: AppTextStyles.tagline),
+                  Text(context.l10n.liveTracking, style: AppTextStyles.tagline),
                 ],
               ),
             ),
@@ -503,7 +504,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                   children: [
                     _statChip(
                       _formatDistance(_pickupToDestinationKm),
-                      'Distance',
+                      context.l10n.distance,
                     ),
                     Container(
                       width: 1.w,
@@ -513,7 +514,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                     ),
                     _statChip(
                       _formatTravelTime(_pickupToDestinationEtaMinutes),
-                      'Travel Time',
+                      context.l10n.travelTime,
                     ),
                   ],
                 ),
@@ -569,12 +570,15 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                widget.carpool?['title'] ?? 'Morning School Run',
+                                widget.carpool?['title'] ?? context.l10n.morningSchoolRunDefault,
                                 style: AppTextStyles.name,
                               ),
                               SizedBox(height: 4.h),
                               Text(
-                                'Driver: ${widget.carpool?['driver'] ?? 'Unknown Driver'}',
+                                context.l10n.driverLabel(
+                                  widget.carpool?['driver']?.toString() ??
+                                      context.l10n.unknownDriver,
+                                ),
                                 style: AppTextStyles.school.copyWith(
                                   color: const Color(0xFF4A5565),
                                 ),
@@ -594,7 +598,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                                   SizedBox(width: 6.w),
                                   Flexible(
                                     child: Text(
-                                      _arrivesInText(_driverTotalEtaMinutes),
+                                      _arrivesInText(context, _driverTotalEtaMinutes),
                                       style: AppTextStyles.action.copyWith(
                                         color: const Color(0xFF009966),
                                       ),

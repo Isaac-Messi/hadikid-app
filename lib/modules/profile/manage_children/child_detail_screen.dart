@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'dart:io';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -63,6 +64,8 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -82,7 +85,7 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
             ),
           ),
         ),
-        title: Text('Child Details', style: AppTextStyles.heading),
+        title: Text(l10n.childDetails, style: AppTextStyles.heading),
         actions: [
           GestureDetector(
             onTap: _goToEdit,
@@ -153,7 +156,7 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                     colorFilter: const ColorFilter.mode(Color(0xFF66B2A3), BlendMode.srcIn),
                   ),
                   SizedBox(width: 8.w),
-                  Text('Added by ${_currentChild.relationship}',
+                  Text(l10n.addedByRelationship(_currentChild.relationship),
                       style: AppTextStyles.mark.copyWith(color: const Color(0xFF66B2A3))),
                 ],
               ),
@@ -163,21 +166,21 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
               svgPath: 'assets/icons/school_outlined.svg',
               iconColor: const Color(0xFF009966),
               backgroundColor: const Color(0xFFDBEAFE),
-              label: 'School',
+              label: l10n.school,
               value: _currentChild.schoolName,
             ),
             _detailItem(
               svgPath: 'assets/icons/school_outlined.svg',
               iconColor: const Color(0xFF9810FA),
               backgroundColor: const Color(0xFFF3E8FF),
-              label: 'Grade / Class',
+              label: l10n.gradeClass,
               value: _currentChild.grade,
             ),
             _detailItem(
               svgPath: 'assets/icons/carpool_outlined.svg',
               iconColor: const Color(0xFFE17100),
               backgroundColor: const Color(0xFFFEF3C6),
-              label: 'Your Relationship',
+              label: l10n.yourRelationship,
               value: _currentChild.relationship,
             ),
             SizedBox(height: 45.h),
@@ -185,7 +188,7 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
               children: [
                 Expanded(
                   child: PrimaryButton(
-                    text: 'Edit Details',
+                    text: l10n.editDetails,
                     icon: SvgPicture.asset(
                       'assets/icons/edit_outlined.svg',
                       width: 20.sp, height: 20.sp,
@@ -197,7 +200,7 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
                 SizedBox(width: 12.w),
                 Expanded(
                   child: DangerButton(
-                    text: 'Delete Child',
+                    text: l10n.deleteChild,
                     icon: SvgPicture.asset(
                       'assets/icons/delete_outline.svg',
                       width: 20.sp, height: 20.sp,

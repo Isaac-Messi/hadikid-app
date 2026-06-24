@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/trip_in_progress_screen.dart';
 import 'package:carpooling/services/carpool_service.dart';
 import 'package:carpooling/theme/app_colors.dart';
@@ -6,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../widgets/app_buttons.dart';
+import 'helpers/carpool_l10n_helper.dart';
 
 class ReadyToStartScreen extends StatefulWidget {
   final Map<String, dynamic> carpool;
@@ -478,7 +480,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
             ),
           ),
         ),
-        title: Text('Ready to Start', style: AppTextStyles.heading),
+        title: Text(context.l10n.readyToStart, style: AppTextStyles.heading),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(2.0),
           child: Divider(
@@ -506,7 +508,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
                       _buildBeforeStartingCard(),
                       SizedBox(height: 20.h),
                       PrimaryButton(
-                        text: 'Start Trip',
+                        text: context.l10n.startTrip,
                         icon: SvgPicture.asset(
                           'assets/icons/arrow_send.svg',
                           width: 24.sp,
@@ -535,7 +537,11 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              _errorMessage ?? 'Something went wrong',
+              _errorMessage == 'Carpool not found'
+                  ? context.l10n.carpoolNotFound
+                  : (_errorMessage == 'Something went wrong'
+                      ? context.l10n.somethingWentWrong
+                      : (_errorMessage ?? context.l10n.somethingWentWrong)),
               textAlign: TextAlign.center,
               style: AppTextStyles.medium.copyWith(
                 color: const Color(0xFF4A5565),
@@ -543,7 +549,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
             ),
             SizedBox(height: 16.h),
             PrimaryButton(
-              text: 'Retry',
+              text: context.l10n.retry,
               onPressed: _loadCarpoolData,
             ),
           ],
@@ -568,7 +574,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _title,
+            _title == 'Carpool Trip' ? context.l10n.carpoolTrip : _title,
             style: AppTextStyles.heading.copyWith(color: Colors.white),
           ),
           SizedBox(height: 8.h),
@@ -586,7 +592,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
               SizedBox(width: 8.w),
               Expanded(
                 child: Text(
-                  _date,
+                  _date == 'Date & Time TBD' ? context.l10n.dateTimeTbd : _date,
                   style: AppTextStyles.medium.copyWith(
                     color: const Color(0xFFDBEAFE),
                   ),
@@ -623,7 +629,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
               ),
               SizedBox(width: 8.w),
               Text(
-                'Before Starting',
+                context.l10n.beforeStarting,
                 style: AppTextStyles.head.copyWith(
                   color: const Color(0xFF7B3306),
                 ),
@@ -632,12 +638,12 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
           ),
           SizedBox(height: 8.h),
           ...[
-            'Vehicle is ready and safe',
-            'All seat belts are working',
-            'Phone is charged',
-            'Route is planned',
+            context.l10n.checklistVehicleReady,
+            context.l10n.checklistSeatBelts,
+            context.l10n.checklistPhoneCharged,
+            context.l10n.checklistRoutePlanned,
           ].map(
-            (item) => Padding(
+            (String item) => Padding(
               padding: EdgeInsets.only(bottom: 4.h),
               child: Row(
                 children: [
@@ -693,10 +699,10 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
                 ),
               ),
               SizedBox(height: 12.h),
-              Text('Ready to Start?', style: AppTextStyles.tagline),
+              Text(context.l10n.readyToStartQuestion, style: AppTextStyles.tagline),
               SizedBox(height: 12.h),
               Text(
-                'Are you ready to start this carpool trip? All members will be notified and live tracking will begin.',
+                context.l10n.readyToStartMessage,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.medium.copyWith(
                   color: const Color(0xFF4A5565),
@@ -707,7 +713,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
                 children: [
                   Expanded(
                     child: OutlineButton2(
-                      text: 'Cancel',
+                      text: context.l10n.cancel,
                       backgroundColor: const Color(0xFFE5E7EB),
                       height: 44.h,
                       textColor: const Color(0xFF364153),
@@ -717,7 +723,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
                   SizedBox(width: 12.w),
                   Expanded(
                     child: PrimaryButton(
-                      text: 'Start Trip',
+                      text: context.l10n.startTrip,
                       textColor: Colors.white,
                       height: 44.h,
                       onPressed: () {
@@ -754,7 +760,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Route', style: AppTextStyles.message),
+          Text(context.l10n.route, style: AppTextStyles.message),
           SizedBox(height: 16.h),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -785,14 +791,16 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pickup',
+                      context.l10n.pickup,
                       style: AppTextStyles.mark.copyWith(
                         color: const Color(0xFF101828),
                       ),
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      _pickupAddress,
+                      _pickupAddress == 'No pickup address'
+                          ? context.l10n.noPickupAddress
+                          : _pickupAddress,
                       style: AppTextStyles.school.copyWith(
                         color: const Color(0xFF4A5565),
                       ),
@@ -847,14 +855,16 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Destination',
+                      context.l10n.destination,
                       style: AppTextStyles.mark.copyWith(
                         color: const Color(0xFF101828),
                       ),
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      _destinationAddress,
+                      _destinationAddress == 'No destination address'
+                          ? context.l10n.noDestinationAddress
+                          : _destinationAddress,
                       style: AppTextStyles.school.copyWith(
                         color: const Color(0xFF4A5565),
                       ),
@@ -880,7 +890,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
           boxShadow: AppColors.cardShadow,
         ),
         child: Text(
-          'No children found for this carpool',
+          context.l10n.noChildrenForCarpool,
           style: AppTextStyles.school.copyWith(color: const Color(0xFF6A7282)),
         ),
       );
@@ -910,7 +920,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
               ),
               SizedBox(width: 8.w),
               Text(
-                'Children (${_children.length})',
+                context.l10n.childrenCount(_children.length),
                 style: AppTextStyles.name.copyWith(fontWeight: FontWeight.w600),
               ),
             ],
@@ -923,7 +933,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
   }
 
   Widget _buildChildTile(Map<String, dynamic> child) {
-    final name = child['name']?.toString() ?? 'Child';
+    final name = child['name']?.toString() ?? context.l10n.child;
     final status = child['status']?.toString() ?? 'Waiting';
     final initial = name.isNotEmpty ? name[0].toUpperCase() : '?';
 
@@ -974,7 +984,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
               borderRadius: BorderRadius.circular(20.r),
             ),
             child: Text(
-              status,
+              CarpoolL10nHelper.displayChildStatus(context.l10n, status),
               style: AppTextStyles.time.copyWith(color: badgeTextColor),
             ),
           ),

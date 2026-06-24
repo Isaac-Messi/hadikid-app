@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -50,15 +51,15 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
     final token = await AppStorage.getAccessToken();
     print('TOKEN: $token');
     if (_nameCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: "Please enter child's name", backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: context.l10n.validationEnterChildName, backgroundColor: Colors.red);
       return;
     }
     if (_schoolCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: "Please enter school name", backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: context.l10n.validationEnterSchoolName, backgroundColor: Colors.red);
       return;
     }
     if (_gradeCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: "Please enter child's grade", backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: context.l10n.validationEnterChildGrade, backgroundColor: Colors.red);
       return;
     }
 
@@ -137,13 +138,13 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
 
       AppSnackBar.show(
         context: context,
-        message: _isEditMode ? 'Child updated successfully!' : 'Child added successfully!',
+        message: _isEditMode ? context.l10n.childUpdatedSuccess : context.l10n.childAddedSuccess,
         backgroundColor: Colors.green,
       );
     } else {
       AppSnackBar.show(
         context: context,
-        message: response['message'] ?? 'Failed. Please try again.',
+        message: response['message'] ?? context.l10n.operationFailed,
         backgroundColor: Colors.red,
       );
     }
@@ -159,6 +160,8 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       body: SafeArea(
@@ -170,13 +173,15 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
               SizedBox(height: 8.h),
               Text(
                 _showForm
-                    ? (_isEditMode ? 'Edit Child' : 'Add Your Child')
-                    : 'Add Your Child',
+                    ? (_isEditMode ? l10n.editChild : l10n.addYourChild)
+                    : l10n.addYourChild,
+                textAlign: TextAlign.center,
                 style: AppTextStyles.headlineMedium,
               ),
               SizedBox(height: 9.h),
               Text(
-                'Add at least one child to start using HadiKid',
+                l10n.addChildToStart,
+                textAlign: TextAlign.center,
                 style: AppTextStyles.emptyText.copyWith(color: const Color(0xFF4A5565)),
               ),
               SizedBox(height: 50.h),
@@ -196,7 +201,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                     width: 168.w,
                     height: 56.h,
                     child: DashedOutlineButton(
-                      text: '+ Add Child',
+                      text: l10n.addChildPlus,
                       borderColor: const Color(0xFF8EC5FF),
                       onPressed: () => setState(() {
                         _isEditMode = false;
@@ -210,7 +215,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                     Expanded(
                       child: PrimaryButton(
                         fontSize: 14.sp,
-                        text: 'Continue to Home',
+                        text: l10n.continueToHome,
                         onPressed: () => context.go('/home'),
                       ),
                     ),
@@ -219,7 +224,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                       child: SizedBox(
                         height: 56.h,
                         child: DashedOutlineButton(
-                          text: '+ Add Another Child',
+                          text: l10n.addAnotherChild,
                           borderColor: const Color(0xFF8EC5FF),
                           onPressed: () => setState(() => _showForm = true),
                         ),
@@ -236,6 +241,8 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
   }
 
   Widget _buildEmptyState() {
+    final l10n = context.l10n;
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -255,7 +262,9 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             ),
           ),
           SizedBox(height: 14.h),
-          Text('No children added yet', style: AppTextStyles.emptyText),
+          Text(l10n.noChildrenAddedYet,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.emptyText),
         ],
       ).animate().fadeIn(duration: 400.ms),
     );
@@ -274,13 +283,13 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
               setState(() => _children.removeAt(i));
               AppSnackBar.show(
                 context: context,
-                message: 'Child removed.',
+                message: context.l10n.childRemoved,
                 backgroundColor: Colors.green,
               );
             } else {
               AppSnackBar.show(
                 context: context,
-                message: response['message'] ?? 'Failed to delete.',
+                message: response['message'] ?? context.l10n.failedToDelete,
                 backgroundColor: Colors.red,
               );
             }
@@ -318,6 +327,8 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
   }
 
   Widget _buildForm() {
+    final l10n = context.l10n;
+
     return SingleChildScrollView(
       child: Container(
         width: double.infinity,
@@ -383,16 +394,16 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
               ),
             ),
             SizedBox(height: 10.h),
-            Text("Add child's photo", style: AppTextStyles.small),
+            Text(l10n.addChildPhoto, style: AppTextStyles.small),
             SizedBox(height: 20.h),
 
-            _fieldLabel("Child's Full Name"),
+            _fieldLabel(l10n.childFullName),
             SizedBox(height: 7.21.h),
             AppTextField(
               controller: _nameCtrl,
               fillColor: Colors.white,
               borderColor: const Color(0xFFD1D5DC),
-              hintText: "Enter child's name",
+              hintText: l10n.enterChildName,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
               prefixIcon: SvgPicture.asset(
                 'assets/icons/person_outline.svg',
@@ -402,13 +413,13 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             ),
 
             SizedBox(height: 16.h),
-            _fieldLabel("School Name"),
+            _fieldLabel(l10n.schoolName),
             SizedBox(height: 7.21.h),
             AppTextField(
               controller: _schoolCtrl,
               fillColor: Colors.white,
               borderColor: const Color(0xFFD1D5DC),
-              hintText: "Enter school name",
+              hintText: l10n.enterSchoolName,
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]'))],
               prefixIcon: SvgPicture.asset(
                 'assets/icons/school_outlined.svg',
@@ -418,13 +429,13 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             ),
 
             SizedBox(height: 16.h),
-            _fieldLabel("Grade / Class"),
+            _fieldLabel(l10n.gradeClass),
             SizedBox(height: 7.21.h),
             AppTextField(
               controller: _gradeCtrl,
               fillColor: Colors.white,
               borderColor: const Color(0xFFD1D5DC),
-              hintText: "e.g., 3rd Grade",
+              hintText: l10n.gradeExample,
               inputFormatters: [LengthLimitingTextInputFormatter(15)],
               prefixIcon: SvgPicture.asset(
                 'assets/icons/school_outlined.svg',
@@ -434,7 +445,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             ),
 
             SizedBox(height: 16.h),
-            _fieldLabel("Your Relationship"),
+            _fieldLabel(l10n.yourRelationship),
             SizedBox(height: 8.13.h),
             Container(
               decoration: BoxDecoration(
@@ -463,7 +474,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                           return DropdownMenuItem<ChildRelationshipType>(
                             value: type,
                             child: Text(
-                              type.displayName,
+                              type.localizedLabel(context.l10n),
                               style: AppTextStyles.dropHitText.copyWith(color: AppColors.heading),
                             ),
                           );
@@ -484,7 +495,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                   child: PrimaryButton(
                     backgroundColor: const Color(0xFFE5E7EB),
                     textColor: const Color(0xFF364153),
-                    text: 'Cancel',
+                    text: l10n.cancel,
                     onPressed: () => setState(() {
                       _showForm = false;
                       _isEditMode = false;
@@ -501,7 +512,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                 Expanded(
                   child: PrimaryButton(
                     fontSize: 14.sp,
-                    text: _isEditMode ? 'Save Changes' : 'Add Child',
+                    text: _isEditMode ? l10n.saveChanges : l10n.addChild,
                     onPressed: _addChild,
                   ),
                 ),

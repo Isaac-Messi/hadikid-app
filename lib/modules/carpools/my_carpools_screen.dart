@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -199,6 +200,45 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
     }).toList();
   }
 
+  String _filterLabel(BuildContext context, String filter) {
+    switch (filter) {
+      case 'All':
+        return context.l10n.filterAll;
+      case 'Active':
+        return context.l10n.active;
+      case 'Upcoming':
+        return context.l10n.upcoming;
+      default:
+        return filter;
+    }
+  }
+
+  String _sortLabel(BuildContext context, String sort) {
+    switch (sort) {
+      case 'Newest':
+        return context.l10n.sortNewest;
+      case 'Oldest':
+        return context.l10n.sortOldest;
+      case 'A - Z':
+        return context.l10n.sortAZ;
+      default:
+        return sort;
+    }
+  }
+
+  String _roleLabel(BuildContext context, String role) {
+    switch (role) {
+      case 'Driver':
+        return context.l10n.roleDriver;
+      case 'Passenger':
+        return context.l10n.rolePassenger;
+      case 'Organizer':
+        return context.l10n.roleOrganizer;
+      default:
+        return role;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _filtered;
@@ -219,7 +259,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
               centerTitle: false,
               pinned: false,
               floating: true,
-              title: Text('My Carpools', style: AppTextStyles.heading),
+              title: Text(context.l10n.myCarpools, style: AppTextStyles.heading),
               titleSpacing: 24.w,
             ),
             SliverToBoxAdapter(
@@ -227,9 +267,9 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 23.w, vertical: 16.h),
                 child: Column(
                   children: [
-                    _buildSearchBar(),
+                    _buildSearchBar(context),
                     SizedBox(height: 16.h),
-                    _buildFilterRow(),
+                    _buildFilterRow(context),
                     SizedBox(height: 20.h),
                     Divider(
                       color: Colors.grey.shade300,
@@ -264,7 +304,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                       ),
                       SizedBox(height: 12.h),
                       Text(
-                        'No carpools found',
+                        context.l10n.noCarpoolsFound,
                         style: AppTextStyles.medium.copyWith(color: Colors.grey),
                       ),
                     ],
@@ -296,10 +336,10 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
     );
   }
 
-  Widget _buildSearchBar() {
+  Widget _buildSearchBar(BuildContext context) {
     return AppTextField(
       controller: _searchCtrl,
-      hintText: 'Search carpools...',
+      hintText: context.l10n.searchCarpoolsHint,
       fillColor: Colors.white,
       borderColor: const Color(0xFFD1D5DC),
       borderRadius: 14.r,
@@ -314,7 +354,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
     );
   }
 
-  Widget _buildFilterRow() {
+  Widget _buildFilterRow(BuildContext context) {
     return Row(
       children: [
         ..._filters.map(
@@ -336,7 +376,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                 ),
               ),
               child: Text(
-                f,
+                _filterLabel(context, f),
                 style: AppTextStyles.mark.copyWith(
                   color: _selectedFilter == f
                       ? Colors.white
@@ -399,10 +439,10 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                 ),
               ),
               SizedBox(height: 16.h),
-              Text('Filter Carpools', style: AppTextStyles.heading),
+              Text(context.l10n.filterCarpools, style: AppTextStyles.heading),
               SizedBox(height: 20.h),
               Text(
-                'Sort By',
+                context.l10n.sortBy,
                 style: AppTextStyles.mark.copyWith(
                   color: const Color(0xFF364153),
                 ),
@@ -428,7 +468,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                         borderRadius: BorderRadius.circular(10.r),
                       ),
                       child: Text(
-                        s,
+                        _sortLabel(context, s),
                         style: AppTextStyles.mark.copyWith(
                           color: tempSort == s
                               ? Colors.white
@@ -442,7 +482,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
               ),
               SizedBox(height: 20.h),
               Text(
-                'Role',
+                context.l10n.role,
                 style: AppTextStyles.mark.copyWith(
                   color: const Color(0xFF364153),
                 ),
@@ -468,7 +508,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                         borderRadius: BorderRadius.circular(10.r),
                       ),
                       child: Text(
-                        s,
+                        _roleLabel(context, s),
                         style: AppTextStyles.mark.copyWith(
                           color: tempRole == s
                               ? Colors.white
@@ -505,7 +545,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                         });
                         Navigator.pop(context);
                       },
-                      child: Text('Reset', style: AppTextStyles.medium),
+                      child: Text(context.l10n.reset, style: AppTextStyles.medium),
                     ),
                   ),
                   SizedBox(width: 12.w),
@@ -526,7 +566,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
                         Navigator.pop(context);
                       },
                       child: Text(
-                        'Apply',
+                        context.l10n.apply,
                         style: AppTextStyles.medium.copyWith(
                           color: Colors.white,
                         ),

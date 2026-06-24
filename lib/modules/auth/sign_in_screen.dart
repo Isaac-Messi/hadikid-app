@@ -16,6 +16,7 @@ import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
 import 'package:country_picker/country_picker.dart';
+import 'package:carpooling/core/l10n_extension.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -86,7 +87,7 @@ class _SignInScreenState extends State<SignInScreen> {
     } else {
       AppSnackBar.show(
         context: context,
-        message: response['message'] ?? 'Login failed. Please try again.',
+        message: response['message'] ?? context.l10n.loginFailed,
         backgroundColor: Colors.red,
       );
     }
@@ -129,7 +130,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
                 Center(
                   child: Text(
-                    'Sign In Your Account',
+                    context.l10n.signInYourAccount,
+                    textAlign: TextAlign.center,
                     style: AppTextStyles.large.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ).animate().fadeIn(duration: 400.ms),
@@ -137,7 +139,8 @@ class _SignInScreenState extends State<SignInScreen> {
                 SizedBox(height: 12.h),
 
                 Text(
-                  'Create your account by filling in the information below',
+                  context.l10n.signInSubtitle,
+                  textAlign: TextAlign.center,
                   style: AppTextStyles.medium.copyWith(fontSize: 13),
                 ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
 
@@ -151,7 +154,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
                 AppTextField(
                   controller: _passwordCtrl,
-                  hintText: 'Password',
+                  hintText: context.l10n.password,
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
                     icon: Icon(
@@ -165,7 +168,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         setState(() => _obscurePassword = !_obscurePassword),
                   ),
                   validator: (v) =>
-                  (v == null || v.isEmpty) ? 'Enter password' : null,
+                  (v == null || v.isEmpty) ? context.l10n.validationEnterPassword : null,
                 ).animate().fadeIn(delay: 150.ms, duration: 400.ms),
 
                 SizedBox(height: 12.h),
@@ -191,7 +194,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         ),
                         SizedBox(width: 8.w),
                         Text(
-                          'Remember me',
+                          context.l10n.rememberMe,
                           style: AppTextStyles.buttonText
                               .copyWith(color: const Color(0xFF707070)),
                         ),
@@ -200,7 +203,7 @@ class _SignInScreenState extends State<SignInScreen> {
                     GestureDetector(
                       onTap: () => context.push(AppRoutes.forgotPassword),
                       child: Text(
-                        'Forgot password?',
+                        context.l10n.forgotPassword,
                         style: AppTextStyles.buttonText
                             .copyWith(color: AppColors.primary),
                       ),
@@ -211,7 +214,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 SizedBox(height: 24.h),
 
                 PrimaryButton(
-                  text: 'Sign In',
+                  text: context.l10n.signIn,
                   onPressed: _submit,
                 ).animate().fadeIn(delay: 250.ms, duration: 400.ms),
 
@@ -222,9 +225,9 @@ class _SignInScreenState extends State<SignInScreen> {
                     text: TextSpan(
                       style: AppTextStyles.hintText,
                       children: [
-                        const TextSpan(text: "Don't have an account? "),
+                        TextSpan(text: context.l10n.dontHaveAccount),
                         TextSpan(
-                          text: 'Sign Up',
+                          text: context.l10n.signUp,
                           style: AppTextStyles.buttonText
                               .copyWith(color: AppColors.primary),
                           recognizer: TapGestureRecognizer()
@@ -276,15 +279,15 @@ class _SignInScreenState extends State<SignInScreen> {
           child: AppTextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            hintText: 'Mobile Phone Number...',
+            hintText: context.l10n.mobilePhoneNumberHint,
             fillColor: AppColors.bg,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(15),
             ],
             validator: (v) {
-              if (v == null || v.isEmpty) return 'Enter phone number';
-              if (v.length < 9) return 'Enter a valid phone number';
+              if (v == null || v.isEmpty) return context.l10n.validationEnterPhoneNumber;
+              if (v.length < 9) return context.l10n.validationEnterValidPhoneNumber;
               return null;
             },
           ),

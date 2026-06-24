@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/carpool_profile_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -57,7 +58,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
       _applyFilters();
     } else {
       setState(() {
-        _errorMessage = result['message'] ?? 'Something went wrong';
+        _errorMessage = result['message']?.toString() ?? 'Something went wrong';
         _isLoading = false;
       });
     }
@@ -92,12 +93,12 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
           _applyFilters();
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invitation sent!')),
+          SnackBar(content: Text(context.l10n.invitationSent)),
         );
       } else {
         setState(() => _sendingInvite.remove(f.id.toString()));
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result['message'] ?? 'Failed to send invitation')),
+          SnackBar(content: Text(result['message'] ?? context.l10n.failedToSendInvitation)),
         );
       }
     }
@@ -126,7 +127,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
             ),
           ),
         ),
-        title: Text('Nearby Families', style: AppTextStyles.heading),
+        title: Text(context.l10n.nearbyFamilies, style: AppTextStyles.heading),
       ),
       body: SafeArea(
         child: Column(
@@ -151,10 +152,16 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : _errorMessage != null
-                  ? Center(child: Text(_errorMessage!))
+                  ? Center(
+                      child: Text(
+                        _errorMessage == 'Something went wrong'
+                            ? context.l10n.somethingWentWrong
+                            : _errorMessage!,
+                      ),
+                    )
                   : _filteredFamilies.isEmpty
-                  ? const Center(
-                  child: Text('No families found nearby'))
+                  ? Center(
+                  child: Text(context.l10n.noFamiliesNearby))
                   : ListView.builder(
                 padding: EdgeInsets.symmetric(
                     horizontal: 24.37.w),
@@ -178,7 +185,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
   Widget _buildSearchBar() {
     return AppTextField(
       controller: _searchCtrl,
-      hintText: 'Search by name, school or phone...',
+      hintText: context.l10n.searchFamiliesHint,
       fillColor: Colors.white,
       borderColor: const Color(0xFFD1D5DC),
       borderRadius: 14.22.r,
@@ -223,7 +230,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
             ),
             SizedBox(width: 7.w),
             Text(
-              isActive ? 'Within ${_maxDistanceKm!.toInt()} km' : 'Filter',
+              isActive ? context.l10n.withinKm(_maxDistanceKm!.toInt().toString()) : context.l10n.filter,
               style: AppTextStyles.mark.copyWith(
                 color: isActive ? Colors.white : const Color(0xFF364153),
               ),
@@ -247,7 +254,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
             left: BorderSide(color: Color(0xFF66B2A3), width: 3.81)),
       ),
       child: Text(
-        'You can only invite parents who already added children to their profile.',
+        context.l10n.inviteParentsWithChildrenOnly,
         style:
         AppTextStyles.school.copyWith(color: const Color(0xFF66B2A3)),
       ),
@@ -315,7 +322,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
                       _iconTextRow('assets/icons/school_outlined.svg',
                           f.schoolName),
                     _iconTextRow('assets/icons/carpool_outlined.svg',
-                        '${f.childrenCount} children'),
+                        context.l10n.childrenCountLower(f.childrenCount)),
                   ],
                 ),
               ),
@@ -349,7 +356,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
             children: [
               Expanded(
                 child: PrimaryButton(
-                  text: isSending ? 'Sending...' : 'Invite',
+                  text: isSending ? context.l10n.sending : context.l10n.invite,
                   height: 39.h,
                   fontWeight: FontWeight.w600,
                   onPressed: isSending ? null : () => _onInviteTap(f),
@@ -358,7 +365,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
               SizedBox(width: 12.w),
               Expanded(
                 child: OutlineButton2(
-                  text: 'View Profile',
+                  text: context.l10n.viewProfile,
                   height: 39.h,
                   borderColor: const Color(0xFFD1D5DC),
                   textColor: const Color(0xFF364153),
@@ -430,12 +437,12 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
                 ),
               ),
               SizedBox(height: 20.h),
-              Text('Filter by Distance', style: AppTextStyles.heading),
+              Text(context.l10n.filterByDistance, style: AppTextStyles.heading),
               SizedBox(height: 16.h),
               ...[null, 1.0, 3.0, 5.0].map((distance) {
                 final label = distance == null
-                    ? 'All Families'
-                    : 'Within ${distance.toInt()} km';
+                    ? context.l10n.allFamilies
+                    : context.l10n.withinKm(distance.toInt().toString());
                 final isSelected = _maxDistanceKm == distance;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,

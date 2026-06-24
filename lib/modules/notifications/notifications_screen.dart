@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/rating_screen.dart';
 import 'package:carpooling/modules/inbox/chat_detail_screen.dart';
 import 'package:carpooling/modules/inbox/messages_screen.dart';
@@ -273,7 +274,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (subjectId == null) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Driver info not found in notification')),
+        SnackBar(content: Text(context.l10n.driverInfoNotFound)),
       );
       return;
     }
@@ -282,7 +283,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (myUserId != null && myUserId == subjectId.toString()) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You cannot rate yourself')),
+        SnackBar(content: Text(context.l10n.cannotRateYourself)),
       );
       return;
     }
@@ -294,7 +295,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       MaterialPageRoute(
         builder: (_) => RatingScreen(
           driverInfo: {
-            'name': data['driverName']?.toString() ?? 'Driver',
+            'name': data['driverName']?.toString() ?? context.l10n.driver,
             'avatar': data['driverAvatar']?.toString() ?? '',
             'subjectId': subjectId,
             'userId': subjectId,
@@ -377,14 +378,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final response = await NotificationService.deleteNotification(n.id);
       if (response['success'] != true && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(response['message'] ?? 'Failed to delete')),
+          SnackBar(content: Text(response['message'] ?? context.l10n.failedToDelete)),
         );
         await _fetchNotifications(refresh: true);
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to delete notification')),
+          SnackBar(content: Text(context.l10n.failedToDeleteNotification)),
         );
         await _fetchNotifications(refresh: true);
       }
@@ -408,11 +409,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               scrolledUnderElevation: 0,
               automaticallyImplyLeading: false,
               centerTitle: false,
-              title: Text('Notifications', style: AppTextStyles.heading),
+              title: Text(context.l10n.notifications, style: AppTextStyles.heading),
               actions: [
                 TextButton(
                   onPressed: _markAllRead,
-                  child: Text('Mark all read', style: AppTextStyles.mark),
+                  child: Text(context.l10n.markAllRead, style: AppTextStyles.mark),
                 ),
               ],
               floating: true,
@@ -442,7 +443,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               SliverFillRemaining(
                 child: Center(
                   child: Text(
-                    'No notifications',
+                    context.l10n.noNotifications,
                     style: AppTextStyles.medium.copyWith(color: Colors.grey),
                   ),
                 ),
@@ -475,14 +476,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget _buildToggle() {
     return Row(
       children: [
-        _toggleBtn('All', !_showUnreadOnly, () {
+        _toggleBtn(context.l10n.all, !_showUnreadOnly, () {
           if (!_showUnreadOnly) return;
           setState(() => _showUnreadOnly = false);
           _fetchNotifications(refresh: true);
         }),
         SizedBox(width: 8.w),
         _toggleBtn(
-          'Unread${_totalUnread > 0 ? ' ($_totalUnread)' : ''}',
+          _totalUnread > 0
+              ? context.l10n.unreadCount(_totalUnread)
+              : context.l10n.unreadTab,
           _showUnreadOnly,
               () {
             if (_showUnreadOnly) return;
@@ -634,9 +637,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       final dt = DateTime.parse(createdAt).toLocal();
       final now = DateTime.now();
       final diff = now.difference(dt);
-      if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-      if (diff.inHours < 24) return '${diff.inHours}h ago';
-      return '${diff.inDays}d ago';
+      final l10n = context.l10n;
+      if (diff.inMinutes < 60) return l10n.minutesAgo(diff.inMinutes);
+      if (diff.inHours < 24) return l10n.hoursAgo(diff.inHours);
+      return l10n.daysAgo(diff.inDays);
     } catch (_) {
       return '';
     }

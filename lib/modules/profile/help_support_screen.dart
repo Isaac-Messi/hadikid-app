@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -26,25 +27,15 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   static const String _supportPhone = '+880 1712-345678';
   static const String _supportEmail = 'support@carpool.com';
 
-
-  final List<Map<String, String>> _faqs = [
-    {
-      'q': 'How to create a carpool?',
-      'a': 'Go to the Carpools tab, tap the + button, fill in the details including pickup location, destination, time, and select children. You can also invite other parents before creating the carpool.',
-    },
-    {
-      'q': 'How to invite parents to my carpool?',
-      'a': 'Open your carpool, tap "Members", then tap "Invite Parents". You can search by name, phone, or email.',
-    },
-    {
-      'q': 'How does driver assignment work?',
-      'a': 'Any member of the carpool can become the driver. Open the carpool details and tap "Become a Driver" to assign yourself.',
-    },
-    {
-      'q': 'How does tracking work?',
-      'a': 'Once a trip starts, live tracking is enabled. All carpool members can see the driver\'s location in real time.',
-    },
-  ];
+  List<Map<String, String>> _faqs(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      {'q': l10n.faqCreateCarpoolQuestion, 'a': l10n.faqCreateCarpoolAnswer},
+      {'q': l10n.faqInviteParentsQuestion, 'a': l10n.faqInviteParentsAnswer},
+      {'q': l10n.faqDriverAssignmentQuestion, 'a': l10n.faqDriverAssignmentAnswer},
+      {'q': l10n.faqTrackingQuestion, 'a': l10n.faqTrackingAnswer},
+    ];
+  }
 
   @override
   void dispose() {
@@ -76,7 +67,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     if (result['success'] != true) {
       AppSnackBar.show(
         context: context,
-        message: result['message'] ?? 'Failed to open support chat',
+        message: result['message'] ?? context.l10n.failedToOpenSupportChat,
         backgroundColor: Colors.red,
       );
       return;
@@ -88,7 +79,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     if (conversationId == null || conversationId.isEmpty) {
       AppSnackBar.show(
         context: context,
-        message: 'Support conversation not found',
+        message: context.l10n.supportConversationNotFound,
         backgroundColor: Colors.red,
       );
       return;
@@ -96,7 +87,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
     final image = data['image'];
     final imageUrl = image is Map ? image['url']?.toString() ?? '' : '';
-    final chatName = data['name']?.toString() ?? 'Customer Support';
+    final chatName = data['name']?.toString() ?? context.l10n.customerSupport;
 
     Navigator.push(
       context,
@@ -128,7 +119,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     if (!mounted) return;
     AppSnackBar.show(
       context: context,
-      message: 'Could not open phone dialer',
+      message: context.l10n.couldNotOpenPhoneDialer,
       backgroundColor: Colors.red,
     );
   }
@@ -137,8 +128,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     final uri = Uri(
       scheme: 'mailto',
       path: _supportEmail,
-      queryParameters: const {
-        'subject': 'HadiKid Support Request',
+      queryParameters: {
+        'subject': context.l10n.hadikidSupportRequest,
       },
     );
 
@@ -150,7 +141,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     if (!mounted) return;
     AppSnackBar.show(
       context: context,
-      message: 'Could not open email app',
+      message: context.l10n.couldNotOpenEmailApp,
       backgroundColor: Colors.red,
     );
   }
@@ -209,6 +200,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -227,7 +220,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                           color: Color(0xFFF3F4F6),
                           shape: BoxShape.circle),
                       child: Icon(Icons.arrow_back, size: 22.sp, color: const Color(0xFF364153))))),
-          title: Text('Help & Support', style: AppTextStyles.heading),
+          title: Text(l10n.helpAndSupport, style: AppTextStyles.heading),
 
           bottom: PreferredSize(
               preferredSize: const Size.fromHeight(2.0),
@@ -265,6 +258,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   // ─── FAQ ──────────────────────────────────────────────────────
   Widget _buildFaq() {
+    final l10n = context.l10n;
+    final faqs = _faqs(context);
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.32.w),
@@ -294,14 +290,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 'assets/icons/help_outline.svg', width: 20.sp, height: 20.sp,
                 colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn)),
               SizedBox(width: 8.w),
-              Text('Frequently Asked Questions',
+              Text(l10n.frequentlyAskedQuestions,
                   style: AppTextStyles.tagline),
             ],
           ),
           SizedBox(height: 16.25.h),
 
           //  প্রতিটা FAQ আলাদা inner card এ
-          ..._faqs.asMap().entries.map((e) {
+          ...faqs.asMap().entries.map((e) {
             final i = e.key;
             final faq = e.value;
             final isOpen = _expandedFaq == i;
@@ -367,6 +363,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   // ─── Contact Support ──────────────────────────────────────────
   Widget _buildContactSupport() {
+    final l10n = context.l10n;
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.32.w),
@@ -396,7 +394,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   'assets/icons/chat.svg', width: 20.sp, height: 20.sp,
                   colorFilter: const ColorFilter.mode(Color(0xFF009966), BlendMode.srcIn)),
               SizedBox(width: 8.w),
-              Text('Contact Support',
+              Text(l10n.contactSupport,
                   style: AppTextStyles.tagline),
             ],
           ),
@@ -407,8 +405,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             svgPath: 'assets/icons/chat.svg',
             iconColor: AppColors.primary,
             bgColor: const Color(0xFFEFF6FF),
-            title: 'Live Chat Support',
-            sub: 'Chat with our support team',
+            title: l10n.liveChatSupport,
+            sub: l10n.chatWithSupportTeam,
             onTap: _openLiveChat,
           ),
 
@@ -418,7 +416,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             svgPath: 'assets/icons/email_outlined.svg',
             iconColor: const Color(0xFF9810FA),
             bgColor: const Color(0xFFFAF5FF),
-            title: 'Email Support',
+            title: l10n.emailSupport,
             sub: _supportEmail,
             onTap: _emailSupport,
           ),
@@ -429,7 +427,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             svgPath: 'assets/icons/phone_outlined.svg',
             iconColor: const Color(0xFF009966),
             bgColor: const Color(0xFFECFDF5),
-            title: 'Call Support',
+            title: l10n.callSupport,
             sub: _supportPhone,
             onTap: _callSupport,
           ),
@@ -479,10 +477,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   // ─── Legal Information ────────────────────────────────────────
   Widget _buildLegal() {
+    final l10n = context.l10n;
     final items = [
-      {'svg': 'assets/icons/privacy.svg', 'label': 'Privacy Policy'},
-      {'svg': 'assets/icons/description_outlined.svg', 'label': 'Terms of Service'},
-      {'svg': 'assets/icons/carpool_outlined.svg', 'label': 'Community Guidelines'},
+      {'svg': 'assets/icons/privacy.svg', 'id': LegalDocumentScreen.privacyPolicyId, 'label': l10n.privacyPolicy},
+      {'svg': 'assets/icons/description_outlined.svg', 'id': LegalDocumentScreen.termsOfServiceId, 'label': l10n.termsOfService},
+      {'svg': 'assets/icons/carpool_outlined.svg', 'id': LegalDocumentScreen.communityGuidelinesId, 'label': l10n.communityGuidelines},
     ];
 
     return Container(
@@ -514,7 +513,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   'assets/icons/description_outlined.svg', width: 20.sp, height: 20.sp,
                   colorFilter: const ColorFilter.mode(Color(0xFF4A5565), BlendMode.srcIn)),
               SizedBox(width: 8.w),
-              Text('Legal Information',
+              Text(l10n.legalInformation,
                   style: AppTextStyles.tagline),
             ],
           ),
@@ -531,7 +530,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     context,
                     MaterialPageRoute(
                       builder: (_) => LegalDocumentScreen(
-                        title: item['label'] as String,
+                        documentId: item['id'] as String,
                       ),
                     ),
                   ),
@@ -653,6 +652,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   // ─── App Information ──────────────────────────────────────────
   Widget _buildAppInfo() {
+    final l10n = context.l10n;
+
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.32.w),
@@ -683,18 +684,18 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                   colorFilter: const ColorFilter.mode(Color(0xFF4A5565), BlendMode.srcIn)),
 
               SizedBox(width: 8.w),
-              Text('App Information',
+              Text(l10n.appInformation,
                   style: AppTextStyles.tagline),
             ],
           ),
           SizedBox(height: 16.25.h),
 
           //  App Version row
-          _infoRow('App Version', '2.4.1'),
+          _infoRow(l10n.appVersion, '2.4.1'),
           SizedBox(height: 12.19.h),
 
           //  Last Updated row
-          _infoRow('Last Updated', 'May 10, 2026'),
+          _infoRow(l10n.lastUpdated, 'May 10, 2026'),
           SizedBox(height: 12.19.h),
 
           //  Up to date button
@@ -702,7 +703,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             onTap: () {
               AppSnackBar.show(
                 context: context,
-                message: "Your app is already up to date!",
+                message: l10n.appAlreadyUpToDate,
                 backgroundColor: const Color(0xFF007A55),
                 position: SnackPosition.bottom,
               );
@@ -725,7 +726,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       colorFilter: const ColorFilter.mode(Color(0xFF007A55), BlendMode.srcIn)),
                   SizedBox(width: 6.w),
                   Text(
-                      'Up to date',
+                      l10n.upToDate,
                       style: AppTextStyles.cs.copyWith(color: const Color(0xFF007A55))),
                 ],
               ),

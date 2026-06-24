@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -41,8 +42,25 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     if (mounted) setState(() {});
   }
 
+  String _languageLabel(BuildContext context) =>
+      _settings.languageCode == 'tr'
+          ? context.l10n.languageTurkish
+          : context.l10n.languageEnglish;
+
+  String _mapTypeLabel(BuildContext context) =>
+      _settings.mapType == 'satellite'
+          ? context.l10n.mapTypeSatellite
+          : context.l10n.mapTypeStandard;
+
+  String _gpsAccuracyLabel(BuildContext context) =>
+      _settings.gpsAccuracy == 'low'
+          ? context.l10n.gpsAccuracyLow
+          : context.l10n.gpsAccuracyHigh;
+
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor:const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -63,7 +81,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               child: Icon( Icons.arrow_back, size: 22.sp,
                 color: const Color(0xFF364153))))),
 
-        title: Text( 'App Settings',
+        title: Text(l10n.appSettings,
           style: AppTextStyles.heading)),
 
         body: Column(
@@ -82,15 +100,15 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             _buildSection(
               svgIconPath: 'assets/icons/notification_outlined.svg',
               iconColor: const Color(0xFF66B2A3),
-              title: 'Notifications',
+              title: l10n.notifications,
               children: [
-                _toggleItem('assets/icons/notification_outlined.svg', 'Push Notifications', _settings.pushNotifications,
+                _toggleItem('assets/icons/notification_outlined.svg', l10n.pushNotifications, _settings.pushNotifications,
                         (v) => _settings.setPushNotifications(v)),
-                _toggleItem('assets/icons/chat.svg', 'Chat Notifications', _settings.chatNotifications,
+                _toggleItem('assets/icons/chat.svg', l10n.chatNotifications, _settings.chatNotifications,
                         (v) => _settings.setChatNotifications(v)),
-                _toggleItem('assets/icons/clock.svg', 'Ride Reminders', _settings.rideReminders,
+                _toggleItem('assets/icons/clock.svg', l10n.rideReminders, _settings.rideReminders,
                         (v) => _settings.setRideReminders(v)),
-                _toggleItem('assets/icons/volume.svg', 'Sound & Vibration', _settings.soundVibration,
+                _toggleItem('assets/icons/volume.svg', l10n.soundAndVibration, _settings.soundVibration,
                         (v) => _settings.setSoundVibration(v)),
               ],
             ).animate().fadeIn(delay: 100.ms, duration: 300.ms),
@@ -101,9 +119,9 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             _buildSection(
               svgIconPath: 'assets/icons/wb_sunny_outlined.svg',
               iconColor: const Color(0xFFE17100),
-              title: 'Appearance',
+              title: l10n.appearance,
               children: [
-                _arrowItem('assets/icons/language.svg', 'Language', _settings.languageLabel, () {
+                _arrowItem('assets/icons/language.svg', l10n.language, _languageLabel(context), () {
                   _settings.toggleLanguage();
                 }),
               ],
@@ -114,12 +132,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             // Live Tracking
             _buildSection(
               iconColor: Colors.transparent,
-              title: 'Live Tracking',
+              title: l10n.liveTracking,
               titleColor: const Color(0xFF0C0C0C),
               titleBg: const Color(0xFFC8EBE4),
               children: [
                 SizedBox(height: 24.h),
-                _toggleItem(null, 'Child Pickup / Drop-off',
+                _toggleItem(null, l10n.childPickupDropoff,
                     labelColor:const Color(0xFF0C0C0C),
                     _settings.childPickupDropoff,
                         (v) => _settings.setChildPickupDropoff(v)),
@@ -132,12 +150,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             _buildSection(
               svgIconPath: 'assets/icons/map_outlined.svg',
               iconColor:const Color(0xFF009966),
-              title: 'Map Preferences',
+              title: l10n.mapPreferences,
               children: [
-                _arrowItem('assets/icons/map_outlined.svg', 'Default Map Type', _settings.mapTypeLabel, () {
+                _arrowItem('assets/icons/map_outlined.svg', l10n.defaultMapType, _mapTypeLabel(context), () {
                   _settings.toggleMapType();
                 }),
-                _arrowItem('assets/icons/gps_fixed.svg', 'GPS Accuracy', _settings.gpsAccuracyLabel, () {
+                _arrowItem('assets/icons/gps_fixed.svg', l10n.gpsAccuracy, _gpsAccuracyLabel(context), () {
                   _settings.toggleGpsAccuracy();
                 }),
               ],
@@ -148,13 +166,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             // Account
             _buildSection(
               iconColor: Colors.transparent,
-              title: 'Account',
+              title: l10n.account,
               children: [
                const LogoutButton(backgroundColor: Color(0xFFFFFBEB)),
                 SizedBox(height: 8.h),
                 _buildDeleteBtn(),
               ],
             ).animate().fadeIn(delay: 300.ms, duration: 300.ms),
+
 
             SizedBox(height: 20.h),
           ],
@@ -302,6 +321,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   }
 
   Widget _buildDeleteBtn() {
+    final l10n = context.l10n;
+
     return GestureDetector(
       onTap: () => _confirmDeleteAccount(),
       child: Container(
@@ -316,7 +337,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             SvgPicture.asset('assets/icons/delete_account.svg', width: 22.sp, height: 22.sp,
               colorFilter: const ColorFilter.mode( Color(0xFFC10007), BlendMode.srcIn)),
             SizedBox(width: 8.w),
-            Text('Delete Account',
+            Text(l10n.deleteAccount,
+                textAlign: TextAlign.center,
                 style: AppTextStyles.display.copyWith(color: const Color(0xFFC10007),fontWeight: FontWeight.w600)),
           ],
         ),
@@ -325,6 +347,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
   }
 
   void _confirmDeleteAccount() {
+    final l10n = context.l10n;
+
     showDialog(
       context: context,
       builder: (_) => Dialog(
@@ -336,10 +360,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
             children: [
               Icon(Icons.warning_amber, color: Colors.red, size: 40.sp),
               SizedBox(height: 12.h),
-              Text('Delete Account', style: AppTextStyles.large),
+              Text(
+                l10n.deleteAccount,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.large,
+              ),
               SizedBox(height: 8.h),
               Text(
-                'Are you sure you want to delete your account? This action cannot be undone.',
+                l10n.deleteAccountConfirmMessage,
                 textAlign: TextAlign.center,
                 style: AppTextStyles.medium,
               ),
@@ -354,7 +382,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                             borderRadius: BorderRadius.circular(8.r)),
                       ),
                       onPressed: () => Navigator.pop(context),
-                      child: Text('Cancel', style: AppTextStyles.medium),
+                      child: Text(
+                        l10n.cancel,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.medium,
+                      ),
                     ),
                   ),
                   SizedBox(width: 12.w),
@@ -386,7 +418,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                               Navigator.pop(context);
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                  content: Text(result['message'] ?? 'Delete failed'),
+                                  content: Text(result['message'] ?? l10n.deleteFailed),
                                   backgroundColor: Colors.red,
                                 ),
                               );
@@ -401,9 +433,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                               strokeWidth: 2,
                             ),
                           )
-                              : Text('Delete',
-                              style: AppTextStyles.medium
-                                  .copyWith(color: Colors.white)),
+                              : Text(
+                                  l10n.delete,
+                                  textAlign: TextAlign.center,
+                                  style: AppTextStyles.medium
+                                      .copyWith(color: Colors.white)),
                         );
                       },
                     ),

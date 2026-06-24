@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -52,7 +53,7 @@ class CarpoolActionButtons extends StatelessWidget {
   Widget _mapButton(BuildContext context) {
     return _actionBtn(
       svgPath: 'assets/icons/location.svg',
-      label: 'Map',
+      label: context.l10n.map,
       backgroundColor: const Color(0xFFFAF5FF),
       borderColor: const Color(0xFF8200DB),
       iconColor: const Color(0xFF8200DB),
@@ -68,7 +69,7 @@ class CarpoolActionButtons extends StatelessWidget {
   Widget _callButton(BuildContext context) {
     return _actionBtn(
       svgPath: 'assets/icons/phone_outlined.svg',
-      label: 'Call',
+      label: context.l10n.call,
       iconColor: const Color(0xFF007A55),
       backgroundColor: const Color(0xFFECFDF5),
       borderColor: const Color(0xFF007A55),
@@ -97,7 +98,7 @@ class CarpoolActionButtons extends StatelessWidget {
     if (phone == null || phone.trim().isEmpty) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Driver phone number not available')),
+        SnackBar(content: Text(context.l10n.driverPhoneNotAvailable)),
       );
       return;
     }
@@ -112,7 +113,7 @@ class CarpoolActionButtons extends StatelessWidget {
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Could not open phone dialer')),
+      SnackBar(content: Text(context.l10n.couldNotOpenPhoneDialer)),
     );
   }
 
@@ -120,7 +121,7 @@ class CarpoolActionButtons extends StatelessWidget {
   Widget _messageButton(BuildContext context) {
     return _actionBtn(
       svgPath: 'assets/icons/chat.svg',
-      label: 'Message',
+      label: context.l10n.message,
       backgroundColor: const Color(0xFFEFF6FF),
       iconColor: const Color(0xFF66B2A3),
       borderColor: const Color(0xFF66B2A3),
@@ -134,7 +135,7 @@ class CarpoolActionButtons extends StatelessWidget {
     if (conversationId == null || conversationId.isEmpty) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Chat not available for this carpool')),
+        SnackBar(content: Text(context.l10n.chatNotAvailable)),
       );
       return;
     }
@@ -143,16 +144,19 @@ class CarpoolActionButtons extends StatelessWidget {
 
     if (!context.mounted) return;
 
+    final l10n = context.l10n;
+    final chatName = carpool['title']?.toString() ?? l10n.carpoolChat;
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ChatDetailScreen(
-          chatName: carpool['title']?.toString() ?? 'Carpool Chat',
+          chatName: chatName,
           conversationId: conversationId,
           myUserId: myUserId,
           chatData: {
             'id': conversationId,
-            'name': carpool['title']?.toString() ?? 'Carpool Chat',
+            'name': chatName,
             'image': carpool['driver_avatar']?.toString() ?? '',
           },
         ),
@@ -163,7 +167,7 @@ class CarpoolActionButtons extends StatelessWidget {
   Widget _shareButton(BuildContext context) {
     return _actionBtn(
       svgPath: 'assets/icons/share.svg',
-      label: 'Share',
+      label: context.l10n.share,
       backgroundColor: const Color(0xFFFAF5FF),
       borderColor: const Color(0xFF8200DB),
       iconColor: const Color(0xFF8200DB),
@@ -172,23 +176,24 @@ class CarpoolActionButtons extends StatelessWidget {
   }
 
   Future<void> _shareTrip(BuildContext context) async {
-    final title = carpool['title']?.toString() ?? 'Carpool Trip';
-    final driver = carpool['driver']?.toString() ?? 'Driver';
+    final l10n = context.l10n;
+    final title = carpool['title']?.toString() ?? l10n.carpoolTrip;
+    final driver = carpool['driver']?.toString() ?? l10n.driver;
     final id = carpool['carpoolId']?.toString() ??
         carpool['id']?.toString() ??
         '';
     if (id.isEmpty) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Carpool id not found')),
+        SnackBar(content: Text(context.l10n.carpoolIdNotFound)),
       );
       return;
     }
     final deepLink = 'hadikid://carpool/$id';
     final shareText =
-        'Track my carpool: $title\n'
-        'Driver: $driver\n\n'
-        'Open in HadiKid:\n'
+        '${l10n.shareTrackCarpool(title)}\n'
+        '${l10n.driverLabel(driver)}\n\n'
+        '${l10n.openInHadikid}\n'
         '$deepLink';
     await Share.share(shareText, subject: title);
   }

@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -11,15 +12,17 @@ import '../../widgets/app_buttons.dart';
 class HowItWorksScreen extends StatelessWidget {
   const HowItWorksScreen({super.key});
 
-  static const _steps = [
-    ('Step - 01:', 'Create a carpool between two points.'),
-    ('Step - 02:', 'Invite your friends to carpool with you.'),
-    ('Step - 03:', 'Friends join and add their child\'s location.'),
-    ('Step - 04:', 'Parents Volunteer to Drive. We Send reminders and optimized routes.'),
+  List<(String, String)> _steps(BuildContext context) => [
+    (context.l10n.step01Title, context.l10n.step01Desc),
+    (context.l10n.step02Title, context.l10n.step02Desc),
+    (context.l10n.step03Title, context.l10n.step03Desc),
+    (context.l10n.step04Title, context.l10n.step04Desc),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final steps = _steps(context);
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
@@ -29,7 +32,7 @@ class HowItWorksScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(height: 12.h),
-              Text('How It Works',
+              Text(context.l10n.howItWorks,
                   style: AppTextStyles.headlineLarge.copyWith(height: 1.2)),
 
               SizedBox(height: 16.h),
@@ -37,10 +40,10 @@ class HowItWorksScreen extends StatelessWidget {
               ListView.separated(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                  itemCount: _steps.length,
+                  itemCount: steps.length,
                   separatorBuilder: (_, __) => SizedBox(height: 16.h),
                   itemBuilder: (context, i) {
-                    final (title, desc) = _steps[i];
+                    final (title, desc) = steps[i];
                     return _StepTile(title: title, description: desc, index: i)
                         .animate()
                         .fadeIn(delay: Duration(milliseconds: 100 * i), duration: 400.ms)
@@ -51,12 +54,12 @@ class HowItWorksScreen extends StatelessWidget {
               SizedBox(height: 20.h),
 
               PrimaryButton(
-                text: 'Next',
+                text: context.l10n.next,
                   onPressed: () => context.push(AppRoutes.signUp)),
 
               SizedBox(height: 20.h),
               PrimaryButton(
-                text: 'Explore',
+                text: context.l10n.explore,
                 onPressed: () => context.push(AppRoutes.explore),
               ),
                SizedBox(height: 8.h),

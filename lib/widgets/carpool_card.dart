@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../modules/carpools/carpool_detail_screen.dart';
 import '../modules/carpools/helpers/carpool_invite_helper.dart';
+import '../modules/carpools/helpers/carpool_l10n_helper.dart';
 
 class CarpoolCard extends StatelessWidget {
   final Map<String, dynamic> carpool;
@@ -18,7 +20,7 @@ class CarpoolCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = _CarpoolCardViewData.fromMap(carpool);
+    final data = _CarpoolCardViewData.fromMap(carpool, context.l10n);
 
     final hasDriver = data.driver.toLowerCase() != 'no driver';
 
@@ -46,7 +48,7 @@ class CarpoolCard extends StatelessWidget {
       onTap: () async {
         if (data.id.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Carpool id not found')),
+            SnackBar(content: Text(context.l10n.carpoolIdNotFound)),
           );
           return;
         }
@@ -96,7 +98,10 @@ class CarpoolCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
-                    data.displayStatus,
+                    CarpoolL10nHelper.displayStatus(
+                      context.l10n,
+                      data.displayStatus,
+                    ),
                     style: AppTextStyles.status.copyWith(
                       color: badgeTextColor,
                     ),
@@ -118,7 +123,9 @@ class CarpoolCard extends StatelessWidget {
                 ),
                 SizedBox(width: 4.w),
                 Text(
-                  data.date,
+                  data.date == 'Date TBD'
+                      ? context.l10n.dateTbd
+                      : data.date,
                   style: AppTextStyles.school.copyWith(
                     color: const Color(0xFF4A5565),
                   ),
@@ -185,7 +192,7 @@ class CarpoolCard extends StatelessWidget {
                 ),
                 SizedBox(width: 5.w),
                 Text(
-                  '${data.parents} parents',
+                  context.l10n.parentsCount(data.parents),
                   style: AppTextStyles.school.copyWith(
                     color: const Color(0xFF364153),
                   ),
@@ -202,7 +209,7 @@ class CarpoolCard extends StatelessWidget {
                 ),
                 SizedBox(width: 5.w),
                 Text(
-                  '${data.children} children',
+                  context.l10n.childrenCountLower(data.children),
                   style: AppTextStyles.school.copyWith(
                     color: const Color(0xFF364153),
                   ),
@@ -231,7 +238,10 @@ class CarpoolCard extends StatelessWidget {
                       ),
                       SizedBox(width: 4.w),
                       Text(
-                        data.driver,
+                        CarpoolL10nHelper.displayDriver(
+                          context.l10n,
+                          data.driver,
+                        ),
                         style: AppTextStyles.school.copyWith(
                           color: driverTextColor,
                         ),
@@ -273,7 +283,10 @@ class _CarpoolCardViewData {
     required this.isActive,
   });
 
-  factory _CarpoolCardViewData.fromMap(Map<String, dynamic> c) {
+  factory _CarpoolCardViewData.fromMap(
+    Map<String, dynamic> c,
+    AppLocalizations l10n,
+  ) {
     final id = c['id']?.toString() ?? c['carpoolId']?.toString() ?? '';
     final repeatRule = c['repeatRule'] as Map<String, dynamic>? ?? {};
 
@@ -291,6 +304,7 @@ class _CarpoolCardViewData {
         title: c['title']?.toString() ?? 'Carpool',
         date: _formatDate(
           repeatRule,
+          l10n,
           fallback: c['date']?.toString(),
         ),
         from: c['from']?.toString() ?? '',
@@ -320,7 +334,7 @@ class _CarpoolCardViewData {
     return _CarpoolCardViewData(
       id: id,
       title: c['title']?.toString() ?? 'Carpool',
-      date: _formatDate(repeatRule),
+      date: _formatDate(repeatRule, l10n),
       from: pickup['addressLine1']?.toString() ?? '',
       to: dropoff['addressLine1']?.toString() ?? '',
       parents: stats.parents,
@@ -419,7 +433,8 @@ class _CarpoolCardViewData {
   }
 
   static String _formatDate(
-      Map<String, dynamic> repeatRule, {
+      Map<String, dynamic> repeatRule,
+      AppLocalizations l10n, {
         String? fallback,
       }) {
     final timeOfDay = repeatRule['timeOfDay']?.toString() ?? '';
@@ -429,7 +444,7 @@ class _CarpoolCardViewData {
     if (startDateRaw.isNotEmpty) {
       final parsed = DateTime.tryParse(startDateRaw)?.toLocal();
       if (parsed != null) {
-        final dateLabel = _formatDateLabel(parsed);
+        final dateLabel = CarpoolL10nHelper.formatDateLabel(l10n, parsed);
         return formattedTime.isNotEmpty
             ? '$dateLabel • $formattedTime'
             : dateLabel;
@@ -437,20 +452,24 @@ class _CarpoolCardViewData {
     }
 
     if (fallback != null && fallback.trim().isNotEmpty) {
-      return _formatFallbackDate(fallback, formattedTime);
+      return _formatFallbackDate(fallback, formattedTime, l10n);
     }
 
     if (formattedTime.isNotEmpty) return formattedTime;
-    return 'Date TBD';
+    return l10n.dateTbd;
   }
 
-  static String _formatFallbackDate(String raw, String formattedTime) {
+  static String _formatFallbackDate(
+    String raw,
+    String formattedTime,
+    AppLocalizations l10n,
+  ) {
     final parts = raw.split('•').map((e) => e.trim()).toList();
 
     if (parts.isNotEmpty) {
       final parsed = DateTime.tryParse(parts.first)?.toLocal();
       if (parsed != null) {
-        final dateLabel = _formatDateLabel(parsed);
+        final dateLabel = CarpoolL10nHelper.formatDateLabel(l10n, parsed);
         final time = formattedTime.isNotEmpty
             ? formattedTime
             : (parts.length > 1 ? _formatTime(parts[1]) : '');
@@ -459,23 +478,6 @@ class _CarpoolCardViewData {
     }
 
     return raw;
-  }
-
-  static String _formatDateLabel(DateTime date) {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final tripDate = DateTime(date.year, date.month, date.day);
-    final diff = tripDate.difference(today).inDays;
-
-    if (diff == 0) return 'Today';
-    if (diff == 1) return 'Tomorrow';
-    if (diff == -1) return 'Yesterday';
-
-    const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
   }
 
   static String _formatTime(String timeOfDay) {

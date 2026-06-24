@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/place_picker_map_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -17,6 +18,7 @@ import '../../widgets/app_text_field.dart';
 import 'contact_list_screen.dart';
 import 'helpers/carpool_invite_helper.dart';
 import 'helpers/create_carpool_form_helper.dart';
+import 'helpers/carpool_l10n_helper.dart';
 import 'models/invited_parent_item.dart';
 import 'widgets/checkbox_list_item.dart';
 import 'widgets/create_carpool_invite_section.dart';
@@ -131,7 +133,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     } else {
       AppSnackBar.show(
         context: context,
-        message: result['message'] ?? 'Failed to load carpool details',
+        message: result['message'] ?? context.l10n.failedToLoadCarpoolDetails,
         backgroundColor: Colors.redAccent,
       );
       if (widget.carpoolToEdit != null) {
@@ -216,7 +218,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => PlacePickerMapScreen(
-          title: isPickup ? 'Pickup Location' : 'Destination',
+          title: isPickup ? context.l10n.pickupLocation : context.l10n.destination,
           initialQuery: initial,
           initialLat: (data['latitude'] as num?)?.toDouble(),
           initialLng: (data['longitude'] as num?)?.toDouble(),
@@ -246,7 +248,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     if (address.trim().isEmpty) {
       AppSnackBar.show(
         context: context,
-        message: 'Please select $fieldLabel',
+        message: context.l10n.pleaseSelectField(fieldLabel),
         backgroundColor: Colors.redAccent,
       );
       return false;
@@ -255,7 +257,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     if (!CreateCarpoolFormHelper.hasCoordinates(data)) {
       AppSnackBar.show(
         context: context,
-        message: 'Please select $fieldLabel from search to set map location',
+        message: context.l10n.pleaseSelectFieldFromSearch(fieldLabel),
         backgroundColor: Colors.redAccent,
       );
       return false;
@@ -273,7 +275,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       print('BLOCKED: title empty');
       AppSnackBar.show(
         context: context,
-        message: 'Please enter a carpool title',
+        message: context.l10n.pleaseEnterCarpoolTitle,
         backgroundColor: Colors.redAccent,
       );
       return;
@@ -282,7 +284,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     if (!_validateLocation(
       address: _pickupCtrl.text,
       data: _pickupData,
-      fieldLabel: 'pickup location',
+      fieldLabel: context.l10n.pickupLocationLower,
     )) {
       print('BLOCKED: pickup validation failed');
       print('PICKUP TEXT: ${_pickupCtrl.text}');
@@ -293,7 +295,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     if (!_validateLocation(
       address: _destCtrl.text,
       data: _dropoffData,
-      fieldLabel: 'destination',
+      fieldLabel: context.l10n.destination,
     )) {
       print('BLOCKED: destination validation failed');
       print('DEST TEXT: ${_destCtrl.text}');
@@ -311,7 +313,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         );
         AppSnackBar.show(
           context: context,
-          message: 'Please select Date, Start Time, and Arrival Time',
+          message: context.l10n.pleaseSelectDateAndTimes,
           backgroundColor: Colors.red,
         );
         return;
@@ -320,7 +322,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         print('BLOCKED: schedule empty');
         AppSnackBar.show(
           context: context,
-          message: 'Please select a schedule',
+          message: context.l10n.pleaseSelectSchedule,
           backgroundColor: Colors.red,
         );
         return;
@@ -329,7 +331,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         print('BLOCKED: no child selected');
         AppSnackBar.show(
           context: context,
-          message: 'Please select at least one child',
+          message: context.l10n.pleaseSelectAtLeastOneChild,
           backgroundColor: Colors.red,
         );
         return;
@@ -338,7 +340,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         print('BLOCKED: custom schedule but no days');
         AppSnackBar.show(
           context: context,
-          message: 'Please select at least one day for custom schedule',
+          message: context.l10n.pleaseSelectCustomDays,
           backgroundColor: Colors.red,
         );
         return;
@@ -349,7 +351,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       print('BLOCKED: carpool id missing in edit mode');
       AppSnackBar.show(
         context: context,
-        message: 'Carpool id not found',
+        message: context.l10n.carpoolIdNotFound,
         backgroundColor: Colors.redAccent,
       );
       return;
@@ -421,8 +423,8 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       AppSnackBar.show(
         context: context,
         message: _isEditing
-            ? 'Carpool updated successfully'
-            : 'Carpool created successfully',
+            ? context.l10n.carpoolUpdatedSuccess
+            : context.l10n.carpoolCreatedSuccess,
         backgroundColor: AppColors.primary,
       );
       Navigator.pop(context, true);
@@ -431,8 +433,8 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         context: context,
         message: result['message'] ??
             (_isEditing
-                ? 'Failed to update carpool'
-                : 'Failed to create carpool'),
+                ? context.l10n.failedToUpdateCarpool
+                : context.l10n.failedToCreateCarpool),
         backgroundColor: Colors.redAccent,
       );
     }
@@ -547,7 +549,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     if (userId == null || userId.isEmpty) {
       AppSnackBar.show(
         context: context,
-        message: 'Cannot cancel invite — user id missing',
+        message: context.l10n.cannotCancelInviteUserIdMissing,
         backgroundColor: Colors.redAccent,
       );
       return;
@@ -567,13 +569,13 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       });
       AppSnackBar.show(
         context: context,
-        message: 'Invite cancelled',
+        message: context.l10n.inviteCancelled,
         backgroundColor: AppColors.primary,
       );
     } else {
       AppSnackBar.show(
         context: context,
-        message: result['message'] ?? 'Failed to cancel invite',
+        message: result['message'] ?? context.l10n.failedToCancelInvite,
         backgroundColor: Colors.redAccent,
       );
     }
@@ -608,7 +610,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
           ),
         ),
         title: Text(
-          _isEditing ? 'Edit Carpool' : 'Create Carpool',
+          _isEditing ? context.l10n.editCarpool : context.l10n.createCarpool,
           style: AppTextStyles.heading,
         ),
         bottom: PreferredSize(
@@ -628,11 +630,11 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildLabel('Event Title'),
+                  _buildLabel(context.l10n.eventTitle),
                   SizedBox(height: 8.36.h),
                   AppTextField(
                     controller: _titleCtrl,
-                    hintText: 'E.g., Morning School Run',
+                    hintText: context.l10n.eventTitleHint,
                     inputFormatters: [LengthLimitingTextInputFormatter(50)],
                     fillColor: _editableFillColor,
                     borderColor: const Color(0xFFD1D5DC),
@@ -640,17 +642,17 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
                   ),
                   SizedBox(height: 20.h),
                   _buildLocationField(
-                    label: 'Pickup Location',
+                    label: context.l10n.pickupLocation,
                     controller: _pickupCtrl,
-                    hint: 'Search pickup address',
+                    hint: context.l10n.searchPickupAddress,
                     iconColor: const Color(0xFF009966),
                     isPickup: true,
                   ),
                   SizedBox(height: 20.h),
                   _buildLocationField(
-                    label: 'Destination',
+                    label: context.l10n.destination,
                     controller: _destCtrl,
-                    hint: 'Search destination address',
+                    hint: context.l10n.searchDestinationAddress,
                     iconColor: const Color(0xFFE7000B),
                     isPickup: false,
                   ),
@@ -665,23 +667,23 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
                   SizedBox(height: 20.h),
                   _buildArrivalTimeField(),
                   SizedBox(height: 20.h),
-                  _buildLabel('Calendar'),
+                  _buildLabel(context.l10n.calendar),
                   SizedBox(height: 12.56.h),
-                  _buildScheduleSelector(),
+                  _buildScheduleSelector(context),
                   SizedBox(height: 16.h),
                   if (_selectedSchedule == 'Custom') ...[
-                    _buildDaysSelector(),
+                    _buildDaysSelector(context),
                     SizedBox(height: 20.h),
                   ],
-                  _buildLabel('Select Children Attending'),
+                  _buildLabel(context.l10n.selectChildrenAttending),
                   SizedBox(height: 12.56.h),
-                  _buildChildrenSelector(),
+                  _buildChildrenSelector(context),
                   SizedBox(height: 20.h),
-                  _buildLabel('Notes (Optional)'),
+                  _buildLabel(context.l10n.notesOptional),
                   SizedBox(height: 8.36.h),
                   AppTextField(
                     controller: _notesCtrl,
-                    hintText: 'Add any additional information...',
+                    hintText: context.l10n.notesHint,
                     inputFormatters: [LengthLimitingTextInputFormatter(300)],
                     maxLines: 4,
                     fillColor: _editableFillColor,
@@ -697,7 +699,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
                     onRemove: _removeInvitedParent,
                   ),
                   PrimaryButton(
-                    text: _isEditing ? 'Update Carpool' : 'Create Carpool',
+                    text: _isEditing ? context.l10n.updateCarpool : context.l10n.createCarpool,
                     fontWeight: FontWeight.w600,
                     onPressed: (_isSubmitting || _isLoadingDetails)
                         ? null
@@ -768,10 +770,10 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildLabel('Date'),
+        _buildLabel(context.l10n.date),
         SizedBox(height: 8.36.h),
         AppTextField(
-          hintText: _selectedDate.isEmpty ? 'mm/dd/yyyy' : _selectedDate,
+          hintText: _selectedDate.isEmpty ? context.l10n.datePlaceholder : _selectedDate,
           readOnly: true,
           onTap: _isEditing ? null : _pickDate,
           fillColor: _isEditing ? _readOnlyFillColor : _editableFillColor,
@@ -795,10 +797,10 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildLabel('Start Time'),
+        _buildLabel(context.l10n.startTime),
         SizedBox(height: 8.36.h),
         AppTextField(
-          hintText: _selectedStartTime.isEmpty ? '--:--' : _selectedStartTime,
+          hintText: _selectedStartTime.isEmpty ? context.l10n.timePlaceholder : _selectedStartTime,
           readOnly: true,
           onTap: _isEditing ? null : () => _pickTime(false),
           fillColor: _isEditing ? _readOnlyFillColor : _editableFillColor,
@@ -822,11 +824,11 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildLabel('Estimated Arrival Time'),
+        _buildLabel(context.l10n.estimatedArrivalTime),
         SizedBox(height: 8.36.h),
         AppTextField(
           hintText:
-          _selectedArrivalTime.isEmpty ? '--:--' : _selectedArrivalTime,
+          _selectedArrivalTime.isEmpty ? context.l10n.timePlaceholder : _selectedArrivalTime,
           readOnly: true,
           onTap: _isEditing ? null : () => _pickTime(true),
           fillColor: _isEditing ? _readOnlyFillColor : _editableFillColor,
@@ -846,14 +848,14 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     );
   }
 
-  Widget _buildScheduleSelector() {
+  Widget _buildScheduleSelector(BuildContext context) {
     return Opacity(
       opacity: _isEditing ? 0.6 : 1,
       child: Column(
         children: _schedules
             .map(
               (s) => CheckboxListItem(
-            label: s,
+            label: CarpoolL10nHelper.scheduleLabel(context.l10n, s),
             selected: _selectedSchedule == s,
             showArrow: s == 'Custom',
             onTap: _isEditing
@@ -866,17 +868,17 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     );
   }
 
-  Widget _buildDaysSelector() {
+  Widget _buildDaysSelector(BuildContext context) {
     return Opacity(
       opacity: _isEditing ? 0.6 : 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildLabel('Select Days'),
+          _buildLabel(context.l10n.selectDays),
           SizedBox(height: 12.56.h),
           ..._days.map(
                 (d) => CheckboxListItem(
-              label: d,
+              label: CarpoolL10nHelper.dayLabel(context.l10n, d),
               selected: _selectedDays.contains(d),
               onTap: _isEditing
                   ? () {}
@@ -892,10 +894,10 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     );
   }
 
-  Widget _buildChildrenSelector() {
+  Widget _buildChildrenSelector(BuildContext context) {
     if (_children.isEmpty) {
       return Text(
-        'No children found. Please add children first.',
+        context.l10n.noChildrenAddFirst,
         style: AppTextStyles.school.copyWith(color: const Color(0xFF4A5565)),
       );
     }

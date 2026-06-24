@@ -1,0 +1,935 @@
+{
+  "@@locale": "tr",
+  "appName": "HadiKid",
+  "cancel": "İptal",
+  "delete": "Sil",
+  "confirm": "Onayla",
+  "saveChanges": "Değişiklikleri Kaydet",
+  "next": "İleri",
+  "done": "Tamam",
+  "yes": "Evet",
+  "no": "Hayır",
+  "apply": "Uygula",
+  "reset": "Sıfırla",
+  "update": "Güncelle",
+  "retry": "Tekrar Dene",
+  "loading": "Yükleniyor...",
+  "unknown": "Bilinmiyor",
+  "you": "Sen",
+  "driver": "Sürücü",
+  "parent": "Ebeveyn",
+  "child": "Çocuk",
+  "pending": "Beklemede",
+  "invite": "Davet Et",
+  "invited": "Davet Edildi",
+  "sending": "Gönderiliyor...",
+  "view": "Görüntüle",
+  "edit": "Düzenle",
+  "share": "Paylaş",
+  "call": "Ara",
+  "message": "Mesaj",
+  "map": "Harita",
+  "chat": "Sohbet",
+  "route": "Rota",
+  "pickup": "Alış",
+  "destination": "Varış Noktası",
+  "notes": "Notlar",
+  "date": "Tarih",
+  "calendar": "Takvim",
+  "filter": "Filtrele",
+  "support": "Destek",
+  "reviews": "Değerlendirmeler",
+  "rating": "Puan",
+  "children": "Çocuklar",
+  "carpools": "Paylaşımlı Yolculuklar",
+  "notifications": "Bildirimler",
+  "account": "Hesap",
+  "email": "E-posta",
+  "password": "Şifre",
+  "phoneNumber": "Telefon Numarası",
+  "fullName": "Ad Soyad",
+  "firstName": "Ad",
+  "lastName": "Soyad",
+  "address": "Adres",
+  "schoolName": "Okul Adı",
+  "gradeClass": "Sınıf / Düzey",
+  "today": "Bugün",
+  "tomorrow": "Yarın",
+  "yesterday": "Dün",
+  "active": "Aktif",
+  "upcoming": "Yaklaşan",
+  "completed": "Tamamlandı",
+  "cancelled": "İptal Edildi",
+  "waiting": "Bekliyor",
+  "ready": "Hazır",
+  "absent": "Gelmedi",
+  "arrived": "Ulaştı",
+  "distance": "Mesafe",
+  "remaining": "Kalan",
+  "eta": "Tahmini Varış",
+  "emergency": "Acil Durum",
+  "language": "Dil",
+  "languageEnglish": "English (EN)",
+  "languageTurkish": "Türkçe",
+  "mapTypeStandard": "Standart",
+  "mapTypeSatellite": "Uydu",
+  "gpsAccuracyHigh": "Yüksek",
+  "gpsAccuracyLow": "Düşük",
+  "navHome": "Ana Sayfa",
+  "navCarpools": "Yolculuklar",
+  "navInbox": "Gelen Kutusu",
+  "navNotifications": "Bildirimler",
+  "navProfile": "Profil",
+  "logout": "Çıkış Yap",
+  "logoutConfirmMessage": "Hesabınızdan çıkış yapmak istediğinizden emin misiniz?",
+  "signIn": "Giriş Yap",
+  "signUp": "Kayıt Ol",
+  "signInYourAccount": "Hesabınıza Giriş Yapın",
+  "signUpYourAccount": "Hesabınızı oluşturun",
+  "signUpSubtitle": "Aşağıdaki bilgileri doldurarak hesabınızı oluşturun",
+  "signInSubtitle": "Hesabınıza giriş yapmak için bilgilerinizi aşağıya girin",
+  "rememberMe": "Beni hatırla",
+  "forgotPassword": "Şifrenizi mi unuttunuz?",
+  "dontHaveAccount": "Hesabınız yok mu? ",
+  "alreadyHaveAccount": "Zaten hesabınız var mı? ",
+  "mobilePhoneNumberHint": "Cep Telefonu Numarası...",
+  "validationEnterPassword": "Şifre girin",
+  "validationEnterPhoneNumber": "Telefon numarası girin",
+  "validationEnterValidPhoneNumber": "Geçerli bir telefon numarası girin",
+  "loginFailed": "Giriş başarısız. Lütfen tekrar deneyin.",
+  "confirmPassword": "Şifreyi Onayla",
+  "newPassword": "Yeni Şifre",
+  "oldPassword": "Eski Şifre",
+  "validationEnterFirstName": "Ad girin",
+  "validationEnterLastName": "Soyad girin",
+  "validationEnterValidEmail": "Geçerli bir e-posta girin",
+  "validationMin8Characters": "En az 8 karakter gerekli",
+  "validationConfirmPassword": "Lütfen şifrenizi onaylayın",
+  "passwordsDoNotMatch": "Şifreler eşleşmiyor",
+  "agreeToHadikid": "HadiKid'in ",
+  "termsAndPrivacyPolicy": "Kullanım Koşulları ve Gizlilik Politikası'nı kabul ediyorum",
+  "mustAgreeToTerms": "Devam etmek için Kullanım Koşulları'nı kabul etmelisiniz.",
+  "registrationFailed": "Kayıt başarısız.",
+  "otpVerification": "OTP Doğrulama",
+  "otpSentToPhone": "{phone} numarasına bir OTP kodu gönderildi",
+  "@otpSentToPhone": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "enterCodeToContinue": "Devam etmek için aşağıdaki kodu girin",
+  "resend": "Yeniden Gönder",
+  "validationEnter4DigitCode": "Lütfen 4 haneli kodu girin",
+  "otpResentSuccess": "Telefonunuza yeni bir OTP gönderildi!",
+  "otpResendFailed": "OTP yeniden gönderilemedi.",
+  "invalidOtp": "Geçersiz OTP. Lütfen tekrar deneyin.",
+  "forgotPasswordTitle": "Şifremi Unuttum",
+  "forgotPasswordSubtitle": "Kayıtlı telefon numaranızı girin. Şifrenizi sıfırlamak için size bir OTP göndereceğiz.",
+  "resetPassword": "Şifreyi Sıfırla",
+  "resetPasswordSubtitle": "Hesap şifrenizi sıfırlamak için yeni şifrenizi aşağıya girin",
+  "createNewPasswordHere": "Yeni Şifre Oluşturun",
+  "validationPasswordMin6": "Şifre en az 6 karakter olmalıdır",
+  "failedToSendOtp": "OTP gönderilemedi.",
+  "failedToResetPassword": "Şifre sıfırlanamadı.",
+  "congratulations": "Tebrikler!",
+  "passwordRenewedSuccess": "Şifreniz başarıyla yenilendi!",
+  "accountCreatedSuccess": "HadiKid hesabınız başarıyla oluşturuldu ve doğrulandı!",
+  "welcomeToHadikid": "HadiKid'e Hoş Geldiniz",
+  "welcomeSubtitle": "Hadi başlayalım. Henüz paylaşımlı yolculuk yok! Bir paylaşımlı yolculuk oluşturarak ve davet göndererek başlayın.",
+  "explore": "Keşfet",
+  "howItWorks": "Nasıl Çalışır",
+  "letsGetStarted": "Hadi başlayalım",
+  "appSettings": "Uygulama Ayarları",
+  "pushNotifications": "Anlık Bildirimler",
+  "chatNotifications": "Sohbet Bildirimleri",
+  "rideReminders": "Yolculuk Hatırlatıcıları",
+  "soundAndVibration": "Ses ve Titreşim",
+  "appearance": "Görünüm",
+  "liveTracking": "Canlı Takip",
+  "childPickupDropoff": "Çocuk Alış / Bırakış",
+  "mapPreferences": "Harita Tercihleri",
+  "defaultMapType": "Varsayılan Harita Türü",
+  "gpsAccuracy": "GPS Doğruluğu",
+  "deleteAccount": "Hesabı Sil",
+  "deleteAccountConfirmMessage": "Hesabınızı silmek istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+  "deleteFailed": "Silme işlemi başarısız oldu",
+  "welcomeBackName": "Tekrar hoş geldin, {name}!",
+  "@welcomeBackName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTagline": "Bugünkü yolculukları güvenli hale getirelim",
+  "quickActions": "Hızlı İşlemler",
+  "addChildBeforeCarpool": "Paylaşımlı yolculuk oluşturmadan önce lütfen çocuğunuzu ekleyin.",
+  "createCarpool": "Paylaşımlı Yolculuk Oluştur",
+  "editCarpool": "Paylaşımlı Yolculuğu Düzenle",
+  "carpoolInvitations": "Paylaşımlı Yolculuk Davetleri",
+  "findFamilies": "Aileleri Bul",
+  "manageChildren": "Çocukları Yönet",
+  "upcomingCarpools": "Yaklaşan Paylaşımlı Yolculuklar",
+  "viewAll": "Tümünü Gör",
+  "noUpcomingCarpools": "Yaklaşan paylaşımlı yolculuk yok",
+  "nearbyParents": "Yakındaki Ebeveynler",
+  "invitationSent": "Davet gönderildi!",
+  "failedToSendInvitation": "Davet gönderilemedi",
+  "noDriver": "Sürücü Yok",
+  "dateTbd": "Tarih Belirlenecek",
+  "myCarpools": "Paylaşımlı Yolculuklarım",
+  "searchCarpoolsHint": "Paylaşımlı yolculuk ara...",
+  "noCarpoolsFound": "Paylaşımlı yolculuk bulunamadı",
+  "filterCarpools": "Paylaşımlı Yolculukları Filtrele",
+  "sortBy": "Sırala",
+  "sortNewest": "En Yeni",
+  "sortOldest": "En Eski",
+  "sortAZ": "A - Z",
+  "role": "Rol",
+  "roleDriver": "Sürücü",
+  "rolePassenger": "Yolcu",
+  "roleOrganizer": "Organizatör",
+  "filterAll": "Tümü",
+  "messages": "Mesajlar",
+  "tabChats": "Sohbetler",
+  "tabContactInvitations": "Kişi Davetleri",
+  "tabCarpoolInvitations": "Paylaşımlı Yolculuk Davetleri",
+  "searchMessagesHint": "Mesaj ara...",
+  "noConversationsYet": "Henüz sohbet yok",
+  "noContactInvitations": "Kişi daveti yok",
+  "noCarpoolInvitations": "Paylaşımlı yolculuk daveti yok",
+  "markAllRead": "Tümünü okundu olarak işaretle",
+  "noNotifications": "Bildirim yok",
+  "all": "Tümü",
+  "unreadTab": "Okunmamış",
+  "unreadCount": "Okunmamış ({count})",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileNotAvailable": "Profil kullanılamıyor",
+  "editProfile": "Profili Düzenle",
+  "verifiedParent": "Doğrulanmış Ebeveyn",
+  "premiumMembership": "Premium Üyelik",
+  "upgrade": "Yükselt",
+  "myChildren": "Çocuklarım",
+  "manage": "Yönet",
+  "noChildrenAddedYet": "Henüz çocuk eklenmedi.",
+  "changePassword": "Şifreyi Değiştir",
+  "helpAndSupport": "Yardım ve Destek",
+  "reviewsAndRatings": "Değerlendirmeler ve Puanlar",
+  "subscriptions": "Abonelikler",
+  "addChild": "Çocuk Ekle",
+  "editChild": "Çocuğu Düzenle",
+  "addYourChild": "Çocuğunuzu Ekleyin",
+  "addChildToStart": "HadiKid'i kullanmaya başlamak için en az bir çocuk ekleyin",
+  "continueToHome": "Ana Sayfaya Devam Et",
+  "addAnotherChild": "+ Başka Bir Çocuk Ekle",
+  "childFullName": "Çocuğun Adı Soyadı",
+  "enterChildName": "Çocuğun adını girin",
+  "enterSchoolName": "Okul adını girin",
+  "gradeExample": "örn. 3. Sınıf",
+  "yourRelationship": "İlişkiniz",
+  "childAddedSuccess": "Çocuk başarıyla eklendi!",
+  "childUpdatedSuccess": "Çocuk başarıyla güncellendi!",
+  "operationFailed": "Başarısız. Lütfen tekrar deneyin.",
+  "eventTitle": "Etkinlik Başlığı",
+  "eventTitleHint": "Örn. Sabah Okul Servisi",
+  "pickupLocation": "Alış Konumu",
+  "searchPickupAddress": "Alış adresi ara",
+  "searchDestinationAddress": "Varış adresi ara",
+  "startTime": "Başlangıç Saati",
+  "estimatedArrivalTime": "Tahmini Varış Saati",
+  "scheduleOnce": "Bir Kez",
+  "scheduleDaily": "Her Gün",
+  "scheduleCustom": "Özel",
+  "selectChildrenAttending": "Katılacak Çocukları Seçin",
+  "notesOptional": "Notlar (İsteğe Bağlı)",
+  "notesHint": "Ek bilgi ekleyin...",
+  "noChildrenAddFirst": "Çocuk bulunamadı. Lütfen önce çocuk ekleyin.",
+  "updateCarpool": "Paylaşımlı Yolculuğu Güncelle",
+  "pleaseEnterCarpoolTitle": "Lütfen bir paylaşımlı yolculuk başlığı girin",
+  "pleaseSelectAtLeastOneChild": "Lütfen en az bir çocuk seçin",
+  "carpoolIdNotFound": "Paylaşımlı yolculuk kimliği bulunamadı",
+  "carpoolCreatedSuccess": "Paylaşımlı yolculuk başarıyla oluşturuldu",
+  "carpoolUpdatedSuccess": "Paylaşımlı yolculuk başarıyla güncellendi",
+  "failedToCreateCarpool": "Paylaşımlı yolculuk oluşturulamadı",
+  "failedToUpdateCarpool": "Paylaşımlı yolculuk güncellenemedi",
+  "inviteCancelled": "Davet iptal edildi",
+  "nearbyFamilies": "Yakındaki Aileler",
+  "noFamiliesNearby": "Yakında aile bulunamadı",
+  "searchFamiliesHint": "Ad, okul veya telefon ile ara...",
+  "viewProfile": "Profili Görüntüle",
+  "contactList": "Kişi Listesi",
+  "noContactsFound": "Kişi bulunamadı",
+  "deleteContact": "Kişiyi Sil",
+  "deleteContactConfirm": "Bu kişiyi silmek istediğinizden emin misiniz?",
+  "inviteToCarpool": "Paylaşımlı Yolculuğa Davet Et",
+  "noCarpoolsToInvite": "Davet edilecek paylaşımlı yolculuk yok",
+  "sendInvite": "Davet Gönder",
+  "rateYourExperience": "Deneyiminizi Değerlendirin",
+  "editYourRating": "Puanınızı Düzenleyin",
+  "howWasExperience": "Paylaşımlı yolculuk deneyiminiz nasıldı?",
+  "tapStarToRate": "Puan vermek için bir yıldıza dokunun",
+  "submitRating": "Değerlendirmeyi Gönder",
+  "updateRating": "Değerlendirmeyi Güncelle",
+  "pleaseSelectRating": "Göndermeden önce lütfen bir puan seçin",
+  "unknownDriver": "Bilinmeyen Sürücü",
+  "somethingWentWrong": "Bir şeyler ters gitti",
+  "driverPhoneNotAvailable": "Sürücü telefon numarası mevcut değil",
+  "couldNotOpenPhoneDialer": "Telefon arayıcısı açılamadı",
+  "chatNotAvailable": "Bu paylaşımlı yolculuk için sohbet kullanılamıyor",
+  "readyToStart": "Başlamaya Hazır",
+  "readyToStartQuestion": "Başlamaya Hazır mısınız?",
+  "readyToStartMessage": "Bu paylaşımlı yolculuk gezisini başlatmak istediğinizden emin misiniz? Tüm üyeler bilgilendirilecek ve canlı takip başlayacaktır.",
+  "beforeStarting": "Başlamadan Önce",
+  "startTrip": "Yolculuğu Başlat",
+  "tripInProgress": "YOLCULUK DEVAM EDİYOR",
+  "carpoolTrip": "Paylaşımlı Yolculuk",
+  "pickedUp": "Alındı",
+  "droppedOff": "Bırakıldı",
+  "markAsArrived": "Ulaştı Olarak İşaretle",
+  "pickupChecklist": "Alış Kontrol Listesi",
+  "dropoffChecklist": "Bırakış Kontrol Listesi",
+  "onBoard": "Araçta",
+  "waitingForPickup": "Alış bekleniyor",
+  "completeTrip": "Yolculuğu Tamamla",
+  "confirmation": "Onay",
+  "completeThisTripTitle": "Bu Yolculuk Tamamlansın mı?",
+  "searchAddressHint": "Adres ara...",
+  "confirmLocation": "Konumu Onayla",
+  "pleaseSelectLocation": "Lütfen haritada bir konum seçin veya arama yapın",
+  "travelTime": "Seyahat Süresi",
+  "vehicle": "Araç",
+  "calculatingArrival": "Varış hesaplanıyor...",
+  "viewOnMap": "Haritada Görüntüle",
+  "trackLive": "Canlı Takip Et",
+  "deleteCarpool": "Paylaşımlı Yolculuğu Sil",
+  "leaveCarpool": "Paylaşımlı Yolculuktan Ayrıl",
+  "becomeADriver": "Sürücü Ol",
+  "youAreTheDriver": "Sürücü sizsiniz",
+  "membersCount": "Üyeler ({count})",
+  "@membersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noMembersFound": "Üye bulunamadı",
+  "communityMember": "Topluluk Üyesi",
+  "typeMessageHint": "Bir mesaj yazın...",
+  "noMessagesYet": "Henüz mesaj yok",
+  "imageSavedToGallery": "Görsel galeriye kaydedildi",
+  "failedToSaveImage": "Görsel kaydedilemedi",
+  "failedToSendImage": "Görsel gönderilemedi",
+  "systemMessage": "Sistem mesajı",
+  "requestAccepted": "İstek kabul edildi!",
+  "requestRejected": "İstek reddedildi",
+  "requestCancelled": "İstek iptal edildi",
+  "invalidCarpoolInvitation": "Geçersiz paylaşımlı yolculuk daveti",
+  "carpoolInvitationAccepted": "Paylaşımlı yolculuk daveti kabul edildi!",
+  "carpoolInvitationDeclined": "Paylaşımlı yolculuk daveti reddedildi",
+  "selectChildren": "Çocukları Seçin",
+  "quickReplyOnTheWay": "Yoldayım",
+  "quickReplyRunningLate": "Gecikiyorum",
+  "quickReplyReached": "Varış noktasına ulaştım",
+  "me": "Ben",
+  "now": "Şimdi",
+  "system": "Sistem",
+  "memberCount": "{count} üye",
+  "@memberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "childCountLabel": "{count, plural, =1{1 çocuk} other{{count} çocuk}}",
+  "@childCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "parentDistanceInfo": "{distance} km uzakta • {childLabel}",
+  "@parentDistanceInfo": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "childLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "kmAway": "{distance} km uzakta",
+  "@kmAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivesInOneMinute": "1 dakika içinde varır",
+  "arrivesInMinutes": "{minutes} dakika içinde varır",
+  "@arrivesInMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "driverLabel": "Sürücü: {name}",
+  "@driverLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingOutOfFive": "{rating} / 5",
+  "@ratingOutOfFive": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "invitedParentsCount": "Davet Edilen Ebeveynler ({count})",
+  "@invitedParentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteNearbyParents": "Yakındaki Ebeveynleri Davet Et",
+  "pleaseSelectField": "Lütfen {fieldLabel} seçin",
+  "@pleaseSelectField": {
+    "placeholders": {
+      "fieldLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "failedWithError": "Başarısız: {error}",
+  "@failedWithError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "notAvailable": "Mevcut değil",
+  "alreadyInvited": "Zaten Davet Edildi",
+  "invitationPending": "Davet Beklemede",
+  "inviteToContact": "Kişi Olarak Davet Et",
+  "noBioAvailable": "Biyografi mevcut değil.",
+  "noReviewsYet": "Henüz değerlendirme yok",
+  "anonymous": "Anonim",
+  "totalCarpools": "Toplam Paylaşımlı Yolculuk",
+  "about": "Hakkında",
+  "joinedRecently": "Yakın zamanda katıldı",
+  "validationFillAllFields": "Lütfen tüm alanları doldurun",
+  "profileUpdatedSuccess": "Profil başarıyla güncellendi!",
+  "failedToUpdateProfile": "Profil güncellenemedi.",
+  "passwordChangedSuccess": "Şifre başarıyla değiştirildi!",
+  "failedToChangePassword": "Şifre değiştirilemedi.",
+  "deleteChild": "Çocuğu Sil",
+  "deleteChildConfirmMessage": "Bu çocuğu profilinizden kaldırmak istediğinizden emin misiniz? Bu işlem geri alınamaz.",
+  "failedToDelete": "Silinemedi.",
+  "subscription": "Abonelik",
+  "payments": "Ödemeler",
+  "frequentlyAskedQuestions": "Sıkça Sorulan Sorular",
+  "contactSupport": "Destek ile İletişime Geç",
+  "privacyPolicy": "Gizlilik Politikası",
+  "termsOfService": "Kullanım Şartları",
+  "communityGuidelines": "Topluluk Kuralları",
+  "failedToLoadDocument": "Belge yüklenemedi",
+  "noIncomingReviews": "Henüz gelen değerlendirme yok",
+  "noOutgoingRatings": "Henüz değerlendirme vermediniz",
+  "averageRating": "Ortalama Puan",
+  "incoming": "Gelen",
+  "outgoing": "Giden",
+  "someone": "Birisi",
+  "carpoolChat": "Paylaşımlı Yolculuk Sohbeti",
+  "youAreNowDriver": "Artık sürücü oldunuz",
+  "noDate": "Tarih Yok",
+  "noPickupAddress": "Alış adresi yok",
+  "noDestinationAddress": "Varış adresi yok",
+  "selectAddress": "Adres Seç",
+  "tapToSelectAddress": "Haritada adres seçmek için dokunun",
+  "schoolPreference": "Okul Tercihi",
+  "bioAbout": "Biyografi / Hakkında",
+  "tellAboutYourselfHint": "Kendinizden bahsedin...",
+  "emergencyContact": "Acil Durum İletişimi",
+  "clickCameraToChangePhoto": "Fotoğrafı değiştirmek için kamera simgesine tıklayın",
+  "locationServiceDisabled": "Konum servisi devre dışı.",
+  "locationPermissionDenied": "Konum izni reddedildi.",
+  "locationPermissionPermanentlyDenied": "Konum izni kalıcı olarak reddedildi.",
+  "failedToGetLocation": "Konum alınamadı.",
+  "setNewPassword": "Yeni Şifre Belirle",
+  "changePasswordSubtitle": "Hesabınızı korumak için güvenli bir yeni şifre oluşturun.",
+  "savePassword": "Şifreyi Kaydet",
+  "newPasswordsDoNotMatch": "Yeni şifreler eşleşmiyor!",
+  "childDetails": "Çocuk Detayları",
+  "editDetails": "Detayları Düzenle",
+  "addedByRelationship": "{relationship} tarafından eklendi",
+  "@addedByRelationship": {
+    "placeholders": {
+      "relationship": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMonday": "Pazartesi",
+  "dayTuesday": "Salı",
+  "dayWednesday": "Çarşamba",
+  "dayThursday": "Perşembe",
+  "dayFriday": "Cuma",
+  "daySaturday": "Cumartesi",
+  "daySunday": "Pazar",
+  "datePlaceholder": "gg/aa/yyyy",
+  "timePlaceholder": "--:--",
+  "noChildrenInTrip": "Bu yolculukta çocuk yok",
+  "unattended": "(Gözetimsiz)",
+  "couldNotLoadPlaceDetails": "Konum detayları yüklenemedi",
+  "couldNotGetAddress": "Bu nokta için adres alınamadı",
+  "driverInfoNotFound": "Bildirimde sürücü bilgisi bulunamadı",
+  "cannotRateYourself": "Kendinizi değerlendiremezsiniz",
+  "failedToDeleteNotification": "Bildirim silinemedi",
+  "inviteDataIncomplete": "Davet verileri eksik",
+  "invitationDataInvalid": "Davet verileri geçersiz. Lütfen yenileyin ve tekrar deneyin.",
+  "noChildrenAddChildFirst": "Çocuk bulunamadı. Lütfen önce bir çocuk ekleyin.",
+  "chooseChildForCarpool": "Bu paylaşımlı yolculuk için en az bir çocuk seçin",
+  "addToInviteList": "Davet Listesine Ekle",
+  "searchContactsHint": "Ad, okul veya telefon ile ara...",
+  "inviteParentsWithChildrenOnly": "Yalnızca profiline çocuk ekleyen ebeveynleri davet edebilirsiniz.",
+  "selectCarpoolsToInvite": "{name} adlı kişiyi davet etmek için paylaşımlı yolculuk(lar) seçin",
+  "@selectCarpoolsToInvite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "writeReviewOptional": "Değerlendirme Yazın (İsteğe Bağlı)",
+  "shareExperienceHint": "Deneyiminizi diğer ebeveynlerle paylaşın...",
+  "quickFeedback": "Hızlı Geri Bildirim",
+  "feedbackPunctual": "Dakik",
+  "feedbackSafeDriver": "Güvenli Sürücü",
+  "feedbackFriendly": "Samimi",
+  "feedbackCleanVehicle": "Temiz Araç",
+  "feedbackGoodWithKids": "Çocuklarla İyi Anlaşan",
+  "feedbackProfessional": "Profesyonel",
+  "driverIdNotFound": "Sürücü kimliği bulunamadı",
+  "carpoolNotFound": "Paylaşımlı yolculuk bulunamadı",
+  "failedToLoadCarpool": "Paylaşımlı yolculuk yüklenemedi",
+  "dateTimeTbd": "Tarih ve Saat Belirlenecek",
+  "checklistVehicleReady": "Araç hazır ve güvenli",
+  "checklistSeatBelts": "Tüm emniyet kemerleri çalışıyor",
+  "checklistPhoneCharged": "Telefon şarjlı",
+  "checklistRoutePlanned": "Rota planlandı",
+  "childrenCount": "Çocuklar ({count})",
+  "@childrenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noChildrenForCarpool": "Bu paylaşımlı yolculuk için çocuk bulunamadı",
+  "noCarpools": "Paylaşımlı Yolculuk Yok",
+  "gradeLabel": "{grade}. Sınıf",
+  "@gradeLabel": {
+    "placeholders": {
+      "grade": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewsCount": "Değerlendirmeler ({count})",
+  "@reviewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "joinedMonthYear": "{month} {year} tarihinde katıldı",
+  "@joinedMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "sendInviteCount": "Davet Gönder ({count})",
+  "@sendInviteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addToInviteListCount": "Davet Listesine Ekle ({count})",
+  "@addToInviteListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteCarpoolConfirm": "Bu paylaşımlı yolculuğu silmek istediğinizden emin misiniz?",
+  "leaveCarpoolConfirm": "Bu paylaşımlı yolculuktan ayrılmak istediğinizden emin misiniz?",
+  "noDriverAssigned": "Sürücü Atanmadı",
+  "carpoolNeedsDriver": "Bu paylaşımlı yolculuğun bir sürücüye ihtiyacı var. Sürücü olmak için gönüllü olabilirsiniz.",
+  "volunteeredAsDriver": "Bu paylaşımlı yolculuk için sürücü olarak gönüllü oldunuz.",
+  "removeDriverRole": "Sürücü Rolünü Kaldır",
+  "defaultCarpoolNotes": "Lütfen zamanında olun. Çocuklar çantalarını getirmelidir.",
+  "removedFromDriverSeat": "Sürücü koltuğundan kaldırıldı",
+  "roundNotFound": "Tur bulunamadı",
+  "onlyMembersCanBecomeDriver": "Yalnızca paylaşımlı yolculuk üyeleri sürücü olabilir",
+  "completeThisTripMessage": "Bu paylaşımlı yolculuk gezisini tamamlamak istediğinizden emin misiniz?",
+  "markChildAbsentConfirm": "Bu çocuğu alış için gelmedi/gözetimsiz olarak işaretlemek istiyor musunuz?",
+  "imageUploadFailed": "Görsel yüklenemedi",
+  "faqCreateCarpoolQuestion": "Paylaşımlı yolculuk nasıl oluşturulur?",
+  "faqCreateCarpoolAnswer": "Paylaşımlı Yolculuklar sekmesine gidin, + düğmesine dokunun ve bilgileri doldurun.",
+  "faqInviteParentsQuestion": "Paylaşımlı yolculuğuma ebeveynleri nasıl davet ederim?",
+  "faqInviteParentsAnswer": "Paylaşımlı yolculuğunuzu açın, Üyeler'e dokunun, ardından Yakındaki Ebeveynleri Davet Et'e dokunun.",
+  "faqDriverAssignmentQuestion": "Sürücü ataması nasıl çalışır?",
+  "faqDriverAssignmentAnswer": "Paylaşımlı yolculuğun herhangi bir üyesi sürücü olabilir.",
+  "faqTrackingQuestion": "Takip nasıl çalışır?",
+  "faqTrackingAnswer": "Bir yolculuk başladığında canlı takip etkinleşir. Tüm paylaşımlı yolculuk üyeleri sürücünün konumunu gerçek zamanlı olarak görebilir.",
+  "liveChatSupport": "Canlı Sohbet Desteği",
+  "chatWithSupportTeam": "Destek ekibimizle sohbet edin",
+  "emailSupport": "E-posta Desteği",
+  "callSupport": "Telefon Desteği",
+  "legalInformation": "Yasal Bilgiler",
+  "appInformation": "Uygulama Bilgileri",
+  "appVersion": "Uygulama Sürümü",
+  "lastUpdated": "Son Güncelleme",
+  "upToDate": "Güncel",
+  "appAlreadyUpToDate": "Uygulamanız zaten güncel!",
+  "supportConversationNotFound": "Destek sohbeti bulunamadı",
+  "failedToOpenSupportChat": "Destek sohbeti açılamadı",
+  "couldNotOpenEmailApp": "E-posta uygulaması açılamadı",
+  "customerSupport": "Müşteri Desteği",
+  "hadikidNoAds": "HadiKid Reklamsız",
+  "hadikidPremium": "HadiKid Premium",
+  "upgradeToNoAds": "Reklamsız HadiKid'e Yükselt",
+  "upgradeToPremium": "HadiKid Premium'a Yükselt",
+  "currentlyUsingFree": "Şu anda HadiKid Ücretsiz sürümünü kullanıyorsunuz",
+  "cardHolder": "Kart Sahibi",
+  "cardNumber": "Kart Numarası",
+  "cardExpiry": "AA/YY",
+  "cardCvv": "CVV",
+  "cardSavedSuccess": "Kart başarıyla kaydedildi",
+  "validationEnterChildName": "Lütfen çocuğun adını girin",
+  "validationEnterSchoolName": "Lütfen okul adını girin",
+  "validationEnterChildGrade": "Lütfen çocuğun sınıfını girin",
+  "childRemoved": "Çocuk kaldırıldı.",
+  "addChildPhoto": "Çocuğun fotoğrafını ekle",
+  "changeChildPhoto": "Çocuğun fotoğrafını değiştir",
+  "pleaseSelectDateAndTimes": "Lütfen Tarih, Başlangıç Saati ve Varış Saati seçin",
+  "pleaseSelectSchedule": "Lütfen bir program seçin",
+  "pleaseSelectCustomDays": "Lütfen özel program için en az bir gün seçin",
+  "failedToLoadCarpoolDetails": "Paylaşımlı yolculuk detayları yüklenemedi",
+  "cannotCancelInviteUserIdMissing": "Davet iptal edilemiyor — kullanıcı kimliği eksik",
+  "failedToCancelInvite": "Davet iptal edilemedi",
+  "inviteContactsWithChildrenOnly": "Yalnızca profilinde çocuk(lar) bulunan kişileri seçebilirsiniz",
+  "noChildrenAdded": "Çocuk eklenmedi",
+  "withinKm": "{km} km içinde",
+  "@withinKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "allFamilies": "Tüm Aileler",
+  "filterByDistance": "Mesafeye Göre Filtrele",
+  "morningSchoolRunDefault": "Sabah Okul Servisi",
+  "preferencesSection": "Tercihler",
+  "communitySection": "Topluluk",
+  "supportSection": "Destek",
+  "accountSection": "Hesap",
+  "myContactList": "Kişi Listem",
+  "verificationStatus": "Doğrulama Durumu",
+  "passwordChange": "Şifre Değişikliği",
+  "verified": "Doğrulandı",
+  "incomingTab": "Gelen",
+  "outgoingTab": "Giden",
+  "averageGiven": "Verilen Ortalama",
+  "recentReviews": "Son Değerlendirmeler",
+  "highestRated": "En Yüksek Puanlı",
+  "positiveOnly": "Yalnızca Olumlu",
+  "carpoolTripLabel": "Paylaşımlı Yolculuk",
+  "exploreBody1": "Çocuğunuzun okul ve etkinlik yolculuklarını, güvenilir ebeveynlerle paylaşımlı yolculuk ağınız üzerinden güvenli ve uygun maliyetli şekilde planlayın.",
+  "exploreBody2": "Yalnızca kişi listenizdeki ebeveynler paylaşımlı yolculuklara katılabilir ve sürücü olarak gönüllü olabilir.",
+  "exploreMenuIntro": "Aşağıda ana menü düğmelerinin adlarını ve kullanım alanlarını bulacaksınız.",
+  "exploreSupportPrefix": "Ek ayrıntılar için lütfen ",
+  "exploreSupportSuffix": " sayfamızı ziyaret edin.",
+  "exploreMenuHomeTitle": "Ana Sayfa:",
+  "exploreMenuHomeDesc": "Paylaşımlı yolculuk oluşturma, davetleri yönetme, yaklaşan yolculukları görüntüleme, HadiKid ebeveynlerini bulma ve çocuğunuzun yolculuğunu gerçek zamanlı takip etme için hızlı erişim.",
+  "exploreMenuCarpoolTitle": "Paylaşımlı Yolculuk:",
+  "exploreMenuCarpoolDesc": "Okul ve etkinlikler için güvenli yolculukları koordine etmek üzere kişi listenizdeki güvenilir ebeveynleri davet ederek paylaşımlı yolculuklar oluşturun.",
+  "exploreMenuInboxTitle": "Gelen Kutusu:",
+  "exploreMenuInboxDesc": "Mesaj gönderin ve alın, kişi isteklerini yönetin ve paylaşımlı yolculuk davetlerine yanıt verin.",
+  "exploreMenuNotificationsTitle": "Bildirimler:",
+  "exploreMenuNotificationsDesc": "Yaklaşan paylaşımlı yolculuklar, yolculuk etkinliği, davetler ve önemli uyarılar hakkında güncel kalın.",
+  "exploreMenuProfileTitle": "Profil:",
+  "exploreMenuProfileDesc": "Hesabınızı, çocuk bilgilerini, tercihleri, abonelikleri, desteği ve daha fazlasını yönetin.",
+  "step01Title": "Adım - 01:",
+  "step01Desc": "İki nokta arasında paylaşımlı yolculuk oluşturun.",
+  "step02Title": "Adım - 02:",
+  "step02Desc": "Arkadaşlarınızı sizinle paylaşımlı yolculuğa davet edin.",
+  "step03Title": "Adım - 03:",
+  "step03Desc": "Arkadaşlar katılır ve çocuklarının konumunu ekler.",
+  "step04Title": "Adım - 04:",
+  "step04Desc": "Ebeveynler sürücü olmak için gönüllü olur. Hatırlatmalar ve optimize edilmiş rotalar göndeririz.",
+  "communityWelcomeTitle": "Topluluğumuza\nHoş Geldiniz!",
+  "beRespectful": "Saygılı Olun",
+  "prioritizeSafety": "Güvenliği Önceliklendirin",
+  "beReliable": "Güvenilir Olun",
+  "prohibitedBehavior": "Yasak Davranışlar",
+  "consequences": "Sonuçlar",
+  "chatPhoto": "📷 Fotoğraf",
+  "failedToAcceptInvite": "Davet kabul edilemedi",
+  "failedToDeclineInvite": "Davet reddedilemedi",
+  "failedToLoadChildren": "Çocuklar yüklenemedi",
+  "minutesAgo": "{minutes} dk önce",
+  "@minutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{hours} sa önce",
+  "@hoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{days} g önce",
+  "@daysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultCarpoolName": "Paylaşımlı Yolculuk",
+  "zeroKm": "0 km",
+  "distanceKmFormat": "{value}km",
+  "@distanceKmFormat": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "school": "Okul",
+  "subscriptionBillingDescription": "Aylık veya yıllık faturalandırma arasında seçim yapın ve premium özelliklerin keyfini çıkarmaya başlayın.",
+  "subscriptionFeatureInvitationSystem": "Davet ve onay sistemi",
+  "subscriptionFeatureEventCreation": "Etkinlik oluşturma ve katılım",
+  "subscriptionFeatureStandardMessaging": "Standart mesajlaşma",
+  "subscriptionFeatureStandardNotifications": "Standart bildirimler",
+  "subscriptionFeatureAdFree": "Reklamsız deneyim",
+  "subscriptionFeatureAddedNotification": "Gelişmiş bildirimler",
+  "subscriptionFeatureAddedMessaging": "Gelişmiş mesajlaşma",
+  "packageDetailPage": "Paket Detay Sayfası",
+  "reviewsReceivedCount": "{count} Değerlendirme Alındı",
+  "@reviewsReceivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingsGivenCount": "{count} Değerlendirme Verildi",
+  "@ratingsGivenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "positiveReviewsPercent": "{percent}% olumlu değerlendirme",
+  "@positiveReviewsPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "noWrittenReview": "Yazılı değerlendirme yok",
+  "nameRatedYou": "{name} sizi değerlendirdi",
+  "@nameRatedYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "youRatedName": "{name} adlı kişiyi değerlendirdiniz",
+  "@youRatedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityWelcomeBody": "Paylaşımlı yolculuk topluluğumuz güven, saygı ve güvenlik üzerine kuruludur. Bu kurallar tüm ebeveynler ve çocuklar için olumlu bir deneyim oluşturmaya yardımcı olur.",
+  "consequencesDescription": "Bu kuralların ihlali, ciddiyetine bağlı olarak uyarılara, geçici askıya almaya veya kalıcı hesap kapatmaya yol açabilir. Tüm bildirimleri ciddiye alır ve kapsamlı şekilde inceleriz.",
+  "hadikidSupportRequest": "HadiKid Destek Talebi",
+  "failedToAddChild": "Çocuk eklenemedi.",
+  "failedToUpdate": "Güncellenemedi.",
+  "addChildPlus": "+ Çocuk Ekle",
+  "userLabel": "Kullanıcı",
+  "monthJanuary": "Ocak",
+  "monthFebruary": "Şubat",
+  "monthMarch": "Mart",
+  "monthApril": "Nisan",
+  "monthMay": "Mayıs",
+  "monthJune": "Haziran",
+  "monthJuly": "Temmuz",
+  "monthAugust": "Ağustos",
+  "monthSeptember": "Eylül",
+  "monthOctober": "Ekim",
+  "monthNovember": "Kasım",
+  "monthDecember": "Aralık",
+  "selectDays": "Günleri Seçin",
+  "member": "Üye",
+  "failedToUpdatePickup": "Alış güncellenemedi",
+  "failedToUpdateDropoff": "Bırakış güncellenemedi",
+  "failedToAssignDriver": "Sürücü atanamadı",
+  "failedToRemoveDriver": "Sürücü kaldırılamadı",
+  "failedToStartTrip": "Yolculuk başlatılamadı",
+  "failedToCompleteTrip": "Yolculuk tamamlanamadı",
+  "failedToDeleteCarpool": "Yolculuk silinemedi",
+  "failedToLeaveCarpool": "Yolculuktan ayrılınamadı",
+  "roundNotFoundForCarpool": "Bu yolculuk için tur bulunamadı",
+  "pleaseSelectFieldFromSearch": "Harita konumu için {fieldLabel} aramadan seçin",
+  "@pleaseSelectFieldFromSearch": {
+    "placeholders": {
+      "fieldLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupLocationLower": "alış konumu",
+  "failedToSubmitRating": "Puan gönderilemedi",
+  "beRespectfulFeedback": "Geri bildiriminizde saygılı ve yapıcı olun",
+  "invitationsSentCount": "{count} davet gönderildi",
+  "@invitationsSentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareTrackCarpool": "Yolculuğumu takip et: {title}",
+  "@shareTrackCarpool": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openInHadikid": "HadiKid'de aç",
+  "failedToMarkArrived": "Vardı olarak işaretlenemedi",
+  "childNameAge": "{name} ({age})",
+  "@childNameAge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewsInParens": "({count} yorum)",
+  "@reviewsInParens": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "parentsCount": "{count} ebeveyn",
+  "@parentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "childrenCountLower": "{count} çocuk",
+  "@childrenCountLower": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onBoardCapitalized": "Araçta",
+  "markChildAbsentConfirmFull": "Bu çocuğu alış için yok/refakatsiz olarak işaretlemek istiyor musunuz?",
+  "completeThisTripMessageFull": "Bu paylaşımlı yolculuğu tamamlamak istediğinize emin misiniz? Tüm üyelere bildirim gönderilecek.",
+  "monthJan": "Oca",
+  "monthFeb": "Şub",
+  "monthMar": "Mar",
+  "monthApr": "Nis",
+  "monthMayShort": "May",
+  "monthJun": "Haz",
+  "monthJul": "Tem",
+  "monthAug": "Ağu",
+  "monthSep": "Eyl",
+  "monthOct": "Eki",
+  "monthNov": "Kas",
+  "monthDec": "Ara",
+  "vehicleMarker": "Araç",
+  "relationshipMother": "Anne",
+  "relationshipFather": "Baba",
+  "relationshipGrandmother": "Büyükanne",
+  "relationshipGrandfather": "Büyükbaba",
+  "relationshipAunt": "Teyze/Hala",
+  "relationshipUncle": "Amca/Dayı",
+  "relationshipLegalGuardian": "Yasal Vasi",
+  "relationshipFosterParent": "Evlat Edinen Ebeveyn",
+  "relationshipStepmother": "Üvey Anne",
+  "relationshipStepfather": "Üvey Baba",
+  "relationshipGodmother": "Vaftiz Annesi",
+  "relationshipGodfather": "Vaftiz Babası",
+  "relationshipSibling": "Kardeş",
+  "relationshipCousin": "Kuzen",
+  "relationshipGreatGrandmother": "Büyük Büyükanne",
+  "relationshipGreatGrandfather": "Büyük Büyükbaba",
+  "relationshipGreatAunt": "Büyük Teyze/Hala",
+  "relationshipGreatUncle": "Büyük Amca/Dayı",
+  "relationshipHalfSibling": "Üvey Kardeş",
+  "relationshipStepSibling": "Övey Kardeş",
+  "relationshipNanny": "Dadı",
+  "relationshipBabysitter": "Bebek Bakıcısı",
+  "relationshipFamilyFriend": "Aile Arkadaşı",
+  "relationshipMentor": "Rehber",
+  "relationshipNeighbor": "Komşu",
+  "relationshipTeacher": "Öğretmen",
+  "relationshipCoach": "Antrenör",
+  "relationshipCaseworker": "Sosyal Hizmet Uzmanı",
+  "relationshipOther": "Diğer"
+}

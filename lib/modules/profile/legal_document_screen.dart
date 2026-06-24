@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/profile/helpers/legal_document_helper.dart';
 import 'package:carpooling/services/legal_document_service.dart';
 import 'package:carpooling/theme/app_colors.dart';
@@ -10,11 +11,28 @@ import 'package:flutter_html/flutter_html.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LegalDocumentScreen extends StatelessWidget {
-  final String title;
-  const LegalDocumentScreen({super.key, required this.title});
+  static const privacyPolicyId = 'privacy_policy';
+  static const termsOfServiceId = 'terms_of_service';
+  static const communityGuidelinesId = 'community_guidelines';
+
+  final String documentId;
+  const LegalDocumentScreen({super.key, required this.documentId});
+
+  String _title(BuildContext context) {
+    switch (documentId) {
+      case privacyPolicyId:
+        return context.l10n.privacyPolicy;
+      case termsOfServiceId:
+        return context.l10n.termsOfService;
+      case communityGuidelinesId:
+        return context.l10n.communityGuidelines;
+      default:
+        return documentId;
+    }
+  }
 
   static const Map<String, List<Map<String, String>>> _fallbackContent = {
-    'Terms of Service': [
+    termsOfServiceId: [
       {
         'heading': '1. Types of Data We Collect',
         'body':
@@ -31,7 +49,7 @@ class LegalDocumentScreen extends StatelessWidget {
         'Consequat id porta nibh venenatis cras sed. Ipsum nunc aliquet bibendum enim facilisis gravida neque. Nibh tellus molestie nunc non blandit massa. Quam pellentesque nec nam aliquam sem et tortor consequat id. Faucibus vitae aliquet nec ullamcorper sit amet risus. Nunc consequat interdum varius sit amet. Eget magna fermentum iaculis eu non diam phasellus vestibulum. Pulvinar pellentesque habitant morbi tristique senectus et. Lorem donec massa sapien faucibus et molestie. Massa tempor nec feugiat nisl pretium fusce id. Lacinia at quis risus sed vulputate odio. Integer vitae justo eget magna fermentum iaculis. Eget gravida cum sociis natoque penatibus et magnis.',
       },
     ],
-    'Privacy Policy': [
+    privacyPolicyId: [
       {
         'heading': '1. Types of Data We Collect',
         'body':
@@ -52,22 +70,22 @@ class LegalDocumentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (title == 'Community Guidelines') {
+    if (documentId == communityGuidelinesId) {
       return const _CommunityGuidelinesScreen();
     }
 
-    if (title == 'Privacy Policy') {
+    if (documentId == privacyPolicyId) {
       return _LegalSectionsScreen(
-        title: title,
+        title: _title(context),
         fetchDocument: LegalDocumentService.getPrivacyPolicy,
-        fallbackSections: _fallbackContent['Privacy Policy']!,
+        fallbackSections: _fallbackContent[privacyPolicyId]!,
       );
     }
 
     return _LegalSectionsScreen(
-      title: title,
+      title: _title(context),
       fetchDocument: LegalDocumentService.getTermsAndConditions,
-      fallbackSections: _fallbackContent['Terms of Service']!,
+      fallbackSections: _fallbackContent[termsOfServiceId]!,
     );
   }
 }
@@ -115,7 +133,7 @@ class _LegalSectionsScreenState extends State<_LegalSectionsScreen> {
         _sections = parsed.isNotEmpty ? parsed : widget.fallbackSections;
         _isLoading = false;
         if (parsed.isEmpty && result['success'] != true) {
-          _error = result['message']?.toString() ?? 'Failed to load document';
+          _error = result['message']?.toString() ?? context.l10n.failedToLoadDocument;
         }
       });
     } catch (e) {
@@ -123,7 +141,7 @@ class _LegalSectionsScreenState extends State<_LegalSectionsScreen> {
       setState(() {
         _sections = widget.fallbackSections;
         _isLoading = false;
-        _error = 'Failed to load document';
+        _error = context.l10n.failedToLoadDocument;
       });
     }
   }
@@ -203,9 +221,8 @@ class _CommunityGuidelinesScreen extends StatefulWidget {
 
 class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> {
   bool _isLoading = true;
-  String _welcomeTitle = 'Welcome to Our\nCommunity!';
-  String _welcomeBody =
-      'Our carpool community is built on trust, respect, and safety. These guidelines help create a positive experience for all parents and children.';
+  String _welcomeTitle = '';
+  String _welcomeBody = '';
 
   @override
   void initState() {
@@ -227,12 +244,20 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
       });
     } catch (_) {
       if (!mounted) return;
-      setState(() => _isLoading = false);
+      setState(() {
+        _welcomeTitle = context.l10n.communityWelcomeTitle;
+        _welcomeBody = context.l10n.communityWelcomeBody;
+        _isLoading = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final welcomeTitle = _welcomeTitle.isEmpty ? l10n.communityWelcomeTitle : _welcomeTitle;
+    final welcomeBody = _welcomeBody.isEmpty ? l10n.communityWelcomeBody : _welcomeBody;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -271,7 +296,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
               ),
             ),
             SizedBox(width: 8.w),
-            Text('Community Guidelines', style: AppTextStyles.heading),
+            Text(l10n.communityGuidelines, style: AppTextStyles.heading),
           ],
         ),
         bottom: PreferredSize(
@@ -301,21 +326,21 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _welcomeTitle,
+                      welcomeTitle,
                       style: AppTextStyles.heading.copyWith(
                         color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 10.61.h),
-                    LegalDocumentHelper.isHtml(_welcomeBody)
+                    LegalDocumentHelper.isHtml(welcomeBody)
                         ? _buildLegalHtml(
-                      _welcomeBody,
+                      welcomeBody,
                       textColor: Colors.white,
                       headingColor: Colors.white,
                       linkColor: const Color(0xFFDBEAFE),
                     )
                         : Text(
-                      _welcomeBody,
+                      welcomeBody,
                       style: AppTextStyles.label,
                     ),
                   ],
@@ -329,7 +354,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
                 svgPath: 'assets/icons/favorite_outlined.svg',
                 iconColor: AppColors.primary,
                 bgColor: const Color(0xFFDBEAFE),
-                title: 'Be Respectful',
+                title: l10n.beRespectful,
                 points: const [
                   'Treat all community members with kindness and respect',
                   'Use polite language in all communications',
@@ -345,7 +370,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
                 svgPath: 'assets/icons/shield_outlined.svg',
                 iconColor: const Color(0xFF009966),
                 bgColor: const Color(0xFFD0FAE5),
-                title: 'Prioritize Safety',
+                title: l10n.prioritizeSafety,
                 points: const [
                   'Always verify driver credentials before carpooling',
                   'Ensure vehicles are safe and properly maintained',
@@ -362,7 +387,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
                 svgPath: 'assets/icons/carpool_outlined.svg',
                 iconColor: const Color(0xFF9810FA),
                 bgColor: const Color(0xFFF3E8FF),
-                title: 'Be Reliable',
+                title: l10n.beReliable,
                 points: const [
                   'Arrive on time for pickups and drop-offs',
                   'Notify others immediately if you`re running late',
@@ -380,7 +405,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
                 bgColor: const Color(0xFFFFE2E2),
                 borderColor: const Color(0xFFFFC9C9),
                 isCrossMarker: true,
-                title: 'Prohibited Behavior',
+                title: l10n.prohibitedBehavior,
                 points: const [
                   'Harassment, bullying, or threatening behavior',
                   'Discrimination based on race, religion, gender, etc.',
@@ -471,12 +496,12 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Consequences',
+                      l10n.consequences,
                       style: AppTextStyles.tagline.copyWith(height: 1.39),
                     ),
                     SizedBox(height: 12.h),
                     Text(
-                      'Violations of these guidelines may result in warnings, temporary suspension, or permanent account termination depending on severity. We take all reports seriously and investigate thoroughly.',
+                      l10n.consequencesDescription,
                       style: AppTextStyles.school,
                     ),
                   ],

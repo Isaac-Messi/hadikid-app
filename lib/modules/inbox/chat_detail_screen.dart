@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -48,10 +49,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   void Function(Map<String, dynamic>)? _onSocketMessagesSeen;
   void Function(Map<String, dynamic>)? _onSocketMessagesDelivered;
 
-  final List<String> _quickReplies = [
-    'I\'m on the way',
-    'Running late',
-    'Reached destination',
+  List<String> _quickReplies(BuildContext context) => [
+    context.l10n.quickReplyOnTheWay,
+    context.l10n.quickReplyRunningLate,
+    context.l10n.quickReplyReached,
   ];
 
   @override
@@ -186,6 +187,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   Map<String, dynamic> _messageFromApi(Map<String, dynamic> msg) {
+    final l10n = context.l10n;
     final isSystem = _isSystemMessage(msg);
     final isMe =
         !isSystem && msg['senderId']?.toString() == widget.myUserId;
@@ -205,7 +207,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
     return {
       'id': msg['id'] ?? '',
-      'sender': sender['name']?.toString() ?? 'System',
+      'sender': sender['name']?.toString() ?? l10n.system,
       'senderImage': senderImage,
       'msg': ConversationService.stripHtml(msg['content']),
       'time': ConversationService.formatTime(msg['createdAt']),
@@ -259,9 +261,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   Future<void> _sendImageMessage(String filePath) async {
     setState(() {
       _messages.add({
-        'sender': 'Me',
+        'sender': context.l10n.me,
         'msg': '',
-        'time': 'Now',
+        'time': context.l10n.now,
         'isMe': true,
         'isSystem': false,
         'isRead': false,
@@ -278,7 +280,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(uploadRes['message'] ?? 'Image upload failed')),
+              content: Text(uploadRes['message'] ?? context.l10n.imageUploadFailed)),
         );
       }
       return;
@@ -298,7 +300,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       await _fetchMessages(showFullLoader: false);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to send image')),
+        SnackBar(content: Text(result['message'] ?? context.l10n.failedToSendImage)),
       );
     }
   }
@@ -315,11 +317,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     });
   }
 
-  String get _memberCountText {
+  String _memberCountText(BuildContext context) {
     if (widget.chatData != null) {
       if (widget.chatData!['isGroup'] == true &&
           widget.chatData!.containsKey('memberCount')) {
-        return "${widget.chatData!['memberCount']} members";
+        return context.l10n.memberCount(
+            (widget.chatData!['memberCount'] as num).toInt());
       }
     }
     return "";
@@ -353,9 +356,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
     setState(() {
       _messages.add({
-        'sender': 'Me',
+        'sender': context.l10n.me,
         'msg': content,
-        'time': 'Now',
+        'time': context.l10n.now,
         'isMe': true,
         'isSystem': false,
         'isRead': false,
@@ -413,13 +416,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Image saved to gallery')),
+          SnackBar(content: Text(context.l10n.imageSavedToGallery)),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to save image')),
+          SnackBar(content: Text(context.l10n.failedToSaveImage)),
         );
       }
     }
@@ -461,10 +464,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.chatData?['name'] ?? widget.chatName ?? 'Chat',
+            Text(widget.chatData?['name'] ?? widget.chatName ?? context.l10n.chat,
                 style: AppTextStyles.message),
-            if (_memberCountText.isNotEmpty)
-              Text(_memberCountText,
+            if (_memberCountText(context).isNotEmpty)
+              Text(_memberCountText(context),
                   style: AppTextStyles.school
                       .copyWith(color: const Color(0xFF4A5565))),
           ],
@@ -504,7 +507,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 color: AppColors.primary,
                 child: _messages.isEmpty
                     ? _scrollablePlaceholder(
-                  Text('No messages yet',
+                  Text(context.l10n.noMessagesYet,
                       style: AppTextStyles.school),
                 )
                     : ListView.builder(
@@ -775,21 +778,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   Widget _buildQuickReplies() {
+    final quickReplies = _quickReplies(context);
     return SizedBox(
       height: 36.h,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: 24.38.w),
-        itemCount: _quickReplies.length,
+        itemCount: quickReplies.length,
         itemBuilder: (_, i) => GestureDetector(
-          onTap: () => setState(() => _msgCtrl.text = _quickReplies[i]),
+          onTap: () => setState(() => _msgCtrl.text = quickReplies[i]),
           child: Container(
             margin: EdgeInsets.only(right: 8.w),
             padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
             decoration: BoxDecoration(
                 color: const Color(0xFFEFF6FF),
                 borderRadius: BorderRadius.circular(20.r)),
-            child: Text(_quickReplies[i],
+            child: Text(quickReplies[i],
                 style: AppTextStyles.mark
                     .copyWith(color: const Color(0xFF155DFC))),
           ),
@@ -835,7 +839,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               child: TextField(
                 controller: _msgCtrl,
                 decoration: InputDecoration(
-                  hintText: 'Type a message...',
+                  hintText: context.l10n.typeMessageHint,
                   hintStyle: AppTextStyles.medium.copyWith(
                       color: const Color(0x800A0A0A), height: 1),
                   filled: false,
@@ -956,14 +960,14 @@ class _FullScreenImagePage extends StatelessWidget {
 
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Image saved to gallery')),
+                    SnackBar(content: Text(context.l10n.imageSavedToGallery)),
                   );
                 }
               } catch (e) {
                 print('SAVE IMAGE ERROR: $e'); // debug
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Failed: $e')),
+                    SnackBar(content: Text(context.l10n.failedWithError(e.toString()))),
                   );
                 }
               }

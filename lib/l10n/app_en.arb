@@ -1,0 +1,935 @@
+{
+  "@@locale": "en",
+  "appName": "HadiKid",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "confirm": "Confirm",
+  "saveChanges": "Save Changes",
+  "next": "Next",
+  "done": "Done",
+  "yes": "Yes",
+  "no": "No",
+  "apply": "Apply",
+  "reset": "Reset",
+  "update": "Update",
+  "retry": "Retry",
+  "loading": "Loading...",
+  "unknown": "Unknown",
+  "you": "You",
+  "driver": "Driver",
+  "parent": "Parent",
+  "child": "Child",
+  "pending": "Pending",
+  "invite": "Invite",
+  "invited": "Invited",
+  "sending": "Sending...",
+  "view": "View",
+  "edit": "Edit",
+  "share": "Share",
+  "call": "Call",
+  "message": "Message",
+  "map": "Map",
+  "chat": "Chat",
+  "route": "Route",
+  "pickup": "Pickup",
+  "destination": "Destination",
+  "notes": "Notes",
+  "date": "Date",
+  "calendar": "Calendar",
+  "filter": "Filter",
+  "support": "Support",
+  "reviews": "Reviews",
+  "rating": "Rating",
+  "children": "Children",
+  "carpools": "Carpools",
+  "notifications": "Notifications",
+  "account": "Account",
+  "email": "Email",
+  "password": "Password",
+  "phoneNumber": "Phone Number",
+  "fullName": "Full Name",
+  "firstName": "First Name",
+  "lastName": "Last Name",
+  "address": "Address",
+  "schoolName": "School Name",
+  "gradeClass": "Grade / Class",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "yesterday": "Yesterday",
+  "active": "Active",
+  "upcoming": "Upcoming",
+  "completed": "Completed",
+  "cancelled": "Cancelled",
+  "waiting": "Waiting",
+  "ready": "Ready",
+  "absent": "Absent",
+  "arrived": "Arrived",
+  "distance": "Distance",
+  "remaining": "Remaining",
+  "eta": "ETA",
+  "emergency": "Emergency",
+  "language": "Language",
+  "languageEnglish": "English (EN)",
+  "languageTurkish": "Türkçe",
+  "mapTypeStandard": "Standard",
+  "mapTypeSatellite": "Satellite",
+  "gpsAccuracyHigh": "High",
+  "gpsAccuracyLow": "Low",
+  "navHome": "Home",
+  "navCarpools": "Carpools",
+  "navInbox": "Inbox",
+  "navNotifications": "Notifications",
+  "navProfile": "Profile",
+  "logout": "Logout",
+  "logoutConfirmMessage": "Are you sure you want to logout from your account?",
+  "signIn": "Sign In",
+  "signUp": "Sign Up",
+  "signInYourAccount": "Sign In Your Account",
+  "signUpYourAccount": "Sign up your account",
+  "signUpSubtitle": "Create your account by filling in the information below",
+  "signInSubtitle": "Enter your information below to sign in to your account",
+  "rememberMe": "Remember me",
+  "forgotPassword": "Forgot password?",
+  "dontHaveAccount": "Don't have an account? ",
+  "alreadyHaveAccount": "Already have an account? ",
+  "mobilePhoneNumberHint": "Mobile Phone Number...",
+  "validationEnterPassword": "Enter password",
+  "validationEnterPhoneNumber": "Enter phone number",
+  "validationEnterValidPhoneNumber": "Enter a valid phone number",
+  "loginFailed": "Login failed. Please try again.",
+  "confirmPassword": "Confirm Password",
+  "newPassword": "New Password",
+  "oldPassword": "Old Password",
+  "validationEnterFirstName": "Enter first name",
+  "validationEnterLastName": "Enter last name",
+  "validationEnterValidEmail": "Enter a valid email",
+  "validationMin8Characters": "Min 8 characters required",
+  "validationConfirmPassword": "Please confirm your password",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "agreeToHadikid": "I agree to HadiKid's",
+  "termsAndPrivacyPolicy": "Terms & Conditions and Privacy Policy",
+  "mustAgreeToTerms": "You must agree to the Terms & Conditions to continue.",
+  "registrationFailed": "Registration failed.",
+  "otpVerification": "OTP Verification",
+  "otpSentToPhone": "An OTP code has been sent to {phone}",
+  "@otpSentToPhone": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "enterCodeToContinue": "Enter the code below to continue",
+  "resend": "Resend",
+  "validationEnter4DigitCode": "Please enter the 4-digit code",
+  "otpResentSuccess": "A new OTP has been sent to your phone!",
+  "otpResendFailed": "Failed to resend OTP.",
+  "invalidOtp": "Invalid OTP. Please try again.",
+  "forgotPasswordTitle": "Forgot Password",
+  "forgotPasswordSubtitle": "Enter your registered phone number. We'll send you an OTP to reset your password.",
+  "resetPassword": "Reset Password",
+  "resetPasswordSubtitle": "Enter your new password below to reset your account password",
+  "createNewPasswordHere": "Create New Password here",
+  "validationPasswordMin6": "Password must be at least 6 characters",
+  "failedToSendOtp": "Failed to send OTP.",
+  "failedToResetPassword": "Failed to reset password.",
+  "congratulations": "Congratulations!",
+  "passwordRenewedSuccess": "Your password has been successfully renewed!",
+  "accountCreatedSuccess": "Your HadiKid account has been successfully created and verified!",
+  "welcomeToHadikid": "Welcome to HadiKid",
+  "welcomeSubtitle": "Let's get you started. No carpools yet! Get started by creating a carpool and sending invite.",
+  "explore": "Explore",
+  "howItWorks": "How It Works",
+  "letsGetStarted": "Let's get started",
+  "appSettings": "App Settings",
+  "pushNotifications": "Push Notifications",
+  "chatNotifications": "Chat Notifications",
+  "rideReminders": "Ride Reminders",
+  "soundAndVibration": "Sound & Vibration",
+  "appearance": "Appearance",
+  "liveTracking": "Live Tracking",
+  "childPickupDropoff": "Child Pickup / Drop-off",
+  "mapPreferences": "Map Preferences",
+  "defaultMapType": "Default Map Type",
+  "gpsAccuracy": "GPS Accuracy",
+  "deleteAccount": "Delete Account",
+  "deleteAccountConfirmMessage": "Are you sure you want to delete your account? This action cannot be undone.",
+  "deleteFailed": "Delete failed",
+  "welcomeBackName": "Welcome back, {name}!",
+  "@welcomeBackName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTagline": "Let's make today's rides safe",
+  "quickActions": "Quick Actions",
+  "addChildBeforeCarpool": "Please add your child first before creating a carpool.",
+  "createCarpool": "Create Carpool",
+  "editCarpool": "Edit Carpool",
+  "carpoolInvitations": "Carpool Invitations",
+  "findFamilies": "Find Families",
+  "manageChildren": "Manage Children",
+  "upcomingCarpools": "Upcoming Carpools",
+  "viewAll": "View All",
+  "noUpcomingCarpools": "No upcoming carpools",
+  "nearbyParents": "Nearby Parents",
+  "invitationSent": "Invitation sent!",
+  "failedToSendInvitation": "Failed to send invitation",
+  "noDriver": "No Driver",
+  "dateTbd": "Date TBD",
+  "myCarpools": "My Carpools",
+  "searchCarpoolsHint": "Search carpools...",
+  "noCarpoolsFound": "No carpools found",
+  "filterCarpools": "Filter Carpools",
+  "sortBy": "Sort By",
+  "sortNewest": "Newest",
+  "sortOldest": "Oldest",
+  "sortAZ": "A - Z",
+  "role": "Role",
+  "roleDriver": "Driver",
+  "rolePassenger": "Passenger",
+  "roleOrganizer": "Organizer",
+  "filterAll": "All",
+  "messages": "Messages",
+  "tabChats": "Chats",
+  "tabContactInvitations": "Contact Invitations",
+  "tabCarpoolInvitations": "Carpool Invitations",
+  "searchMessagesHint": "Search messages...",
+  "noConversationsYet": "No conversations yet",
+  "noContactInvitations": "No contact invitations",
+  "noCarpoolInvitations": "No carpool invitations",
+  "markAllRead": "Mark all read",
+  "noNotifications": "No notifications",
+  "all": "All",
+  "unreadTab": "Unread",
+  "unreadCount": "Unread ({count})",
+  "@unreadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileNotAvailable": "Profile not available",
+  "editProfile": "Edit Profile",
+  "verifiedParent": "Verified Parent",
+  "premiumMembership": "Premium Membership",
+  "upgrade": "Upgrade",
+  "myChildren": "My Children",
+  "manage": "Manage",
+  "noChildrenAddedYet": "No children added yet.",
+  "changePassword": "Change Password",
+  "helpAndSupport": "Help & Support",
+  "reviewsAndRatings": "Reviews & Ratings",
+  "subscriptions": "Subscriptions",
+  "addChild": "Add Child",
+  "editChild": "Edit Child",
+  "addYourChild": "Add Your Child",
+  "addChildToStart": "Add at least one child to start using HadiKid",
+  "continueToHome": "Continue to Home",
+  "addAnotherChild": "+ Add Another Child",
+  "childFullName": "Child's Full Name",
+  "enterChildName": "Enter child's name",
+  "enterSchoolName": "Enter school name",
+  "gradeExample": "e.g., 3rd Grade",
+  "yourRelationship": "Your Relationship",
+  "childAddedSuccess": "Child added successfully!",
+  "childUpdatedSuccess": "Child updated successfully!",
+  "operationFailed": "Failed. Please try again.",
+  "eventTitle": "Event Title",
+  "eventTitleHint": "E.g., Morning School Run",
+  "pickupLocation": "Pickup Location",
+  "searchPickupAddress": "Search pickup address",
+  "searchDestinationAddress": "Search destination address",
+  "startTime": "Start Time",
+  "estimatedArrivalTime": "Estimated Arrival Time",
+  "scheduleOnce": "Once",
+  "scheduleDaily": "Daily",
+  "scheduleCustom": "Custom",
+  "selectChildrenAttending": "Select Children Attending",
+  "notesOptional": "Notes (Optional)",
+  "notesHint": "Add any additional information...",
+  "noChildrenAddFirst": "No children found. Please add children first.",
+  "updateCarpool": "Update Carpool",
+  "pleaseEnterCarpoolTitle": "Please enter a carpool title",
+  "pleaseSelectAtLeastOneChild": "Please select at least one child",
+  "carpoolIdNotFound": "Carpool id not found",
+  "carpoolCreatedSuccess": "Carpool created successfully",
+  "carpoolUpdatedSuccess": "Carpool updated successfully",
+  "failedToCreateCarpool": "Failed to create carpool",
+  "failedToUpdateCarpool": "Failed to update carpool",
+  "inviteCancelled": "Invite cancelled",
+  "nearbyFamilies": "Nearby Families",
+  "noFamiliesNearby": "No families found nearby",
+  "searchFamiliesHint": "Search by name, school or phone...",
+  "viewProfile": "View Profile",
+  "contactList": "Contact List",
+  "noContactsFound": "No contacts found",
+  "deleteContact": "Delete Contact",
+  "deleteContactConfirm": "Are you sure to delete this contact?",
+  "inviteToCarpool": "Invite to Carpool",
+  "noCarpoolsToInvite": "No carpools available to invite",
+  "sendInvite": "Send Invite",
+  "rateYourExperience": "Rate Your Experience",
+  "editYourRating": "Edit Your Rating",
+  "howWasExperience": "How was your carpool experience?",
+  "tapStarToRate": "Tap a star to rate",
+  "submitRating": "Submit Rating",
+  "updateRating": "Update Rating",
+  "pleaseSelectRating": "Please select a rating before submitting",
+  "unknownDriver": "Unknown Driver",
+  "somethingWentWrong": "Something went wrong",
+  "driverPhoneNotAvailable": "Driver phone number not available",
+  "couldNotOpenPhoneDialer": "Could not open phone dialer",
+  "chatNotAvailable": "Chat not available for this carpool",
+  "readyToStart": "Ready to Start",
+  "readyToStartQuestion": "Ready to Start?",
+  "readyToStartMessage": "Are you sure you want to start this carpool trip? All members will be notified and live tracking will begin.",
+  "beforeStarting": "Before Starting",
+  "startTrip": "Start Trip",
+  "tripInProgress": "TRIP IN PROGRESS",
+  "carpoolTrip": "Carpool Trip",
+  "pickedUp": "Picked Up",
+  "droppedOff": "Dropped Off",
+  "markAsArrived": "Mark as Arrived",
+  "pickupChecklist": "Pickup Checklist",
+  "dropoffChecklist": "Drop-off Checklist",
+  "onBoard": "On board",
+  "waitingForPickup": "Waiting for pickup",
+  "completeTrip": "Complete Trip",
+  "confirmation": "Confirmation",
+  "completeThisTripTitle": "Complete This Trip?",
+  "searchAddressHint": "Search address...",
+  "confirmLocation": "Confirm Location",
+  "pleaseSelectLocation": "Please select a location on map or search",
+  "travelTime": "Travel Time",
+  "vehicle": "Vehicle",
+  "calculatingArrival": "Calculating arrival...",
+  "viewOnMap": "View on Map",
+  "trackLive": "Track Live",
+  "deleteCarpool": "Delete Carpool",
+  "leaveCarpool": "Leave Carpool",
+  "becomeADriver": "Become a Driver",
+  "youAreTheDriver": "You are the driver",
+  "membersCount": "Members ({count})",
+  "@membersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noMembersFound": "No members found",
+  "communityMember": "Community Member",
+  "typeMessageHint": "Type a message...",
+  "noMessagesYet": "No messages yet",
+  "imageSavedToGallery": "Image saved to gallery",
+  "failedToSaveImage": "Failed to save image",
+  "failedToSendImage": "Failed to send image",
+  "systemMessage": "System message",
+  "requestAccepted": "Request accepted!",
+  "requestRejected": "Request rejected",
+  "requestCancelled": "Request cancelled",
+  "invalidCarpoolInvitation": "Invalid carpool invitation",
+  "carpoolInvitationAccepted": "Carpool invitation accepted!",
+  "carpoolInvitationDeclined": "Carpool invitation declined",
+  "selectChildren": "Select Children",
+  "quickReplyOnTheWay": "I'm on the way",
+  "quickReplyRunningLate": "Running late",
+  "quickReplyReached": "Reached destination",
+  "me": "Me",
+  "now": "Now",
+  "system": "System",
+  "memberCount": "{count} members",
+  "@memberCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "childCountLabel": "{count, plural, =1{1 child} other{{count} children}}",
+  "@childCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "parentDistanceInfo": "{distance} km away • {childLabel}",
+  "@parentDistanceInfo": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      },
+      "childLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "kmAway": "{distance} km away",
+  "@kmAway": {
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivesInOneMinute": "Arrives in 1 minute",
+  "arrivesInMinutes": "Arrives in {minutes} minutes",
+  "@arrivesInMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "driverLabel": "Driver: {name}",
+  "@driverLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingOutOfFive": "{rating} / 5",
+  "@ratingOutOfFive": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "invitedParentsCount": "Invited Parents ({count})",
+  "@invitedParentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteNearbyParents": "Invite Nearby Parents",
+  "pleaseSelectField": "Please select {fieldLabel}",
+  "@pleaseSelectField": {
+    "placeholders": {
+      "fieldLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "failedWithError": "Failed: {error}",
+  "@failedWithError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "notAvailable": "Not available",
+  "alreadyInvited": "Already Invited",
+  "invitationPending": "Invitation Pending",
+  "inviteToContact": "Invite to Contact",
+  "noBioAvailable": "No bio available.",
+  "noReviewsYet": "No reviews yet",
+  "anonymous": "Anonymous",
+  "totalCarpools": "Total Carpools",
+  "about": "About",
+  "joinedRecently": "Joined recently",
+  "validationFillAllFields": "Please fill all fields",
+  "profileUpdatedSuccess": "Profile updated successfully!",
+  "failedToUpdateProfile": "Failed to update profile.",
+  "passwordChangedSuccess": "Password changed successfully!",
+  "failedToChangePassword": "Failed to change password.",
+  "deleteChild": "Delete Child",
+  "deleteChildConfirmMessage": "Are you sure you want to remove this child from your profile? This action cannot be undone.",
+  "failedToDelete": "Failed to delete.",
+  "subscription": "Subscription",
+  "payments": "Payments",
+  "frequentlyAskedQuestions": "Frequently Asked Questions",
+  "contactSupport": "Contact Support",
+  "privacyPolicy": "Privacy Policy",
+  "termsOfService": "Terms of Service",
+  "communityGuidelines": "Community Guidelines",
+  "failedToLoadDocument": "Failed to load document",
+  "noIncomingReviews": "No incoming reviews yet",
+  "noOutgoingRatings": "You have not given any ratings yet",
+  "averageRating": "Average Rating",
+  "incoming": "Incoming",
+  "outgoing": "Outgoing",
+  "someone": "Someone",
+  "carpoolChat": "Carpool Chat",
+  "youAreNowDriver": "You are now the driver",
+  "noDate": "No Date",
+  "noPickupAddress": "No pickup address",
+  "noDestinationAddress": "No destination address",
+  "selectAddress": "Select Address",
+  "tapToSelectAddress": "Tap to select address on map",
+  "schoolPreference": "School Preference",
+  "bioAbout": "Bio / About",
+  "tellAboutYourselfHint": "Tell others about yourself...",
+  "emergencyContact": "Emergency Contact",
+  "clickCameraToChangePhoto": "Click camera icon to change photo",
+  "locationServiceDisabled": "Location service is disabled.",
+  "locationPermissionDenied": "Location permission denied.",
+  "locationPermissionPermanentlyDenied": "Location permission permanently denied.",
+  "failedToGetLocation": "Failed to get location.",
+  "setNewPassword": "Set New Password",
+  "changePasswordSubtitle": "Create a secure new password to protect your account.",
+  "savePassword": "Save Password",
+  "newPasswordsDoNotMatch": "New passwords do not match!",
+  "childDetails": "Child Details",
+  "editDetails": "Edit Details",
+  "addedByRelationship": "Added by {relationship}",
+  "@addedByRelationship": {
+    "placeholders": {
+      "relationship": {
+        "type": "String"
+      }
+    }
+  },
+  "dayMonday": "Monday",
+  "dayTuesday": "Tuesday",
+  "dayWednesday": "Wednesday",
+  "dayThursday": "Thursday",
+  "dayFriday": "Friday",
+  "daySaturday": "Saturday",
+  "daySunday": "Sunday",
+  "datePlaceholder": "mm/dd/yyyy",
+  "timePlaceholder": "--:--",
+  "noChildrenInTrip": "No children in this trip",
+  "unattended": "(Unattended)",
+  "couldNotLoadPlaceDetails": "Could not load place details",
+  "couldNotGetAddress": "Could not get address for this point",
+  "driverInfoNotFound": "Driver info not found in notification",
+  "cannotRateYourself": "You cannot rate yourself",
+  "failedToDeleteNotification": "Failed to delete notification",
+  "inviteDataIncomplete": "Invite data incomplete",
+  "invitationDataInvalid": "Invitation data is invalid. Please refresh and try again.",
+  "noChildrenAddChildFirst": "No children found. Please add a child first.",
+  "chooseChildForCarpool": "Choose at least one child for this carpool",
+  "addToInviteList": "Add to Invite List",
+  "searchContactsHint": "Search by name, school or phone...",
+  "inviteParentsWithChildrenOnly": "You can only invite parents who already added children to their profile.",
+  "selectCarpoolsToInvite": "Select carpool(s) to invite {name}",
+  "@selectCarpoolsToInvite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "writeReviewOptional": "Write a Review (Optional)",
+  "shareExperienceHint": "Share your experience with other parents...",
+  "quickFeedback": "Quick Feedback",
+  "feedbackPunctual": "Punctual",
+  "feedbackSafeDriver": "Safe Driver",
+  "feedbackFriendly": "Friendly",
+  "feedbackCleanVehicle": "Clean Vehicle",
+  "feedbackGoodWithKids": "Good with Kids",
+  "feedbackProfessional": "Professional",
+  "driverIdNotFound": "Driver id not found",
+  "carpoolNotFound": "Carpool not found",
+  "failedToLoadCarpool": "Failed to load carpool",
+  "dateTimeTbd": "Date & Time TBD",
+  "checklistVehicleReady": "Vehicle is ready and safe",
+  "checklistSeatBelts": "All seat belts are working",
+  "checklistPhoneCharged": "Phone is charged",
+  "checklistRoutePlanned": "Route is planned",
+  "childrenCount": "Children ({count})",
+  "@childrenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noChildrenForCarpool": "No children found for this carpool",
+  "noCarpools": "No Carpools",
+  "gradeLabel": "Grade {grade}",
+  "@gradeLabel": {
+    "placeholders": {
+      "grade": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewsCount": "Reviews ({count})",
+  "@reviewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "joinedMonthYear": "Joined {month} {year}",
+  "@joinedMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "sendInviteCount": "Send Invite ({count})",
+  "@sendInviteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addToInviteListCount": "Add to Invite List ({count})",
+  "@addToInviteListCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteCarpoolConfirm": "Are you sure you want to delete this carpool?",
+  "leaveCarpoolConfirm": "Are you sure you want to leave this carpool?",
+  "noDriverAssigned": "No Driver Assigned",
+  "carpoolNeedsDriver": "This carpool needs a driver. You can volunteer to drive.",
+  "volunteeredAsDriver": "You've volunteered as the driver for this carpool.",
+  "removeDriverRole": "Remove Driver Role",
+  "defaultCarpoolNotes": "Please be on time. Kids should bring their backpacks.",
+  "removedFromDriverSeat": "Removed from driver seat",
+  "roundNotFound": "Round not found",
+  "onlyMembersCanBecomeDriver": "Only carpool members can become driver",
+  "completeThisTripMessage": "Are you sure you want to complete this carpool trip?",
+  "markChildAbsentConfirm": "Mark this child as absent/unattended for pickup?",
+  "imageUploadFailed": "Image upload failed",
+  "faqCreateCarpoolQuestion": "How to create a carpool?",
+  "faqCreateCarpoolAnswer": "Go to the Carpools tab, tap the + button, and fill in the details.",
+  "faqInviteParentsQuestion": "How to invite parents to my carpool?",
+  "faqInviteParentsAnswer": "Open your carpool, tap Members, then tap Invite Parents.",
+  "faqDriverAssignmentQuestion": "How does driver assignment work?",
+  "faqDriverAssignmentAnswer": "Any member of the carpool can become the driver.",
+  "faqTrackingQuestion": "How does tracking work?",
+  "faqTrackingAnswer": "Once a trip starts, live tracking is enabled. All carpool members can see the driver's location in real time.",
+  "liveChatSupport": "Live Chat Support",
+  "chatWithSupportTeam": "Chat with our support team",
+  "emailSupport": "Email Support",
+  "callSupport": "Call Support",
+  "legalInformation": "Legal Information",
+  "appInformation": "App Information",
+  "appVersion": "App Version",
+  "lastUpdated": "Last Updated",
+  "upToDate": "Up to date",
+  "appAlreadyUpToDate": "Your app is already up to date!",
+  "supportConversationNotFound": "Support conversation not found",
+  "failedToOpenSupportChat": "Failed to open support chat",
+  "couldNotOpenEmailApp": "Could not open email app",
+  "customerSupport": "Customer Support",
+  "hadikidNoAds": "HadiKid No Ads",
+  "hadikidPremium": "HadiKid Premium",
+  "upgradeToNoAds": "Upgrade to HadiKid For No Ads",
+  "upgradeToPremium": "Upgrade to HadiKid Premium",
+  "currentlyUsingFree": "You're currently using HadiKid Free",
+  "cardHolder": "Card Holder",
+  "cardNumber": "Card Number",
+  "cardExpiry": "MM/YY",
+  "cardCvv": "CVV",
+  "cardSavedSuccess": "Card saved successfully",
+  "validationEnterChildName": "Please enter child's name",
+  "validationEnterSchoolName": "Please enter school name",
+  "validationEnterChildGrade": "Please enter child's grade",
+  "childRemoved": "Child removed.",
+  "addChildPhoto": "Add child's photo",
+  "changeChildPhoto": "Change child's photo",
+  "pleaseSelectDateAndTimes": "Please select Date, Start Time, and Arrival Time",
+  "pleaseSelectSchedule": "Please select a schedule",
+  "pleaseSelectCustomDays": "Please select at least one day for custom schedule",
+  "failedToLoadCarpoolDetails": "Failed to load carpool details",
+  "cannotCancelInviteUserIdMissing": "Cannot cancel invite — user id missing",
+  "failedToCancelInvite": "Failed to cancel invite",
+  "inviteContactsWithChildrenOnly": "You can only select contacts who have child(ren) under their profile",
+  "noChildrenAdded": "No children added",
+  "withinKm": "Within {km} km",
+  "@withinKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "allFamilies": "All Families",
+  "filterByDistance": "Filter by Distance",
+  "morningSchoolRunDefault": "Morning School Run",
+  "preferencesSection": "Preferences",
+  "communitySection": "Community",
+  "supportSection": "Support",
+  "accountSection": "Account",
+  "myContactList": "My Contact List",
+  "verificationStatus": "Verification Status",
+  "passwordChange": "Password Change",
+  "verified": "Verified",
+  "incomingTab": "Incoming",
+  "outgoingTab": "Outgoing",
+  "averageGiven": "Average Given",
+  "recentReviews": "Recent Reviews",
+  "highestRated": "Highest Rated",
+  "positiveOnly": "Positive Only",
+  "carpoolTripLabel": "Carpool Trip",
+  "exploreBody1": "Plan your child's school and activity rides safely and affordably with trusted parents through your shared ride network.",
+  "exploreBody2": "Only parents from your contact list can participate in carpools and volunteer as drivers.",
+  "exploreMenuIntro": "Below you will find the names of the main menu buttons along with their use cases.",
+  "exploreSupportPrefix": "For additional details, please visit our ",
+  "exploreSupportSuffix": " page.",
+  "exploreMenuHomeTitle": "Home:",
+  "exploreMenuHomeDesc": "Quick access to create carpools, manage invitations, view upcoming rides, find HadiKid parents, and track your child's trip in real time.",
+  "exploreMenuCarpoolTitle": "Carpool:",
+  "exploreMenuCarpoolDesc": "Create carpools and invite trusted parents from your contact list to coordinate safe rides for school and activities.",
+  "exploreMenuInboxTitle": "Inbox:",
+  "exploreMenuInboxDesc": "Send and receive messages, manage contact requests, and respond to carpool invitations.",
+  "exploreMenuNotificationsTitle": "Notifications:",
+  "exploreMenuNotificationsDesc": "Stay updated on upcoming carpools, trip activity, invitations, and important alerts.",
+  "exploreMenuProfileTitle": "Profile:",
+  "exploreMenuProfileDesc": "Manage your account, children's information, preferences, subscriptions, support, and more.",
+  "step01Title": "Step - 01:",
+  "step01Desc": "Create a carpool between two points.",
+  "step02Title": "Step - 02:",
+  "step02Desc": "Invite your friends to carpool with you.",
+  "step03Title": "Step - 03:",
+  "step03Desc": "Friends join and add their child's location.",
+  "step04Title": "Step - 04:",
+  "step04Desc": "Parents Volunteer to Drive. We Send reminders and optimized routes.",
+  "communityWelcomeTitle": "Welcome to Our\nCommunity!",
+  "beRespectful": "Be Respectful",
+  "prioritizeSafety": "Prioritize Safety",
+  "beReliable": "Be Reliable",
+  "prohibitedBehavior": "Prohibited Behavior",
+  "consequences": "Consequences",
+  "chatPhoto": "📷 Photo",
+  "failedToAcceptInvite": "Failed to accept invite",
+  "failedToDeclineInvite": "Failed to decline invite",
+  "failedToLoadChildren": "Failed to load children",
+  "minutesAgo": "{minutes}m ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{hours}h ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "daysAgo": "{days}d ago",
+  "@daysAgo": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "defaultCarpoolName": "Carpool",
+  "zeroKm": "0 km",
+  "distanceKmFormat": "{value}km",
+  "@distanceKmFormat": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "selectDays": "Select Days",
+  "member": "Member",
+  "failedToUpdatePickup": "Failed to update pickup",
+  "failedToUpdateDropoff": "Failed to update drop-off",
+  "failedToAssignDriver": "Failed to assign driver",
+  "failedToRemoveDriver": "Failed to remove driver",
+  "failedToStartTrip": "Failed to start trip",
+  "failedToCompleteTrip": "Failed to complete trip",
+  "failedToDeleteCarpool": "Failed to delete carpool",
+  "failedToLeaveCarpool": "Failed to leave carpool",
+  "roundNotFoundForCarpool": "Round not found for this carpool",
+  "pleaseSelectFieldFromSearch": "Please select {fieldLabel} from search to set map location",
+  "@pleaseSelectFieldFromSearch": {
+    "placeholders": {
+      "fieldLabel": {
+        "type": "String"
+      }
+    }
+  },
+  "pickupLocationLower": "pickup location",
+  "failedToSubmitRating": "Failed to submit rating",
+  "beRespectfulFeedback": "Be respectful and constructive in your feedback",
+  "invitationsSentCount": "{count} invitations sent!",
+  "@invitationsSentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shareTrackCarpool": "Track my carpool: {title}",
+  "@shareTrackCarpool": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "openInHadikid": "Open in HadiKid:",
+  "failedToMarkArrived": "Failed to mark arrived",
+  "childNameAge": "{name}, {age} years",
+  "@childNameAge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewsInParens": "({count} reviews)",
+  "@reviewsInParens": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "parentsCount": "{count} parents",
+  "@parentsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "childrenCountLower": "{count} children",
+  "@childrenCountLower": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onBoardCapitalized": "On Board",
+  "markChildAbsentConfirmFull": "Mark this child as absent/unattended for pickup? This will update the checklist.",
+  "completeThisTripMessageFull": "Are you sure you want to complete this carpool trip? This action will stop tracking and save the ride history.",
+  "monthJanuary": "January",
+  "monthFebruary": "February",
+  "monthMarch": "March",
+  "monthApril": "April",
+  "monthMay": "May",
+  "monthJune": "June",
+  "monthJuly": "July",
+  "monthAugust": "August",
+  "monthSeptember": "September",
+  "monthOctober": "October",
+  "monthNovember": "November",
+  "monthDecember": "December",
+  "monthJan": "Jan",
+  "monthFeb": "Feb",
+  "monthMar": "Mar",
+  "monthApr": "Apr",
+  "monthMayShort": "May",
+  "monthJun": "Jun",
+  "monthJul": "Jul",
+  "monthAug": "Aug",
+  "monthSep": "Sep",
+  "monthOct": "Oct",
+  "monthNov": "Nov",
+  "monthDec": "Dec",
+  "vehicleMarker": "Vehicle",
+  "school": "School",
+  "subscriptionBillingDescription": "Choose between monthly or yearly billing and start enjoying your premium features.",
+  "subscriptionFeatureInvitationSystem": "Invitation and approval system",
+  "subscriptionFeatureEventCreation": "Event creation and participation",
+  "subscriptionFeatureStandardMessaging": "Standard messaging",
+  "subscriptionFeatureStandardNotifications": "Standard notifications",
+  "subscriptionFeatureAdFree": "Ad-free experience",
+  "subscriptionFeatureAddedNotification": "Added notification",
+  "subscriptionFeatureAddedMessaging": "Added messaging",
+  "packageDetailPage": "Package Detail Page",
+  "reviewsReceivedCount": "{count} Reviews Received",
+  "@reviewsReceivedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingsGivenCount": "{count} Ratings Given",
+  "@ratingsGivenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "positiveReviewsPercent": "{percent}% positive reviews",
+  "@positiveReviewsPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "noWrittenReview": "No written review",
+  "nameRatedYou": "{name} rated you",
+  "@nameRatedYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "youRatedName": "You rated {name}",
+  "@youRatedName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "communityWelcomeBody": "Our carpool community is built on trust, respect, and safety. These guidelines help create a positive experience for all parents and children.",
+  "consequencesDescription": "Violations of these guidelines may result in warnings, temporary suspension, or permanent account termination depending on severity. We take all reports seriously and investigate thoroughly.",
+  "hadikidSupportRequest": "HadiKid Support Request",
+  "failedToAddChild": "Failed to add child.",
+  "failedToUpdate": "Failed to update.",
+  "addChildPlus": "+ Add Child",
+  "userLabel": "User",
+  "relationshipMother": "Mother",
+  "relationshipFather": "Father",
+  "relationshipGrandmother": "Grandmother",
+  "relationshipGrandfather": "Grandfather",
+  "relationshipAunt": "Aunt",
+  "relationshipUncle": "Uncle",
+  "relationshipLegalGuardian": "Legal Guardian",
+  "relationshipFosterParent": "Foster Parent",
+  "relationshipStepmother": "Stepmother",
+  "relationshipStepfather": "Stepfather",
+  "relationshipGodmother": "Godmother",
+  "relationshipGodfather": "Godfather",
+  "relationshipSibling": "Sibling",
+  "relationshipCousin": "Cousin",
+  "relationshipGreatGrandmother": "Great Grandmother",
+  "relationshipGreatGrandfather": "Great Grandfather",
+  "relationshipGreatAunt": "Great Aunt",
+  "relationshipGreatUncle": "Great Uncle",
+  "relationshipHalfSibling": "Half Sibling",
+  "relationshipStepSibling": "Step Sibling",
+  "relationshipNanny": "Nanny",
+  "relationshipBabysitter": "Babysitter",
+  "relationshipFamilyFriend": "Family Friend",
+  "relationshipMentor": "Mentor",
+  "relationshipNeighbor": "Neighbor",
+  "relationshipTeacher": "Teacher",
+  "relationshipCoach": "Coach",
+  "relationshipCaseworker": "Caseworker",
+  "relationshipOther": "Other"
+}

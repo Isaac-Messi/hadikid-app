@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:carpooling/core/app_settings.dart';
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -11,6 +12,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../services/carpool_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/custom_delete_dialog.dart';
+import 'helpers/carpool_l10n_helper.dart';
 import 'my_carpools_screen.dart';
 
 class TripInProgressScreen extends StatefulWidget {
@@ -372,7 +374,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
     );
 
     if (result['success'] != true) {
-      _showSnack(result['message']?.toString() ?? 'Failed to update pickup');
+      _showSnack(result['message']?.toString() ?? context.l10n.failedToUpdatePickup);
       return false;
     }
     return true;
@@ -399,7 +401,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
     );
 
     if (result['success'] != true) {
-      _showSnack(result['message']?.toString() ?? 'Failed to update drop-off');
+      _showSnack(result['message']?.toString() ?? context.l10n.failedToUpdateDropoff);
       return false;
     }
     return true;
@@ -513,9 +515,8 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   void _showAbsentConfirmation(BuildContext context, int index) {
     CustomDeleteDialog.show(
       context: context,
-      title: 'Confirmation',
-      message:
-          'Mark this child as absent/unattended for pickup? This will update the checklist.',
+      title: context.l10n.confirmation,
+      message: context.l10n.markChildAbsentConfirmFull,
       onConfirm: () => _markChildAbsent(index),
     );
   }
@@ -587,7 +588,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
         }
       });
     } else {
-      _showSnack(result['message']?.toString() ?? 'Failed to mark arrived');
+      _showSnack(result['message']?.toString() ?? context.l10n.failedToMarkArrived);
     }
   }
 
@@ -680,7 +681,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                           ),
                           SizedBox(width: 8.w),
                           Text(
-                            'TRIP IN PROGRESS',
+                            context.l10n.tripInProgress,
                             style: AppTextStyles.action.copyWith(
                               color: Colors.white,
                             ),
@@ -689,7 +690,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                       ),
                       SizedBox(height: 4.h),
                       Text(
-                        _carpoolData['title']?.toString() ?? 'Carpool Trip',
+                        _carpoolData['title']?.toString() ?? context.l10n.carpoolTrip,
                         style: AppTextStyles.heading.copyWith(
                           color: Colors.white,
                         ),
@@ -708,13 +709,13 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                 Expanded(
                   child: _statItem(
                     '${_isPickupPhase ? _pickedUpCount : _droppedOffCount}/${_children.length}',
-                    _isPickupPhase ? 'Picked Up' : 'Dropped Off',
+                    _isPickupPhase ? context.l10n.pickedUp : context.l10n.droppedOff,
                   ),
                 ),
                 SizedBox(width: 12.w),
-                Expanded(child: _statItem(_etaText, 'ETA')),
+                Expanded(child: _statItem(_etaText, context.l10n.eta)),
                 SizedBox(width: 12.w),
-                Expanded(child: _statItem(_remainingText, 'Remaining')),
+                Expanded(child: _statItem(_remainingText, context.l10n.remaining)),
               ],
             ),
           ),
@@ -763,7 +764,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
           height: 20.sp,
           colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
         ),
-        label: Text('Emergency', style: AppTextStyles.cs),
+        label: Text(context.l10n.emergency, style: AppTextStyles.cs),
         onPressed: () {},
       ),
     );
@@ -771,7 +772,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
 
   Widget _buildMarkArrivedButton() {
     return PrimaryButton(
-      text: 'Mark as Arrived',
+      text: context.l10n.markAsArrived,
       isLoading: _isSubmitting,
       icon: SvgPicture.asset(
         'assets/icons/flag.svg',
@@ -794,7 +795,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
           boxShadow: AppColors.cardShadow,
         ),
         child: Text(
-          'No children in this trip',
+          context.l10n.noChildrenInTrip,
           style: AppTextStyles.school.copyWith(color: const Color(0xFF6A7282)),
         ),
       );
@@ -834,7 +835,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                 ),
               SizedBox(width: 8.w),
               Text(
-                _isPickupPhase ? 'Pickup Checklist' : 'Drop-off Checklist',
+                _isPickupPhase ? context.l10n.pickupChecklist : context.l10n.dropoffChecklist,
                 style: AppTextStyles.name,
               ),
             ],
@@ -890,7 +891,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            child['name']?.toString() ?? 'Child',
+                            child['name']?.toString() ?? context.l10n.child,
                             style: AppTextStyles.cs.copyWith(
                               color: const Color(0xFF101828),
                             ),
@@ -901,14 +902,14 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                               children: [
                                 TextSpan(
                                   text: isAbsent
-                                      ? 'Absent'
+                                      ? context.l10n.absent
                                       : isDone
                                           ? (_isPickupPhase
-                                              ? 'On Board'
-                                              : 'Dropped Off')
+                                              ? context.l10n.onBoardCapitalized
+                                              : context.l10n.droppedOff)
                                           : (_isPickupPhase
-                                              ? 'Waiting for pickup'
-                                              : 'On Board'),
+                                              ? context.l10n.waitingForPickup
+                                              : context.l10n.onBoardCapitalized),
                                   style: AppTextStyles.status.copyWith(
                                     color: const Color(0xFF4A5565),
                                   ),
@@ -918,7 +919,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                                     child['unattended'] == true) ...[
                                   const TextSpan(text: ' '),
                                   TextSpan(
-                                    text: '(Unattended)',
+                                    text: context.l10n.unattended,
                                     style: AppTextStyles.cs.copyWith(
                                       color: const Color(0xFFFF0000),
                                     ),
@@ -981,7 +982,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
 
   Widget _buildCompleteButton(BuildContext context) {
     return PrimaryButton(
-      text: 'Complete Trip',
+      text: context.l10n.completeTrip,
       isLoading: _isSubmitting,
       icon: SvgPicture.asset(
         'assets/icons/complete.svg',
@@ -996,10 +997,9 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   void _showCompleteTripDialog(BuildContext context) {
     CustomDeleteDialog.show(
       context: context,
-      title: 'Complete This Trip?',
-      message:
-          'Are you sure you want to complete this carpool trip? This action will stop tracking and save the ride history.',
-      confirmText: 'Complete Trip',
+      title: context.l10n.completeThisTripTitle,
+      message: context.l10n.completeThisTripMessageFull,
+      confirmText: context.l10n.completeTrip,
       confirmColor: AppColors.primary,
       icon: Container(
         width: 64.w,
@@ -1022,7 +1022,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
       ),
       onConfirm: () async {
         if (_roundId.isEmpty) {
-          _showSnack('Round not found');
+          _showSnack(context.l10n.roundNotFound);
           return;
         }
 
@@ -1038,7 +1038,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
             (route) => false,
           );
         } else {
-          _showSnack(result['message']?.toString() ?? 'Failed to complete trip');
+          _showSnack(result['message']?.toString() ?? context.l10n.failedToCompleteTrip);
         }
       },
     );

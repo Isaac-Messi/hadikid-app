@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/services/rating_service.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -18,14 +19,12 @@ class ReviewsRatingsScreen extends StatefulWidget {
 
 class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
     with SingleTickerProviderStateMixin {
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
+  static const _sortRecent = 'recent';
+  static const _sortHighest = 'highest';
 
   late TabController _tabController;
 
-  String _selectedSort = 'Recent Reviews';
+  String _selectedSort = _sortRecent;
   bool _positiveOnly = false;
 
   bool _isLoadingIncoming = true;
@@ -57,7 +56,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
       list = list.where((r) => (r['rating'] as int) >= 4).toList();
     }
 
-    if (_selectedSort == 'Highest Rated') {
+    if (_selectedSort == _sortHighest) {
       list.sort((a, b) => (b['rating'] as int).compareTo(a['rating'] as int));
     } else {
       list.sort((a, b) {
@@ -170,14 +169,13 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
     final reviewer = json['reviewer'] as Map<String, dynamic>? ?? {};
     final profilePicture =
         reviewer['profilePicture'] as Map<String, dynamic>? ?? {};
-    final reviewerName = reviewer['name']?.toString() ?? 'Someone';
+    final reviewerName = reviewer['name']?.toString() ?? context.l10n.someone;
     final carpool = json['carpool'] as Map<String, dynamic>? ?? {};
 
     return {
       'ratingId': json['id']?.toString() ?? '',
       'reviewerId': reviewer['id'],
       'reviewerName': reviewerName,
-      'titleLine': '$reviewerName rated you',
       'avatarUrl': profilePicture['url']?.toString(),
       'date': _formatReviewDate(json['createdAt']?.toString()),
       'rating': int.tryParse(json['rating']?.toString() ?? '') ?? 0,
@@ -186,7 +184,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
       'carpoolId': json['carpoolId']?.toString() ?? carpool['id']?.toString(),
       'tripTitle': carpool['title']?.toString() ??
           json['carpoolTitle']?.toString() ??
-          'Carpool Trip',
+          context.l10n.carpoolTripLabel,
     };
   }
 
@@ -194,14 +192,13 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
     final subject = json['subject'] as Map<String, dynamic>? ?? {};
     final profilePicture =
         subject['profilePicture'] as Map<String, dynamic>? ?? {};
-    final subjectName = subject['name']?.toString() ?? 'User';
+    final subjectName = subject['name']?.toString() ?? context.l10n.userLabel;
     final carpool = json['carpool'] as Map<String, dynamic>? ?? {};
 
     return {
       'ratingId': json['id']?.toString() ?? '',
       'subjectId': subject['id'],
       'subjectName': subjectName,
-      'titleLine': 'You rated $subjectName',
       'avatarUrl': profilePicture['url']?.toString(),
       'date': _formatReviewDate(json['createdAt']?.toString()),
       'rating': int.tryParse(json['rating']?.toString() ?? '') ?? 0,
@@ -210,7 +207,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
       'carpoolId': json['carpoolId']?.toString() ?? carpool['id']?.toString(),
       'tripTitle': carpool['title']?.toString() ??
           json['carpoolTitle']?.toString() ??
-          'Carpool Trip',
+          context.l10n.carpoolTripLabel,
     };
   }
 
@@ -251,11 +248,30 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
     return weighted / total;
   }
 
+  String _monthName(int month) {
+    final l10n = context.l10n;
+    switch (month) {
+      case 1: return l10n.monthJanuary;
+      case 2: return l10n.monthFebruary;
+      case 3: return l10n.monthMarch;
+      case 4: return l10n.monthApril;
+      case 5: return l10n.monthMay;
+      case 6: return l10n.monthJune;
+      case 7: return l10n.monthJuly;
+      case 8: return l10n.monthAugust;
+      case 9: return l10n.monthSeptember;
+      case 10: return l10n.monthOctober;
+      case 11: return l10n.monthNovember;
+      case 12: return l10n.monthDecember;
+      default: return '';
+    }
+  }
+
   String _formatReviewDate(String? iso) {
     if (iso == null || iso.isEmpty) return '';
     try {
       final dt = DateTime.parse(iso).toLocal();
-      return '${_months[dt.month - 1]} ${dt.day}, ${dt.year}';
+      return '${_monthName(dt.month)} ${dt.day}, ${dt.year}';
     } catch (_) {
       return iso;
     }
@@ -288,7 +304,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
           userId: userId,
           isReadOnly: true,
           familyData: {
-            'name': review['reviewerName']?.toString() ?? 'User',
+            'name': review['reviewerName']?.toString() ?? context.l10n.userLabel,
             'image': review['avatarUrl']?.toString() ?? '',
           },
         ),
@@ -307,12 +323,12 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
           isEditMode: true,
           ratingId: review['ratingId']?.toString(),
           driverInfo: {
-            'name': review['subjectName']?.toString() ?? 'User',
+            'name': review['subjectName']?.toString() ?? context.l10n.userLabel,
             'avatar': review['avatarUrl']?.toString() ?? '',
             'subjectId': subjectId,
             'userId': subjectId,
           },
-          tripTitle: review['tripTitle']?.toString() ?? 'Carpool Trip',
+          tripTitle: review['tripTitle']?.toString() ?? context.l10n.carpoolTripLabel,
           date: review['date']?.toString() ?? '',
           carpoolId: review['carpoolId']?.toString(),
           initialRating: review['rating'] as int?,
@@ -328,6 +344,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isLoading = _isIncomingTab ? _isLoadingIncoming : _isLoadingOutgoing;
 
     return Scaffold(
@@ -356,7 +373,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
             ),
           ),
         ),
-        title: Text('Reviews & Ratings', style: AppTextStyles.heading),
+        title: Text(l10n.reviewsAndRatings, style: AppTextStyles.heading),
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(52.h),
           child: Column(
@@ -371,9 +388,9 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
                 unselectedLabelStyle: AppTextStyles.mark,
                 indicatorSize: TabBarIndicatorSize.label,
                 dividerColor: Colors.transparent,
-                tabs: const [
-                  Tab(text: 'Incoming'),
-                  Tab(text: 'Outgoing'),
+                tabs: [
+                  Tab(text: l10n.incomingTab),
+                  Tab(text: l10n.outgoingTab),
                 ],
               ),
             ],
@@ -391,6 +408,8 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
   }
 
   Widget _buildTabBody(bool isLoading) {
+    final l10n = context.l10n;
+
     if (isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -414,8 +433,8 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
                   padding: EdgeInsets.symmetric(vertical: 40.h),
                   child: Text(
                     _isIncomingTab
-                        ? 'No incoming reviews yet'
-                        : 'You have not given any ratings yet',
+                        ? l10n.noIncomingReviews
+                        : l10n.noOutgoingRatings,
                     style: AppTextStyles.medium.copyWith(color: Colors.grey),
                   ),
                 ),
@@ -434,9 +453,10 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
   }
 
   Widget _buildSummaryCard() {
+    final l10n = context.l10n;
     final totalLabel = _isIncomingTab
-        ? '$_totalReviews Reviews Received'
-        : '$_totalReviews Ratings Given';
+        ? l10n.reviewsReceivedCount(_totalReviews)
+        : l10n.ratingsGivenCount(_totalReviews);
 
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -474,7 +494,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
                   _starRow(_averageRating, color: Colors.white, size: 20.sp),
                   SizedBox(height: 4.h),
                   Text(
-                    _isIncomingTab ? 'Average Rating' : 'Average Given',
+                    _isIncomingTab ? l10n.averageRating : l10n.averageGiven,
                     style: AppTextStyles.school.copyWith(color: Colors.white),
                   ),
                 ],
@@ -518,7 +538,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
                       ),
                       SizedBox(width: 4.w),
                       Text(
-                        '$_positivePercent% positive reviews',
+                        l10n.positiveReviewsPercent(_positivePercent),
                         style: AppTextStyles.school.copyWith(color: Colors.white),
                       ),
                     ],
@@ -590,6 +610,8 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
   }
 
   Widget _buildSortRow() {
+    final l10n = context.l10n;
+
     return Row(
       children: [
         SvgPicture.asset(
@@ -607,10 +629,15 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                ...['Recent Reviews', 'Highest Rated'].map((o) {
-                  final selected = _selectedSort == o;
+                ...[
+                  (_sortRecent, l10n.recentReviews),
+                  (_sortHighest, l10n.highestRated),
+                ].map((option) {
+                  final sortKey = option.$1;
+                  final label = option.$2;
+                  final selected = _selectedSort == sortKey;
                   return GestureDetector(
-                    onTap: () => setState(() => _selectedSort = o),
+                    onTap: () => setState(() => _selectedSort = sortKey),
                     child: Container(
                       margin: EdgeInsets.only(right: 8.w),
                       padding: EdgeInsets.symmetric(
@@ -627,7 +654,8 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
                         ),
                       ),
                       child: Text(
-                        o,
+                        label,
+                        textAlign: TextAlign.center,
                         style: AppTextStyles.mark.copyWith(
                           color: selected
                               ? Colors.white
@@ -654,7 +682,8 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
                       ),
                     ),
                     child: Text(
-                      'Positive Only',
+                      l10n.positiveOnly,
+                      textAlign: TextAlign.center,
                       style: AppTextStyles.mark.copyWith(
                         color: _positiveOnly
                             ? Colors.white
@@ -672,7 +701,11 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
   }
 
   Widget _reviewCard(Map<String, dynamic> r) {
+    final l10n = context.l10n;
     final comment = r['comment']?.toString().trim() ?? '';
+    final titleLine = _isIncomingTab
+        ? l10n.nameRatedYou(r['reviewerName']?.toString() ?? l10n.someone)
+        : l10n.youRatedName(r['subjectName']?.toString() ?? l10n.userLabel);
 
     return GestureDetector(
       onTap: () => _onReviewTap(r),
@@ -740,7 +773,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      r['titleLine']?.toString() ?? '',
+                      titleLine,
                       style: AppTextStyles.action.copyWith(
                         color: const Color(0xFF101828),
                       ),
@@ -764,7 +797,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
           ),
           SizedBox(height: 12.h),
           Text(
-            comment.isNotEmpty ? '"$comment"' : 'No written review',
+            comment.isNotEmpty ? '"$comment"' : l10n.noWrittenReview,
             style: AppTextStyles.school.copyWith(
               height: 1.62,
               color: comment.isNotEmpty

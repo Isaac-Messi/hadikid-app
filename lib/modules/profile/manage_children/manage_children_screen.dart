@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -48,6 +49,8 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -70,7 +73,7 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
             ),
           ),
         ),
-        title: Text('My Children', style: AppTextStyles.heading),
+        title: Text(l10n.myChildren, style: AppTextStyles.heading),
         actions: [
           GestureDetector(
             onTap: () async {
@@ -108,7 +111,7 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                     colorFilter: const ColorFilter.mode(AppColors.white, BlendMode.srcIn),
                   ),
                   SizedBox(width: 4.w),
-                  Text('Add Child', style: AppTextStyles.action.copyWith(color: Colors.white)),
+                  Text(l10n.addChild, style: AppTextStyles.action.copyWith(color: Colors.white)),
                 ],
               ),
             ),
@@ -123,8 +126,11 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _children.isEmpty
           ? Center(
-          child: Text('No children added yet',
-              style: AppTextStyles.medium.copyWith(color: Colors.grey)))
+          child: Text(
+            l10n.noChildrenAddedYet,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.medium.copyWith(color: Colors.grey),
+          ))
           : RefreshIndicator(
         onRefresh: _fetchChildren,
         child: ListView.builder(
@@ -174,8 +180,8 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
   void _confirmDeleteChild(ChildModel childToDelete, {bool isFromDetailScreen = false}) {
     CustomDeleteDialog.show(
       context: context,
-      title: 'Delete Child',
-      message: 'Are you sure you want to remove this child from your profile? This action cannot be undone.',
+      title: context.l10n.deleteChild,
+      message: context.l10n.deleteChildConfirmMessage,
       onConfirm: () async {
         final response = await ChildService.deleteChild(childToDelete.id);
         if (response['success'] == true) {
@@ -190,7 +196,7 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
         } else {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(response['message'] ?? 'Failed to delete.')),
+              SnackBar(content: Text(response['message'] ?? context.l10n.failedToDelete)),
             );
           }
         }

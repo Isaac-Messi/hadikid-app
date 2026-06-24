@@ -13,6 +13,7 @@ import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
 import 'package:country_picker/country_picker.dart';
+import 'package:carpooling/core/l10n_extension.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -43,7 +44,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (!_agreedToTerms) {
       AppSnackBar.show(
         context: context,
-        message: 'You must agree to the Terms & Conditions to continue.',
+        message: context.l10n.mustAgreeToTerms,
         backgroundColor: Colors.red,
       );
       return;
@@ -78,7 +79,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     } else {
       AppSnackBar.show(
         context: context,
-        message: response['message'] ?? 'Registration failed.',
+        message: response['message'] ?? context.l10n.registrationFailed,
         backgroundColor: Colors.red,
       );
     }
@@ -122,12 +123,17 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
 
                 Center(
-                  child: Text( 'Sign up your account',
-                      style: AppTextStyles.large),
+                  child: Text(
+                    context.l10n.signUpYourAccount,
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.large,
+                  ),
                 ).animate().fadeIn(duration: 400.ms),
 
                 SizedBox(height: 12.h),
-                Text( 'Create your account by filling in the information below',
+                Text(
+                  context.l10n.signUpSubtitle,
+                  textAlign: TextAlign.center,
                   style: AppTextStyles.medium.copyWith(fontSize: 13),
                 ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
 
@@ -135,18 +141,18 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                 AppTextField(
                   controller: _firstNameCtrl,
-                  hintText: 'First Name',
+                  hintText: context.l10n.firstName,
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
-                  validator: (v) => (v == null || v.isEmpty) ? 'Enter first name' : null,
+                  validator: (v) => (v == null || v.isEmpty) ? context.l10n.validationEnterFirstName : null,
                 ).animate().fadeIn(delay: 100.ms, duration: 400.ms).slideY(begin: 0.1),
 
                 SizedBox(height: 16.h),
 
                 AppTextField(
                   controller: _lastNameCtrl,
-                  hintText: 'Last Name',
+                  hintText: context.l10n.lastName,
                   inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
-                  validator: (v) => (v == null || v.isEmpty) ? 'Enter last name' : null,
+                  validator: (v) => (v == null || v.isEmpty) ? context.l10n.validationEnterLastName : null,
                 ).animate().fadeIn(delay: 150.ms, duration: 400.ms).slideY(begin: 0.1),
 
 
@@ -158,16 +164,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
                 AppTextField(
                   controller: _emailCtrl,
-                  hintText: 'Email',
+                  hintText: context.l10n.email,
                   keyboardType: TextInputType.emailAddress,
-                  validator: (v) => (v == null || !v.contains('@')) ? 'Enter a valid email' : null,
+                  validator: (v) => (v == null || !v.contains('@')) ? context.l10n.validationEnterValidEmail : null,
                 ).animate().fadeIn(delay: 175.ms, duration: 400.ms).slideY(begin: 0.1),
 
                 SizedBox(height: 16.h),
 
                 AppTextField(
                   controller: _passwordCtrl,
-                  hintText: 'Password',
+                  hintText: context.l10n.password,
                   inputFormatters: [LengthLimitingTextInputFormatter(20)],
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
@@ -175,14 +181,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
                           color: AppColors.muted, size: 24.sp),
                       onPressed: () => setState(() => _obscurePassword = !_obscurePassword)),
-                  validator: (v) => (v == null || v.length < 8) ? 'Min 8 characters required' : null,
+                  validator: (v) => (v == null || v.length < 8) ? context.l10n.validationMin8Characters : null,
                 ).animate().fadeIn(delay: 250.ms, duration: 400.ms).slideY(begin: 0.1),
 
                 SizedBox(height: 16.h),
 
                 AppTextField(
                   controller: _confirmPasswordCtrl,
-                  hintText: 'Confirm Password',
+                  hintText: context.l10n.confirmPassword,
                   inputFormatters: [LengthLimitingTextInputFormatter(20)],
                   obscureText: _obscureConfirmPassword,
                   suffixIcon: IconButton(
@@ -194,8 +200,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword)
                   ),
                   validator: (v) {
-                    if (v == null || v.isEmpty) return 'Please confirm your password';
-                    if (v != _passwordCtrl.text) return 'Passwords do not match';
+                    if (v == null || v.isEmpty) return context.l10n.validationConfirmPassword;
+                    if (v != _passwordCtrl.text) return context.l10n.passwordsDoNotMatch;
                     return null;
                   },
                 ).animate().fadeIn(delay: 275.ms, duration: 400.ms).slideY(begin: 0.1),
@@ -222,9 +228,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           text: TextSpan(
                             style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF707070)),
                             children: [
-                              const TextSpan(text: 'I agree to HadiKid\'s '),
+                              TextSpan(text: '${context.l10n.agreeToHadikid} '),
                               TextSpan(
-                                text: 'Terms & Conditions and Privacy Policy',
+                                text: context.l10n.termsAndPrivacyPolicy,
                                 style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF3B8677)),
                               ),
                             ],
@@ -238,7 +244,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 SizedBox(height: 16.h),
 
                 PrimaryButton(
-                  text: 'Sign Up',
+                  text: context.l10n.signUp,
                   onPressed: _submit,
                 ).animate().fadeIn(delay: 350.ms, duration: 400.ms),
 
@@ -249,9 +255,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     text: TextSpan(
                       style: AppTextStyles.hintText,
                       children: [
-                        const TextSpan(text: 'Already have an account? '),
+                        TextSpan(text: context.l10n.alreadyHaveAccount),
                         TextSpan(
-                          text: 'Sign In',
+                          text: context.l10n.signIn,
                           style: AppTextStyles.buttonText.copyWith(color: AppColors.primary),
                           recognizer: TapGestureRecognizer()
                             ..onTap = () { context.push(AppRoutes.signIn);
@@ -308,10 +314,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
           child: AppTextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            hintText: 'Mobile Phone Number...',
+            hintText: context.l10n.mobilePhoneNumberHint,
             fillColor:AppColors.bg,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(15)],
-            validator: (v) => (v == null || v.length < 9) ? 'Enter a valid phone number' : null,
+            validator: (v) => (v == null || v.length < 9) ? context.l10n.validationEnterValidPhoneNumber : null,
           ),
         ),
       ],

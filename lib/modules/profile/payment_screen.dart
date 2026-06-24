@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/data/app_data.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -91,7 +92,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         _cvvCtrl.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Please fill all fields'),
+            content: Text(context.l10n.validationFillAllFields),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
@@ -109,7 +110,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Card saved successfully'),
+          content: Text(context.l10n.cardSavedSuccess),
           backgroundColor: AppColors.primary,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -119,6 +120,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -137,7 +140,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                           color: Color(0xFFF3F4F6), shape: BoxShape.circle),
                       child: Icon(Icons.arrow_back, size: 22.sp,
                           color: const Color(0xFF364153))))),
-          title: Text('Payments', style: AppTextStyles.heading)),
+          title: Text(l10n.payments, style: AppTextStyles.heading)),
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(horizontal: 20.w),
         child: Column(
@@ -149,7 +152,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
             // Card Holder
             AppTextField(
-                hintText: 'Card Holder',
+                hintText: l10n.cardHolder,
                 controller: _holderCtrl,
                 keyboardType: TextInputType.name,
                 fillColor: const Color(0xFFF9FAFB),
@@ -160,7 +163,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
             // Card Number
             AppTextField(
-                hintText: 'Card Number',
+                hintText: l10n.cardNumber,
                 controller: _cardCtrl,
                 keyboardType: TextInputType.number,
                 fillColor: const Color(0xFFF9FAFB),
@@ -176,7 +179,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               children: [
                 Expanded(
                     child: AppTextField(
-                        hintText: 'MM/YY',
+                        hintText: l10n.cardExpiry,
                         controller: _mmyyCtrl,
                         keyboardType: TextInputType.number,
                         fillColor: Colors.white,
@@ -188,7 +191,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 SizedBox(width: 16.w),
                 Expanded(
                     child: AppTextField(
-                        hintText: 'CVV',
+                        hintText: l10n.cardCvv,
                         controller: _cvvCtrl,
                         keyboardType: TextInputType.number,
                         fillColor: Colors.white,
@@ -202,7 +205,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ),
             SizedBox(height: 24.h),
 
-            PrimaryButton(text: 'Update', onPressed: _save),
+            PrimaryButton(text: l10n.update, onPressed: _save),
             SizedBox(height: 30.h),
           ],
         ),

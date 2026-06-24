@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/auth/success_screen.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -52,11 +53,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   // ─── Step 1: phone submit
   void _submitPhone() async {
     if (_phoneCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: 'Please enter your phone number', backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: context.l10n.validationEnterPhoneNumber, backgroundColor: Colors.red);
       return;
     }
     if (_phoneCtrl.text.trim().length < 9) {
-      AppSnackBar.show(context: context, message: 'Enter a valid phone number', backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: context.l10n.validationEnterValidPhoneNumber, backgroundColor: Colors.red);
       return;
     }
 
@@ -76,7 +77,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } else {
       AppSnackBar.show(
         context: context,
-        message: response['message'] ?? 'Failed to send OTP.',
+        message: response['message'] ?? context.l10n.failedToSendOtp,
         backgroundColor: Colors.red,
       );
     }
@@ -93,11 +94,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   // ─── Step 3: new password submit
   void _submitNewPassword() async {
     if (_passCtrl.text.isEmpty || _passCtrl.text.length < 6) {
-      AppSnackBar.show(context: context, message: 'Password must be at least 6 characters', backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: context.l10n.validationPasswordMin6, backgroundColor: Colors.red);
       return;
     }
     if (_passCtrl.text != _confirmPassCtrl.text) {
-      AppSnackBar.show(context: context, message: 'Passwords do not match', backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: context.l10n.passwordsDoNotMatch, backgroundColor: Colors.red);
       return;
     }
 
@@ -121,7 +122,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     } else {
       AppSnackBar.show(
         context: context,
-        message: response['message'] ?? 'Failed to reset password.',
+        message: response['message'] ?? context.l10n.failedToResetPassword,
         backgroundColor: Colors.red,
       );
     }
@@ -170,12 +171,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ],
           ),
 
-          Text('Forgot Password',
-              style:AppTextStyles.large).animate().fadeIn(duration: 400.ms),
+          Text(
+            context.l10n.forgotPasswordTitle,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.large,
+          ).animate().fadeIn(duration: 400.ms),
 
           SizedBox(height: 12.h),
 
-          Text( 'Enter your registered phone number. We`ll send you an OTP to reset your password.',
+          Text(context.l10n.forgotPasswordSubtitle,
             style: AppTextStyles.medium,
             textAlign: TextAlign.center,
           ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
@@ -186,7 +190,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
           SizedBox(height: 35.h),
           PrimaryButton(
-            text: 'Next',
+            text: context.l10n.next,
             onPressed: _submitPhone,
           ).animate().fadeIn(delay: 100.ms),
           const Spacer(),
@@ -228,7 +232,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: AppTextField(
             controller: _phoneCtrl,
             keyboardType: TextInputType.phone,
-            hintText: 'Mobile Phone Number...',
+            hintText: context.l10n.mobilePhoneNumberHint,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
               LengthLimitingTextInputFormatter(15),
@@ -262,30 +266,35 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ],
           ),
 
-         Center(child: Text('Reset Password',
-              style:AppTextStyles.large).animate().fadeIn(duration: 400.ms)),
+         Center(
+           child: Text(
+             context.l10n.resetPassword,
+             textAlign: TextAlign.center,
+             style: AppTextStyles.large,
+           ).animate().fadeIn(duration: 400.ms),
+         ),
 
           SizedBox(height: 12.h),
 
-          Text( 'Enter your new password below to reset your account password',
+          Text(context.l10n.resetPasswordSubtitle,
             style: AppTextStyles.medium,
             textAlign: TextAlign.center,
           ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
           SizedBox(height: 40.h),
-          Text('Create New Password here', style: AppTextStyles.medium)
+          Text(context.l10n.createNewPasswordHere, style: AppTextStyles.medium)
               .animate()
               .fadeIn(duration: 400.ms),
           SizedBox(height: 24.h),
-          _buildPasswordField(_passCtrl, 'New Password', _showPass, () {
+          _buildPasswordField(_passCtrl, context.l10n.newPassword, _showPass, () {
             setState(() => _showPass = !_showPass);
           }).animate().fadeIn(delay: 100.ms),
           SizedBox(height: 24.h),
-          _buildPasswordField(_confirmPassCtrl, 'Confirm Password', _showConfirmPass, () {
+          _buildPasswordField(_confirmPassCtrl, context.l10n.confirmPassword, _showConfirmPass, () {
             setState(() => _showConfirmPass = !_showConfirmPass);
           }).animate().fadeIn(delay: 150.ms),
           SizedBox(height: 40.h),
           PrimaryButton(
-            text: 'Done',
+            text: context.l10n.done,
             onPressed: _submitNewPassword,
           ).animate().fadeIn(delay: 200.ms),
           SizedBox(height: 32.h),
