@@ -47,6 +47,34 @@ class ConversationService {
     );
   }
 
+  static Future<Map<String, dynamic>> markDelivered(String conversationId) async {
+    return await CustomHttp.post(
+      '/conversations/$conversationId/delivered',
+      withAuth: true,
+    );
+  }
+
+  static ({bool isRead, bool isDelivered}) messageReceiptStatus(
+    Map<String, dynamic> msg,
+  ) {
+    final status = (msg['status'] ?? msg['deliveryStatus'] ?? '')
+        .toString()
+        .toUpperCase();
+
+    final isRead = msg['isRead'] == true ||
+        msg['readAt'] != null ||
+        msg['seenAt'] != null ||
+        status == 'READ' ||
+        status == 'SEEN';
+
+    final isDelivered = msg['isDelivered'] == true ||
+        msg['deliveredAt'] != null ||
+        status == 'DELIVERED' ||
+        isRead;
+
+    return (isRead: isRead, isDelivered: isDelivered);
+  }
+
   static String stripHtml(String? html) {
     if (html == null || html.isEmpty) return '';
     return html

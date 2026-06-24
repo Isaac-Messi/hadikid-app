@@ -58,10 +58,18 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   void initState() {
     super.initState();
     if (widget.conversationId != null) {
-      _fetchMessages(showFullLoader: true);
-      ConversationService.markAsRead(widget.conversationId!);
-      _initSocket();
+      _initializeChat();
     }
+  }
+
+  Future<void> _initializeChat() async {
+    await _fetchMessages(showFullLoader: true);
+    final conversationId = widget.conversationId;
+    if (conversationId == null) return;
+
+    await ConversationService.markDelivered(conversationId);
+    await ConversationService.markAsRead(conversationId);
+    await _initSocket();
   }
 
   Future<void> _initSocket() async {
@@ -107,6 +115,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       _messages.add(_messageFromApi(msg));
     });
     _scrollToBottom();
+    _acknowledgeIncomingMessage();
+  }
+
+  Future<void> _acknowledgeIncomingMessage() async {
+    final conversationId = widget.conversationId;
+    if (conversationId == null) return;
+
+    await ConversationService.markDelivered(conversationId);
+    await ConversationService.markAsRead(conversationId);
   }
 
   void _handleDeliverAck(Map<String, dynamic> ack) {
@@ -118,7 +135,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         if (_messages[i]['id']?.toString() == messageId &&
             _messages[i]['isMe'] == true) {
           _messages[i] = Map<String, dynamic>.from(_messages[i])
-            ..['isRead'] = true;
+            ..['isDelivered'] = true;
         }
       }
     });
@@ -184,6 +201,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           att['url']?.toString() ?? att['file']?['url']?.toString() ?? '';
     }
 
+    final receipt = ConversationService.messageReceiptStatus(msg);
+
     return {
       'id': msg['id'] ?? '',
       'sender': sender['name']?.toString() ?? 'System',
@@ -192,8 +211,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       'time': ConversationService.formatTime(msg['createdAt']),
       'isMe': isMe,
       'isSystem': isSystem,
-      'isRead': false,
-      'isDelivered': false,
+      'isRead': isMe ? receipt.isRead : false,
+      'isDelivered': isMe ? receipt.isDelivered : false,
       if (imageUrl != null && imageUrl.isNotEmpty) 'imageUrl': imageUrl,
     };
   }
@@ -246,6 +265,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         'isMe': true,
         'isSystem': false,
         'isRead': false,
+        'isDelivered': false,
         'imagePath': filePath,
       });
     });
@@ -339,6 +359,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         'isMe': true,
         'isSystem': false,
         'isRead': false,
+        'isDelivered': false,
       });
     });
     _scrollToBottom();
@@ -599,6 +620,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   Widget _messageBubble(Map<String, dynamic> m) {
     final isMe = m['isMe'] as bool;
     final isRead = m['isRead'] as bool? ?? false;
+    final isDelivered = m['isDelivered'] as bool? ?? false;
+    final showDoubleTick = isDelivered || isRead;
     final msgText = m['msg'].toString();
     final hasText = msgText.trim().isNotEmpty;
     final isEmoji = hasText && _isOnlyEmoji(msgText);
@@ -699,9 +722,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       if (isMe) ...[
                         SizedBox(width: 4.w),
                         SvgPicture.asset(
-                          isRead
+                          showDoubleTick
                               ? 'assets/icons/double_tick.svg'
-                              : 'assets/icons/single_tick.svg',
+                              : 'assets/icons/signle_tick.svg',
                           width: 12.sp,
                           height: 12.sp,
                           colorFilter: ColorFilter.mode(
