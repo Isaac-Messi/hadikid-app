@@ -1,11 +1,13 @@
+import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/routes/app_routes.dart';
 import 'package:carpooling/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AppSettings.instance.load();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -14,11 +16,34 @@ void main() {
   runApp(const HadiKidApp());
 }
 
-class HadiKidApp extends StatelessWidget {
+class HadiKidApp extends StatefulWidget {
   const HadiKidApp({super.key});
 
   @override
+  State<HadiKidApp> createState() => _HadiKidAppState();
+}
+
+class _HadiKidAppState extends State<HadiKidApp> {
+  @override
+  void initState() {
+    super.initState();
+    AppSettings.instance.addListener(_onSettingsChanged);
+  }
+
+  @override
+  void dispose() {
+    AppSettings.instance.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final settings = AppSettings.instance;
+
     return ScreenUtilInit(
       designSize: const Size(428, 926),
       minTextAdapt: true,
@@ -28,6 +53,11 @@ class HadiKidApp extends StatelessWidget {
           title: 'HadiKid',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
+          locale: settings.locale,
+          supportedLocales: const [
+            Locale('en'),
+            Locale('tr'),
+          ],
           routerConfig: appRouter,
         );
       },

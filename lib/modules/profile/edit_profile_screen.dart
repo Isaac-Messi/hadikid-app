@@ -10,6 +10,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/app_settings.dart';
 import '../../models/profile_model.dart';
 import '../../services/child_service.dart';
 import '../../services/places_service.dart';
@@ -135,7 +136,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     try {
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
+        locationSettings: AppSettings.instance.locationSettings,
       );
 
       final placemarks = await placemarkFromCoordinates(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import '../core/app_settings.dart';
 import '../data/app_data.dart';
 import '../theme/app_text_styles.dart';
 
@@ -62,10 +63,17 @@ class AppBottomNav extends StatelessWidget {
           topLeft: Radius.circular(20.r),
           topRight: Radius.circular(20.r),
         ),
-        child: ValueListenableBuilder<int>(
-            valueListenable: AppData().unreadCount,
-            builder: (context, count, _) {
-              return Padding(
+        child: AnimatedBuilder(
+          animation: Listenable.merge([
+            AppData().unreadCount,
+            AppSettings.instance,
+          ]),
+          builder: (context, _) {
+            final count = AppSettings.instance.pushNotifications
+                ? AppData().unreadCount.value
+                : 0;
+
+            return Padding(
               padding: EdgeInsets.only(bottom: 8.h),
               child: BottomNavigationBar(
               type: BottomNavigationBarType.fixed,
@@ -123,9 +131,9 @@ class AppBottomNav extends StatelessWidget {
                 ),
               ],
               ),
-        );
-          }
-  )
+            );
+          },
+        ),
       ),
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../core/app_settings.dart';
 import '../helpers/notification_navigation_helper.dart';
 import '../models/child_model.dart';
+import '../models/notification_model.dart';
 import '../models/profile_model.dart';
 import '../services/notification_service.dart';
 import '../services/rating_service.dart';
@@ -32,7 +34,16 @@ class AppData {
     );
 
     if (response['success'] == true) {
-      unreadCount.value = NotificationService.parseUnreadCount(response);
+      final data = response['data'] as List<dynamic>? ?? [];
+      final notifications = data
+          .whereType<Map>()
+          .map((item) => NotificationModel.fromJson(
+                Map<String, dynamic>.from(item),
+              ))
+          .toList();
+
+      unreadCount.value =
+          AppSettings.instance.filteredUnreadCount(notifications);
     }
   }
 

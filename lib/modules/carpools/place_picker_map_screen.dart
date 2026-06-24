@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -215,6 +216,7 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
         children: [
           GoogleMap(
             initialCameraPosition: initialCamera,
+            mapType: AppSettings.instance.googleMapType,
             onMapCreated: (controller) => _mapController = controller,
             onTap: _onMapTap,
             myLocationEnabled: true,

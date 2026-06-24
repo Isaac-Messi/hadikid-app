@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -310,6 +311,8 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   }
 
   Future<void> _startDriverLocationTracking() async {
+    if (!AppSettings.instance.childPickupDropoff) return;
+
     final permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
@@ -327,7 +330,9 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
 
   Future<void> _updateDriverLocation() async {
     try {
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: AppSettings.instance.locationSettings,
+      );
       if (!mounted) return;
 
       setState(() {

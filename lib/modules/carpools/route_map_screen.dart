@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/app_storage.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
 import 'package:carpooling/modules/carpools/widgets/user_avatar.dart';
@@ -135,6 +136,11 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   }
 
   Future<void> _initTracking() async {
+    if (!AppSettings.instance.childPickupDropoff) {
+      print('ROUTE MAP: live tracking disabled in settings');
+      return;
+    }
+
     if (_carpoolId.isEmpty) {
       print('ROUTE MAP: carpoolId missing');
       return;
@@ -195,7 +201,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     if (_carpoolId.isEmpty) return;
 
     try {
-      final pos = await Geolocator.getCurrentPosition();
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: AppSettings.instance.locationSettings,
+      );
       final latLng = LatLng(pos.latitude, pos.longitude);
 
       if (mounted) {
@@ -449,6 +457,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                 target: _initialCameraTarget,
                 zoom: 13,
               ),
+              mapType: AppSettings.instance.googleMapType,
               onMapCreated: (controller) => _mapController = controller,
               markers: _buildMarkers(),
               polylines: _polylines,

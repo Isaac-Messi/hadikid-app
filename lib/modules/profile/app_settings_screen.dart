@@ -5,7 +5,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/app_settings.dart';
 import '../../core/app_storage.dart';
+import '../../data/app_data.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/logout_button.dart';
@@ -19,19 +21,25 @@ class AppSettingsScreen extends StatefulWidget {
 }
 
 class _AppSettingsScreenState extends State<AppSettingsScreen> {
-  // Notifications
-  bool _pushNotifications = true;
-  bool _chatNotifications = true;
-  bool _rideReminders = true;
-  bool _soundVibration = true;
   bool _isDeletingAccount = false;
+  final AppSettings _settings = AppSettings.instance;
 
-  String _selectedLanguage = 'English (EN)';
-  String _mapType = 'Standard';
-  String _gpsAccuracy = 'High';
+  @override
+  void initState() {
+    super.initState();
+    _settings.addListener(_onSettingsChanged);
+  }
 
-  // Live Tracking
-  bool _childPickupDropoff = true;
+  @override
+  void dispose() {
+    _settings.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    AppData().fetchInitialCount();
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,14 +84,14 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               iconColor: const Color(0xFF66B2A3),
               title: 'Notifications',
               children: [
-                _toggleItem('assets/icons/notification_outlined.svg', 'Push Notifications', _pushNotifications,
-                        (v) => setState(() => _pushNotifications = v)),
-                _toggleItem('assets/icons/chat.svg', 'Chat Notifications', _chatNotifications,
-                        (v) => setState(() => _chatNotifications = v)),
-                _toggleItem('assets/icons/clock.svg', 'Ride Reminders', _rideReminders,
-                        (v) => setState(() => _rideReminders = v)),
-                _toggleItem('assets/icons/volume.svg', 'Sound & Vibration', _soundVibration,
-                        (v) => setState(() => _soundVibration = v)),
+                _toggleItem('assets/icons/notification_outlined.svg', 'Push Notifications', _settings.pushNotifications,
+                        (v) => _settings.setPushNotifications(v)),
+                _toggleItem('assets/icons/chat.svg', 'Chat Notifications', _settings.chatNotifications,
+                        (v) => _settings.setChatNotifications(v)),
+                _toggleItem('assets/icons/clock.svg', 'Ride Reminders', _settings.rideReminders,
+                        (v) => _settings.setRideReminders(v)),
+                _toggleItem('assets/icons/volume.svg', 'Sound & Vibration', _settings.soundVibration,
+                        (v) => _settings.setSoundVibration(v)),
               ],
             ).animate().fadeIn(delay: 100.ms, duration: 300.ms),
 
@@ -95,14 +103,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               iconColor: const Color(0xFFE17100),
               title: 'Appearance',
               children: [
-                _arrowItem('assets/icons/language.svg', 'Language', _selectedLanguage, () {
-                  setState(() {
-                    if (_selectedLanguage == 'English (EN)') {
-                      _selectedLanguage = 'Türkçe';
-                    } else {
-                      _selectedLanguage = 'English (EN)';
-                    }
-                  });
+                _arrowItem('assets/icons/language.svg', 'Language', _settings.languageLabel, () {
+                  _settings.toggleLanguage();
                 }),
               ],
             ).animate().fadeIn(delay: 150.ms, duration: 300.ms),
@@ -119,8 +121,8 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 SizedBox(height: 24.h),
                 _toggleItem(null, 'Child Pickup / Drop-off',
                     labelColor:const Color(0xFF0C0C0C),
-                    _childPickupDropoff,
-                        (v) => setState(() => _childPickupDropoff = v)),
+                    _settings.childPickupDropoff,
+                        (v) => _settings.setChildPickupDropoff(v)),
               ],
             ).animate().fadeIn(delay: 200.ms, duration: 300.ms),
 
@@ -132,15 +134,11 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
               iconColor:const Color(0xFF009966),
               title: 'Map Preferences',
               children: [
-                _arrowItem('assets/icons/map_outlined.svg', 'Default Map Type', _mapType, () {
-                  setState(() {
-                    _mapType = (_mapType == 'Standard') ? 'Satellite' : 'Standard';
-                  });
+                _arrowItem('assets/icons/map_outlined.svg', 'Default Map Type', _settings.mapTypeLabel, () {
+                  _settings.toggleMapType();
                 }),
-                _arrowItem('assets/icons/gps_fixed.svg', 'GPS Accuracy', _gpsAccuracy, () {
-                  setState(() {
-                    _gpsAccuracy = (_gpsAccuracy == 'High') ? 'Low' : 'High';
-                  });
+                _arrowItem('assets/icons/gps_fixed.svg', 'GPS Accuracy', _settings.gpsAccuracyLabel, () {
+                  _settings.toggleGpsAccuracy();
                 }),
               ],
             ).animate().fadeIn(delay: 250.ms, duration: 300.ms),

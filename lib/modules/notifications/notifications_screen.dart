@@ -8,6 +8,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../core/app_storage.dart';
 import '../../data/app_data.dart';
+import '../../core/app_settings.dart';
 import '../../helpers/notification_navigation_helper.dart';
 import 'package:carpooling/models/notification_model.dart';
 import '../../services/notification_service.dart';
@@ -40,13 +41,24 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    AppSettings.instance.addListener(_onSettingsChanged);
     _fetchNotifications(refresh: true);
   }
 
   @override
   void dispose() {
     _scrollController.dispose();
+    AppSettings.instance.removeListener(_onSettingsChanged);
     super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    if (!mounted) return;
+    setState(() {
+      _updateDisplayList();
+      _syncUnreadCount();
+    });
+    _updateGlobalBadgeCount();
   }
 
   void _onScroll() {
@@ -65,12 +77,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   void _updateDisplayList() {
+    final visible = _notifications
+        .where(AppSettings.instance.shouldShowNotification)
+        .toList();
+
     if (_showUnreadOnly) {
-      _displayNotifications =
-          _notifications.where((n) => !n.isRead).toList();
+      _displayNotifications = visible.where((n) => !n.isRead).toList();
     } else {
-      _displayNotifications = List.from(_notifications);
+      _displayNotifications = List.from(visible);
     }
+  }
+
+  void _syncUnreadCount() {
+    _totalUnread = AppSettings.instance.filteredUnreadCount(_notifications);
   }
 
   Future<void> _fetchNotifications({bool refresh = false}) async {
@@ -115,7 +134,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _updateDisplayList();
         _isLoading = false;
         _isLoadingMore = false;
-        _totalUnread = _notifications.where((n) => !n.isRead).length;
+        _syncUnreadCount();
       });
 
       _updateGlobalBadgeCount();
@@ -160,7 +179,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
         _updateDisplayList();
         _isLoadingMore = false;
-        _totalUnread = _notifications.where((n) => !n.isRead).length;
+        _totalUnread = AppSettings.instance.filteredUnreadCount(_notifications);
       });
 
       _updateGlobalBadgeCount();
@@ -190,7 +209,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         }
       }
 
-      _totalUnread = _notifications.where((item) => !item.isRead).length;
+      _syncUnreadCount();
       _updateGlobalBadgeCount();
     });
 
@@ -205,6 +224,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _onNotificationTap(NotificationModel n) async {
+    AppSettings.instance.feedbackIfEnabled();
+
+    if (!AppSettings.instance.shouldShowNotification(n)) return;
+
     if (!n.isRead) {
       await _markAsRead(n);
     }
@@ -346,7 +369,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _notifications.removeWhere((e) => e.id == n.id);
       _displayNotifications.removeWhere((e) => e.id == n.id);
-      _totalUnread = _notifications.where((item) => !item.isRead).length;
+      _syncUnreadCount();
       _updateGlobalBadgeCount();
     });
 
