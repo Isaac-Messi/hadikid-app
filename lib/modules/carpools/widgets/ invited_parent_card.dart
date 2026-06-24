@@ -1,4 +1,6 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
+import '../helpers/carpool_l10n_helper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -59,7 +61,7 @@ class InvitedParentCard extends StatelessWidget {
                               .copyWith(color: const Color(0xFF101828)),
                         ),
                         Text(
-                          parent.children,
+                          parent.childrenLabel(context.l10n),
                           style: AppTextStyles.school
                               .copyWith(color: const Color(0xFF4A5565)),
                         ),
@@ -83,7 +85,7 @@ class InvitedParentCard extends StatelessWidget {
                         ),
                         SizedBox(width: 6.w),
                         Text(
-                          'Pending',
+                          context.l10n.pending,
                           style: AppTextStyles.mark
                               .copyWith(color: const Color(0xFFD08700)),
                         ),

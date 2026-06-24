@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/routes/app_routes.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:flutter/material.dart';
@@ -91,21 +92,21 @@ class AppBottomNav extends StatelessWidget {
                     padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
                     child: _svgIcon('assets/icons/home_outlined.svg', currentIndex == 0),
                   ),
-                  label: 'Home',
+                  label: context.l10n.navHome,
                 ),
                 BottomNavigationBarItem(
                   icon: Padding(
                     padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
                     child: _svgIcon('assets/icons/carpool_outlined.svg', currentIndex == 1),
                   ),
-                  label: 'Carpools',
+                  label: context.l10n.navCarpools,
                 ),
                 BottomNavigationBarItem(
                   icon: Padding(
                     padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
                     child: _svgIcon('assets/icons/inbox_outlined.svg', currentIndex == 2),
                   ),
-                  label: 'Inbox',
+                  label: context.l10n.navInbox,
                 ),
                 BottomNavigationBarItem(
                   icon: Padding(
@@ -120,14 +121,14 @@ class AppBottomNav extends StatelessWidget {
                       child: _svgIcon('assets/icons/notification_outlined.svg', currentIndex == 3),
                     ),
                   ),
-                  label: 'Notifications',
+                  label: context.l10n.navNotifications,
                 ),
                 BottomNavigationBarItem(
                   icon: Padding(
                     padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
                     child: _svgIcon('assets/icons/profile_outlined.svg', currentIndex == 4),
                   ),
-                  label: 'Profile',
+                  label: context.l10n.navProfile,
                 ),
               ],
               ),

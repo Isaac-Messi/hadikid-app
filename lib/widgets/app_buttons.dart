@@ -56,12 +56,18 @@ class PrimaryButton extends StatelessWidget {
               icon!,
               SizedBox(width: 8.w),
             ],
-            Text( text,
-                style:AppTextStyles.display.copyWith(
+            Flexible(
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.display.copyWith(
                     color: textColor ?? const Color(0xFFFCFCFC),
-                    fontSize: fontSize,fontWeight: fontWeight,
-                  decoration: isUnderlined ? TextDecoration.underline : TextDecoration.none,
-                  decorationColor: textColor ?? const Color(0xFFFCFCFC))),
+                    fontSize: fontSize,
+                    fontWeight: fontWeight,
+                    decoration: isUnderlined ? TextDecoration.underline : TextDecoration.none,
+                    decorationColor: textColor ?? const Color(0xFFFCFCFC)),
+              ),
+            ),
           ],
         ),
       ),
@@ -102,7 +108,17 @@ class OutlineButton2 extends StatelessWidget {
               icon!,
               SizedBox(width: 6.w),
             ],
-            Text(text,  style:AppTextStyles.display.copyWith(color: textColor ?? const Color(0xFF66B2A3),fontSize: fontSize,fontWeight: fontWeight)),
+            Flexible(
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.display.copyWith(
+                  color: textColor ?? const Color(0xFF66B2A3),
+                  fontSize: fontSize,
+                  fontWeight: fontWeight,
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -140,9 +156,10 @@ class UploadButton extends StatelessWidget {
         icon: SvgPicture.asset(
             svgPath, width: 20.sp, height: 20.sp,
             colorFilter: const ColorFilter.mode(Color(0xFF364153), BlendMode.srcIn)),
-        label: Text( text,
-          style: AppTextStyles.cs.copyWith(color: const Color(0xFF364153),
-          ),
+        label: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: AppTextStyles.cs.copyWith(color: const Color(0xFF364153)),
         ),
       ),
     );
@@ -178,8 +195,13 @@ class SocialButton extends StatelessWidget {
           children: [
             icon,
             SizedBox(width: 12.w),
-            Text( text,
-                style: AppTextStyles.social),
+            Flexible(
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.social,
+              ),
+            ),
           ],
         ),
       ),
@@ -225,9 +247,13 @@ class DangerButton extends StatelessWidget {
               icon!,
               SizedBox(width: 8.w),
             ],
-            Text(
+            Flexible(
+              child: Text(
                 text,
-                style: AppTextStyles.cs.copyWith(color: AppColors.danger)),
+                textAlign: TextAlign.center,
+                style: AppTextStyles.cs.copyWith(color: AppColors.danger),
+              ),
+            ),
           ],
         ),
       ),

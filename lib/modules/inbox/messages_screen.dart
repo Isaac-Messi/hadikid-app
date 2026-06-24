@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -155,14 +156,15 @@ class _MessagesScreenState extends State<MessagesScreen>
   }
 
   String _formatDistance(dynamic distanceKm) {
-    if (distanceKm == null) return '0 km';
+    final l10n = context.l10n;
+    if (distanceKm == null) return l10n.zeroKm;
     if (distanceKm is num) {
       final value = distanceKm % 1 == 0
           ? distanceKm.toInt().toString()
           : distanceKm.toString();
-      return '${value}km';
+      return l10n.distanceKmFormat(value);
     }
-    return '${distanceKm}km';
+    return l10n.distanceKmFormat(distanceKm.toString());
   }
 
   Future<void> _fetchConversations({bool showLoader = true}) async {
@@ -171,6 +173,7 @@ class _MessagesScreenState extends State<MessagesScreen>
     if (result['success'] == true) {
       final List data = result['data'] ?? [];
       if (!mounted) return;
+      final l10n = context.l10n;
       setState(() {
         _conversations = data.map<Map<String, dynamic>>((conv) {
           final participants = conv['participants'] as List? ?? [];
@@ -197,14 +200,14 @@ class _MessagesScreenState extends State<MessagesScreen>
           if (preview.isEmpty &&
               lastImageUrl != null &&
               lastImageUrl.isNotEmpty) {
-            preview = '📷 Photo';
+            preview = l10n.chatPhoto;
           }
 
           final lastType = lastMsg?['type']?.toString().toUpperCase() ?? '';
           if (lastType == 'SYSTEM' ||
               lastType == 'SYSTEM_MESSAGE' ||
               lastMsg?['senderId'] == null) {
-            if (preview.isEmpty) preview = 'System message';
+            if (preview.isEmpty) preview = l10n.systemMessage;
           }
 
           return {
@@ -262,8 +265,8 @@ class _MessagesScreenState extends State<MessagesScreen>
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(status == 'ACCEPTED'
-              ? 'Request accepted!'
-              : 'Request rejected'),
+              ? context.l10n.requestAccepted
+              : context.l10n.requestRejected),
         ),
       );
     }
@@ -303,7 +306,7 @@ class _MessagesScreenState extends State<MessagesScreen>
       setState(() =>
           _outgoingRequests.removeWhere((r) => r['id'] == requestId));
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Request cancelled')),
+        SnackBar(content: Text(context.l10n.requestCancelled)),
       );
     }
   }
@@ -316,7 +319,7 @@ class _MessagesScreenState extends State<MessagesScreen>
     );
     if (userId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile not available')),
+        SnackBar(content: Text(context.l10n.profileNotAvailable)),
       );
       return;
     }
@@ -346,6 +349,8 @@ class _MessagesScreenState extends State<MessagesScreen>
     final mapped = <Map<String, dynamic>>[];
 
     final result = await CarpoolService.getIncomingInvites();
+    if (!mounted) return;
+    final defaultCarpoolName = context.l10n.defaultCarpoolName;
     print('========== CARPOOL INCOMING INVITES ==========');
     print('API response: $result');
     if (result['success'] == true) {
@@ -373,7 +378,10 @@ class _MessagesScreenState extends State<MessagesScreen>
           print('SKIP not for current user ($myUserId): ${record['id']}');
           continue;
         }
-        final invite = _mapIncomingCarpoolInvite(record);
+        final invite = _mapIncomingCarpoolInvite(
+          record,
+          defaultCarpoolName: defaultCarpoolName,
+        );
         print('MAPPED invite → inviteId=${invite['inviteId']} carpoolId=${invite['carpoolId']} name=${invite['name']}');
         if (invite['carpoolId'].toString().isEmpty) {
           print('SKIP empty carpoolId for invite: ${record['id']}');
@@ -392,7 +400,10 @@ class _MessagesScreenState extends State<MessagesScreen>
     });
   }
 
-  Map<String, dynamic> _mapIncomingCarpoolInvite(Map<String, dynamic> invite) {
+  Map<String, dynamic> _mapIncomingCarpoolInvite(
+    Map<String, dynamic> invite, {
+    required String defaultCarpoolName,
+  }) {
     final carpool = invite['carpool'] is Map
         ? Map<String, dynamic>.from(invite['carpool'] as Map)
         : <String, dynamic>{};
@@ -425,7 +436,7 @@ class _MessagesScreenState extends State<MessagesScreen>
       'name': carpool['title']?.toString() ??
           owner['name']?.toString() ??
           invite['title']?.toString() ??
-          'Carpool',
+          defaultCarpoolName,
       'address': _formatAddress(pickup),
       'distance': _formatDistance(invite['distanceKm'] ?? carpool['distanceKm']),
       'image': imageUrl,
@@ -442,6 +453,9 @@ class _MessagesScreenState extends State<MessagesScreen>
       if (mounted) setState(() => _isLoadingOutgoingCarpool = false);
       return;
     }
+
+    if (!mounted) return;
+    final unknownName = context.l10n.unknown;
 
     final List data = result['data'] ?? [];
     final List<Map<String, dynamic>> mapped = [];
@@ -468,7 +482,7 @@ class _MessagesScreenState extends State<MessagesScreen>
         'carpoolId': carpoolId,
         'invitedUserId': invitedUserId,
         'userId': person['id'],
-        'name': person['name']?.toString() ?? 'Unknown',
+        'name': person['name']?.toString() ?? unknownName,
         'address': _formatAddress(pickup),
         'distance': _formatDistance(carpool['distanceKm']),
         'image': imageUrl,
@@ -490,7 +504,7 @@ class _MessagesScreenState extends State<MessagesScreen>
     if (carpoolId.isEmpty || invitedUserId.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invite data incomplete')),
+          SnackBar(content: Text(context.l10n.inviteDataIncomplete)),
         );
       }
       return;
@@ -512,12 +526,12 @@ class _MessagesScreenState extends State<MessagesScreen>
             r['invitedUserId'].toString() == invitedUserId);
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invite cancelled')),
+        SnackBar(content: Text(context.l10n.inviteCancelled)),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result['message'] ?? 'Failed to cancel invite'),
+          content: Text(result['message'] ?? context.l10n.failedToCancelInvite),
         ),
       );
     }
@@ -536,7 +550,7 @@ class _MessagesScreenState extends State<MessagesScreen>
     if (carpoolId.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invalid carpool invitation')),
+          SnackBar(content: Text(context.l10n.invalidCarpoolInvitation)),
         );
       }
       return;
@@ -546,8 +560,8 @@ class _MessagesScreenState extends State<MessagesScreen>
       print('>>> CARPOOL ACCEPT ERROR: inviteId == carpoolId ($inviteId)');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Invitation data is invalid. Please refresh and try again.'),
+          SnackBar(
+            content: Text(context.l10n.invitationDataInvalid),
           ),
         );
       }
@@ -563,7 +577,7 @@ class _MessagesScreenState extends State<MessagesScreen>
       print('>>> CARPOOL ACCEPT ERROR: no child ids selected');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Please select at least one child')),
+          SnackBar(content: Text(context.l10n.pleaseSelectAtLeastOneChild)),
         );
       }
       return;
@@ -596,12 +610,12 @@ class _MessagesScreenState extends State<MessagesScreen>
             return sameCarpool || sameInvite;
           }));
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Carpool invitation accepted!')),
+        SnackBar(content: Text(context.l10n.carpoolInvitationAccepted)),
       );
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result['message'] ?? 'Failed to accept invite'),
+          content: Text(result['message'] ?? context.l10n.failedToAcceptInvite),
         ),
       );
     }
@@ -617,7 +631,7 @@ class _MessagesScreenState extends State<MessagesScreen>
     if (carpoolId.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invalid carpool invitation')),
+          SnackBar(content: Text(context.l10n.invalidCarpoolInvitation)),
         );
       }
       return;
@@ -626,8 +640,8 @@ class _MessagesScreenState extends State<MessagesScreen>
     if (inviteId.isNotEmpty && inviteId == carpoolId) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Invitation data is invalid. Please refresh and try again.'),
+          SnackBar(
+            content: Text(context.l10n.invitationDataInvalid),
           ),
         );
       }
@@ -644,12 +658,12 @@ class _MessagesScreenState extends State<MessagesScreen>
             return sameCarpool || sameInvite;
           }));
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Carpool invitation declined')),
+        SnackBar(content: Text(context.l10n.carpoolInvitationDeclined)),
       );
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-            content: Text(result['message'] ?? 'Failed to decline invite')),
+            content: Text(result['message'] ?? context.l10n.failedToDeclineInvite)),
       );
     }
   }
@@ -663,7 +677,7 @@ class _MessagesScreenState extends State<MessagesScreen>
       print('>>> CARPOOL CONFIRM ERROR: empty carpoolId');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invalid carpool invitation')),
+          SnackBar(content: Text(context.l10n.invalidCarpoolInvitation)),
         );
       }
       return;
@@ -677,7 +691,7 @@ class _MessagesScreenState extends State<MessagesScreen>
     if (response['success'] != true) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(response['message'] ?? 'Failed to load children'),
+          content: Text(response['message'] ?? context.l10n.failedToLoadChildren),
         ),
       );
       return;
@@ -696,8 +710,8 @@ class _MessagesScreenState extends State<MessagesScreen>
 
     if (children.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No children found. Please add a child first.'),
+        SnackBar(
+          content: Text(context.l10n.noChildrenAddChildFirst),
         ),
       );
       return;
@@ -738,12 +752,12 @@ class _MessagesScreenState extends State<MessagesScreen>
                   ),
                   SizedBox(height: 16.h),
                   Text(
-                    'Select Children',
+                    context.l10n.selectChildren,
                     style: AppTextStyles.heading,
                   ),
                   SizedBox(height: 8.h),
                   Text(
-                    'Choose at least one child for this carpool',
+                    context.l10n.chooseChildForCarpool,
                     style: AppTextStyles.school.copyWith(
                       color: const Color(0xFF707070),
                     ),
@@ -773,7 +787,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                   ),
                   SizedBox(height: 12.h),
                   PrimaryButton(
-                    text: 'Confirm',
+                    text: context.l10n.confirm,
                     fontWeight: FontWeight.w600,
                     onPressed: selectedIds.isEmpty
                         ? null
@@ -825,7 +839,7 @@ class _MessagesScreenState extends State<MessagesScreen>
         automaticallyImplyLeading: false,
         centerTitle: false,
         titleSpacing: 24.w,
-        title: Text('Messages', style: AppTextStyles.heading),
+        title: Text(context.l10n.messages, style: AppTextStyles.heading),
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(110.h),
           child: Column(
@@ -849,10 +863,10 @@ class _MessagesScreenState extends State<MessagesScreen>
                 indicatorWeight: 1,
                 labelStyle: AppTextStyles.display,
                 unselectedLabelStyle: AppTextStyles.display,
-                tabs: const [
-                  Tab(text: 'Chats'),
-                  Tab(text: 'Contact Invitations'),
-                  Tab(text: 'Carpool Invitations'),
+                tabs: [
+                  Tab(text: context.l10n.tabChats),
+                  Tab(text: context.l10n.tabContactInvitations),
+                  Tab(text: context.l10n.tabCarpoolInvitations),
                 ],
               ),
             ],
@@ -876,7 +890,7 @@ class _MessagesScreenState extends State<MessagesScreen>
   Widget _buildSearchBar() {
     return AppTextField(
       controller: _searchCtrl,
-      hintText: 'Search messages...',
+      hintText: context.l10n.searchMessagesHint,
       fillColor: Colors.white,
       borderColor: const Color(0xFFD1D5DC),
       borderRadius: 14.r,
@@ -905,7 +919,7 @@ class _MessagesScreenState extends State<MessagesScreen>
         onRefresh: _fetchConversations,
         color: AppColors.primary,
         child: _scrollablePlaceholder(
-          Text('No conversations yet', style: AppTextStyles.school),
+          Text(context.l10n.noConversationsYet, style: AppTextStyles.school),
         ),
       );
     }
@@ -976,7 +990,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                               height: 40.h,
                               fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => Text(
-                                '📷 Photo',
+                                context.l10n.chatPhoto,
                                 style: AppTextStyles.hintText.copyWith(
                                   color: const Color(0xFF757575),
                                 ),
@@ -1077,7 +1091,7 @@ class _MessagesScreenState extends State<MessagesScreen>
         onRefresh: refresh,
         color: AppColors.primary,
         child: _scrollablePlaceholder(
-          Text('No contact invitations', style: AppTextStyles.school),
+          Text(context.l10n.noContactInvitations, style: AppTextStyles.school),
         ),
       );
     }
@@ -1141,7 +1155,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                               borderRadius: BorderRadius.circular(10.r),
                             ),
                             child:
-                            Text('Pending', style: AppTextStyles.pending),
+                            Text(context.l10n.pending, style: AppTextStyles.pending),
                           ),
                         ),
                     ],
@@ -1162,7 +1176,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                               ),
                               onPressed: () =>
                                   _respondToRequest(item['id'], 'DECLINED'),
-                              child: Text('Delete',
+                              child: Text(context.l10n.delete,
                                   style: AppTextStyles.display.copyWith(
                                       color: const Color(0xFFF53838))),
                             ),
@@ -1180,7 +1194,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                               ),
                               onPressed: () =>
                                   _respondToRequest(item['id'], 'ACCEPTED'),
-                              child: Text('Confirm',
+                              child: Text(context.l10n.confirm,
                                   style: AppTextStyles.display
                                       .copyWith(color: Colors.white)),
                             ),
@@ -1247,7 +1261,7 @@ class _MessagesScreenState extends State<MessagesScreen>
         onRefresh: refresh,
         color: AppColors.primary,
         child: _scrollablePlaceholder(
-          Text('No carpool invitations', style: AppTextStyles.school),
+          Text(context.l10n.noCarpoolInvitations, style: AppTextStyles.school),
         ),
       );
     }
@@ -1325,7 +1339,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                                         borderRadius:
                                         BorderRadius.circular(10.r),
                                       ),
-                                      child: Text('Pending',
+                                      child: Text(context.l10n.pending,
                                           style: AppTextStyles.pending),
                                     ),
                                   )
@@ -1380,7 +1394,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                               onPressed: () =>
                                   _declineCarpoolInvite(item),
                               child: Text(
-                                'Delete',
+                                context.l10n.delete,
                                 style: AppTextStyles.display
                                     .copyWith(color: const Color(0xFFF53838)),
                               ),
@@ -1399,7 +1413,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                               ),
                               onPressed: () => _showAcceptCarpoolSheet(item),
                               child: Text(
-                                'Confirm',
+                                context.l10n.confirm,
                                 style: AppTextStyles.display
                                     .copyWith(color: const Color(0xFFFCFCFC)),
                               ),

@@ -34,9 +34,12 @@ class DashedOutlineButton extends StatelessWidget {
           child: InkWell(
             onTap: onPressed,
             child: Center(
-              child: Text( text,
+              child: Text(
+                text,
+                textAlign: TextAlign.center,
                 style: AppTextStyles.display,
-              )),
+              ),
+            ),
           ),
         ),
       ),

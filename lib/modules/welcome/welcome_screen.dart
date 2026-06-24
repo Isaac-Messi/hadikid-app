@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -23,7 +24,7 @@ class WelcomeScreen extends StatelessWidget {
             children: [
                SizedBox(height: 200.h),
               // Title
-              Text('Welcome to HadiKid',
+              Text(context.l10n.welcomeToHadikid,
                 style: AppTextStyles.displayMedium,
                 textAlign: TextAlign.center,
               ).animate().fadeIn(delay: 200.ms, duration: 500.ms),
@@ -31,7 +32,7 @@ class WelcomeScreen extends StatelessWidget {
                SizedBox(height: 24.h),
 
               // Subtitle
-              Text("Let's get you started. No carpools yet! Get started by creating a carpool and sending invite.",
+              Text(context.l10n.welcomeSubtitle,
                 style: AppTextStyles.medium,
                 textAlign: TextAlign.center,
               ).animate().fadeIn(delay: 300.ms, duration: 500.ms),
@@ -50,7 +51,7 @@ class WelcomeScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: OutlineButton2(
-                      text: 'Explore',
+                      text: context.l10n.explore,
                       onPressed: () => context.push(AppRoutes.explore),
                     ),
                   ),
@@ -59,7 +60,7 @@ class WelcomeScreen extends StatelessWidget {
 
                   Expanded(
                     child: OutlineButton2(
-                      text: 'How It Works',
+                      text: context.l10n.howItWorks,
                       onPressed: () => context.push(AppRoutes.howItWorks),
                     ),
                   ),
@@ -70,7 +71,7 @@ class WelcomeScreen extends StatelessWidget {
 
               // Let's get started
               PrimaryButton(
-                text: "Let's get started",
+                text: context.l10n.letsGetStarted,
                 onPressed: () => context.push(AppRoutes.signUp),
               ).animate().fadeIn(delay: 500.ms, duration: 500.ms),
 

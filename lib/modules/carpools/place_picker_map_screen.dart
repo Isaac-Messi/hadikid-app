@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:carpooling/core/app_settings.dart';
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -112,7 +113,7 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
     if (place == null) {
       setState(() => _loading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not load place details')),
+        SnackBar(content: Text(context.l10n.couldNotLoadPlaceDetails)),
       );
       return;
     }
@@ -159,8 +160,8 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not get address for this point'),
+          SnackBar(
+            content: Text(context.l10n.couldNotGetAddress),
           ),
         );
       }
@@ -190,8 +191,8 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
   void _confirm() {
     if (_selected == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a location on map or search'),
+        SnackBar(
+          content: Text(context.l10n.pleaseSelectLocation),
         ),
       );
       return;
@@ -243,7 +244,7 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
               child: TextField(
                 controller: _searchCtrl,
                 decoration: InputDecoration(
-                  hintText: 'Search address...',
+                  hintText: context.l10n.searchAddressHint,
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchCtrl.text.isNotEmpty
                       ? IconButton(
@@ -322,7 +323,7 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
                     ),
                   ),
                 PrimaryButton(
-                  text: 'Confirm Location',
+                  text: context.l10n.confirmLocation,
                   onPressed: _confirm,
                 ),
               ],

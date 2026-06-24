@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:carpooling/widgets/app_text_field.dart';
@@ -99,7 +100,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) {
         AppSnackBar.show(
           context: context,
-          message: 'Location service is disabled.',
+          message: context.l10n.locationServiceDisabled,
           backgroundColor: Colors.red,
         );
       }
@@ -113,7 +114,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (mounted) {
           AppSnackBar.show(
             context: context,
-            message: 'Location permission denied.',
+            message: context.l10n.locationPermissionDenied,
             backgroundColor: Colors.red,
           );
         }
@@ -125,7 +126,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) {
         AppSnackBar.show(
           context: context,
-          message: 'Location permission permanently denied.',
+          message: context.l10n.locationPermissionPermanentlyDenied,
           backgroundColor: Colors.red,
         );
       }
@@ -170,7 +171,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) {
         AppSnackBar.show(
           context: context,
-          message: 'Failed to get location.',
+          message: context.l10n.failedToGetLocation,
           backgroundColor: Colors.red,
         );
       }
@@ -208,14 +209,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (response['success'] == true) {
       AppSnackBar.show(
         context: context,
-        message: 'Profile updated successfully!',
+        message: context.l10n.profileUpdatedSuccess,
         backgroundColor: Colors.green,
       );
       Navigator.pop(context);
     } else {
       AppSnackBar.show(
         context: context,
-        message: response['message'] ?? 'Failed to update profile.',
+        message: response['message'] ?? context.l10n.failedToUpdateProfile,
         backgroundColor: Colors.red,
       );
     }
@@ -226,7 +227,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => PlacePickerMapScreen(
-          title: 'Select Address',
+          title: context.l10n.selectAddress,
           initialQuery: _addressCtrl.text,
           initialLat: _latitude,
           initialLng: _longitude,
@@ -252,6 +253,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -270,7 +273,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           color: Color(0xFFF3F4F6), shape: BoxShape.circle),
                       child: Icon(Icons.arrow_back, size: 22.sp,
                           color: const Color(0xFF364153))))),
-          title: Text('Edit Profile', style: AppTextStyles.heading),
+          title: Text(l10n.editProfile, style: AppTextStyles.heading),
           bottom: PreferredSize(
               preferredSize: const Size.fromHeight(2.0),
               child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2))),
@@ -325,19 +328,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 )),
             SizedBox(height: 8.h),
             Center(
-                child: Text('Click camera icon to change photo',
-                    style: AppTextStyles.school.copyWith(
-                        color: const Color(0xFF4A5565)))),
+                child: Text(
+                  l10n.clickCameraToChangePhoto,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.school.copyWith(
+                      color: const Color(0xFF4A5565)),
+                )),
             SizedBox(height: 24.h),
 
-            _buildField('Full Name',         _nameCtrl,    'assets/icons/person_outline.svg',
+            _buildField(l10n.fullName,         _nameCtrl,    'assets/icons/person_outline.svg',
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))]),
 
-            _buildField('Email', _emailCtrl, 'assets/icons/email_outlined.svg',
+            _buildField(l10n.email, _emailCtrl, 'assets/icons/email_outlined.svg',
                 keyboardType: TextInputType.emailAddress),
 
             // Phone — readonly
-            _buildLabel('Phone Number'),
+            _buildLabel(l10n.phoneNumber),
             SizedBox(height: 8.h),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
@@ -359,10 +365,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
             SizedBox(height: 12.h),
 
-            _buildLabel('Address'),
+            _buildLabel(l10n.address),
             SizedBox(height: 8.h),
             AppTextField(
-              hintText: 'Tap to select address on map',
+              hintText: l10n.tapToSelectAddress,
               borderColor: const Color(0xFFD1D5DC),
               borderRadius: 14.23.r,
               controller: _addressCtrl,
@@ -395,9 +401,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
             SizedBox(height: 14.h),
 
-            _buildField('School Preference', _schoolCtrl,    'assets/icons/school_outlined.svg'),
+            _buildField(l10n.schoolPreference, _schoolCtrl,    'assets/icons/school_outlined.svg'),
 
-            _buildLabel('Bio / About'),
+            _buildLabel(l10n.bioAbout),
             SizedBox(height: 8.h),
             Container(
               decoration: BoxDecoration(
@@ -422,7 +428,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       maxLines: 3,
                       style: AppTextStyles.buttonText,
                       decoration: InputDecoration(
-                        hintText: 'Tell others about yourself...',
+                        hintText: l10n.tellAboutYourselfHint,
                         hintStyle: AppTextStyles.hintText,
                         border: InputBorder.none,
                         fillColor: const Color(0xFFF9FAFB),
@@ -439,14 +445,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             SizedBox(height: 16.h),
 
-            _buildField('Emergency Contact', _emergencyCtrl, 'assets/icons/info_outline.svg'),
+            _buildField(l10n.emergencyContact, _emergencyCtrl, 'assets/icons/info_outline.svg'),
             SizedBox(height: 24.h),
 
             Row(
               children: [
                 Expanded(
                   child: OutlineButton2(
-                    text: 'Cancel',
+                    text: l10n.cancel,
                     height: 57.h,
                     backgroundColor: const Color(0xFFE5E7EB),
                     textColor: const Color(0xFF364153),
@@ -457,7 +463,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 SizedBox(width: 12.w),
                 Expanded(
                   child: PrimaryButton(
-                    text: 'Save Changes',
+                    text: l10n.saveChanges,
                     height: 57.h,
                     onPressed: _save,
                   ),

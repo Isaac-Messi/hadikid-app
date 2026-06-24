@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -10,16 +11,18 @@ import '../../widgets/app_buttons.dart';
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
 
-  static const _menuItems = [
-    ('Home:', 'Quick access to create carpools, manage invitations, view upcoming rides, find HadiKid parents, and track your child\'s trip in real time.'),
-    ('Carpool:', 'Create carpools and invite trusted parents from your contact list to coordinate safe rides for school and activities.'),
-    ('Inbox:', 'Send and receive messages, manage contact requests, and respond to carpool invitations.'),
-    ('Notifications:', 'Stay updated on upcoming carpools, trip activity, invitations, and important alerts.'),
-    ('Profile:', 'Manage your account, children\'s information, preferences, subscriptions, support, and more.'),
+  List<(String, String)> _menuItems(BuildContext context) => [
+    (context.l10n.exploreMenuHomeTitle, context.l10n.exploreMenuHomeDesc),
+    (context.l10n.exploreMenuCarpoolTitle, context.l10n.exploreMenuCarpoolDesc),
+    (context.l10n.exploreMenuInboxTitle, context.l10n.exploreMenuInboxDesc),
+    (context.l10n.exploreMenuNotificationsTitle, context.l10n.exploreMenuNotificationsDesc),
+    (context.l10n.exploreMenuProfileTitle, context.l10n.exploreMenuProfileDesc),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final menuItems = _menuItems(context);
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SafeArea(
@@ -28,7 +31,7 @@ class ExploreScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Explore',
+              Text(context.l10n.explore,
                   style: AppTextStyles.headlineLarge),
 
                SizedBox(height: 19.h),
@@ -38,28 +41,28 @@ class ExploreScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _bodyText('Plan your child\'s school and activity rides safely and affordably with trusted parents through your shared ride network.'),
+                      _bodyText(context.l10n.exploreBody1),
                        SizedBox(height: 12.h),
-                      _bodyText('Only parents from your contact list can participate in carpools and volunteer as drivers.'),
+                      _bodyText(context.l10n.exploreBody2),
                       SizedBox(height: 12.h),
                       RichText(
                         text: TextSpan(
                           style:AppTextStyles.medium,
                           children: [
-                            const TextSpan(text: 'For additional details, please visit our '),
+                            TextSpan(text: context.l10n.exploreSupportPrefix),
                             TextSpan(
-                              text: 'Support',
+                              text: context.l10n.support,
                               style:AppTextStyles.medium.copyWith(color: AppColors.primary,decoration: TextDecoration.underline),
                             ),
-                            const TextSpan(text: ' page.'),
+                            TextSpan(text: context.l10n.exploreSupportSuffix),
                           ],
                         ),
                       ),
                       SizedBox(height: 12.h),
-                      _bodyText('Below you will find the names of the main menu buttons along with their use cases.'),
+                      _bodyText(context.l10n.exploreMenuIntro),
                        SizedBox(height: 20.h),
 
-                      ..._menuItems.asMap().entries.map((entry) {
+                      ...menuItems.asMap().entries.map((entry) {
                         final (title, desc) = entry.value;
                         return Padding(
                           padding: EdgeInsets.only(bottom: 19.h),
@@ -86,11 +89,11 @@ class ExploreScreen extends StatelessWidget {
               ),
 
               PrimaryButton(
-                text: 'Next',
+                text: context.l10n.next,
                 onPressed: () => context.push(AppRoutes.signUp)),
                SizedBox(height: 20.h),
               PrimaryButton(
-                text: 'How IT Works',
+                text: context.l10n.howItWorks,
                 onPressed: () => context.push(AppRoutes.howItWorks),
               ),
                SizedBox(height: 8.h),

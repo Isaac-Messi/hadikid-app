@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,7 +47,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
   Future<void> _submitEdit() async {
     if (_nameCtrl.text.trim().isEmpty || _schoolCtrl.text.trim().isEmpty || _gradeCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: 'Please fill in all the fields', backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: context.l10n.validationFillAllFields, backgroundColor: Colors.red);
       return;
     }
 
@@ -77,10 +78,10 @@ class _EditChildScreenState extends State<EditChildScreen> {
     if (response['success'] == true) {
       print("Updated Data: ${response['data']}");
       final updatedChild = ChildModel.fromJson(response['data']);
-      AppSnackBar.show(context: context, message: 'Child updated successfully!', backgroundColor: Colors.green);
+      AppSnackBar.show(context: context, message: context.l10n.childUpdatedSuccess, backgroundColor: Colors.green);
       Navigator.pop(context, updatedChild);
     } else {
-      AppSnackBar.show(context: context, message: response['message'] ?? 'Failed to update.', backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: response['message'] ?? context.l10n.failedToUpdate, backgroundColor: Colors.red);
     }
   }
 
@@ -97,6 +98,8 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -115,7 +118,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
                           color: Color(0xFFF3F4F6),
                           shape: BoxShape.circle),
                       child: Icon(Icons.arrow_back, size: 22.sp, color: const Color(0xFF364153))))),
-          title: Text('Edit Child', style: AppTextStyles.heading),
+          title: Text(l10n.editChild, style: AppTextStyles.heading),
           bottom: PreferredSize(
               preferredSize: const Size.fromHeight(2.0),
               child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2))),
@@ -124,16 +127,16 @@ class _EditChildScreenState extends State<EditChildScreen> {
         padding: EdgeInsets.all(20.w),
         child: Column(
           children: [
-            _buildAvatar('Change child\'s photo'),
+            _buildAvatar(l10n.changeChildPhoto),
             SizedBox(height: 24.h),
 
-            _fieldLabel("Child's Full Name"),
+            _fieldLabel(l10n.childFullName),
             SizedBox(height: 7.21.h),
             AppTextField(
                 controller: _nameCtrl,
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
-                hintText: "Enter child's name",
+                hintText: l10n.enterChildName,
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/person_outline.svg', width: 20.sp, height: 20.sp,
@@ -141,13 +144,13 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
             SizedBox(height: 16.h),
 
-            _fieldLabel("School Name"),
+            _fieldLabel(l10n.schoolName),
             SizedBox(height: 7.21.h),
             AppTextField(
                 controller: _schoolCtrl,
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
-                hintText: "Enter school name",
+                hintText: l10n.enterSchoolName,
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]'))],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
@@ -155,20 +158,20 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
             SizedBox(height: 16.h),
 
-            _fieldLabel("Grade / Class"),
+            _fieldLabel(l10n.gradeClass),
             SizedBox(height: 7.21.h),
             AppTextField(
                 controller: _gradeCtrl,
                 fillColor: Colors.white,
                 borderColor:const Color(0xFFD1D5DC),
-                hintText: "e.g., 3rd Grade",
+                hintText: l10n.gradeExample,
                 inputFormatters: [LengthLimitingTextInputFormatter(15)],
                 prefixIcon: SvgPicture.asset(
                     'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
                     colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
 
             SizedBox(height: 16.h),
-            _fieldLabel("Your Relationship"),
+            _fieldLabel(l10n.yourRelationship),
             SizedBox(height: 8.13.h),
             Container(
               decoration: BoxDecoration(
@@ -197,7 +200,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
                           return DropdownMenuItem<ChildRelationshipType>(
                             value: type,
                             child: Text(
-                              type.displayName,
+                              type.localizedLabel(context.l10n),
                               style: AppTextStyles.dropHitText.copyWith(color: AppColors.heading),
                             ),
                           );
@@ -217,7 +220,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
                   child: PrimaryButton(
                     backgroundColor:const Color(0xFFE5E7EB),
                     textColor: const Color(0xFF364153),
-                    text: 'Cancel',
+                    text: l10n.cancel,
                     onPressed: () {
                       FocusScope.of(context).unfocus();
                       Navigator.pop(context);
@@ -228,7 +231,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
                 SizedBox(width: 12.w),
                 Expanded(
                   child: PrimaryButton(
-                    text: 'Save Changes',
+                    text: l10n.saveChanges,
                     onPressed: _submitEdit,
                   ),
                 ),
@@ -307,7 +310,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
           ),
         ),
         SizedBox(height: 10.h),
-        Text("Change child`s photo",
+        Text(context.l10n.changeChildPhoto,
             style: AppTextStyles.small),
       ],
     );

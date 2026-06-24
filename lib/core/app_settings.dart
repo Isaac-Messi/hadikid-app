@@ -49,14 +49,6 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
-  String get languageLabel =>
-      languageCode == 'tr' ? 'Türkçe' : 'English (EN)';
-
-  String get mapTypeLabel =>
-      mapType == 'satellite' ? 'Satellite' : 'Standard';
-
-  String get gpsAccuracyLabel => gpsAccuracy == 'low' ? 'Low' : 'High';
-
   Locale get locale => Locale(languageCode);
 
   MapType get googleMapType =>

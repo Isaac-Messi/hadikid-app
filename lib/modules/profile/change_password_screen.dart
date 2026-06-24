@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -32,6 +33,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -55,7 +58,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             ),
           ),
         ),
-        title: Text('Change Password', style: AppTextStyles.heading),
+        title: Text(l10n.changePassword, style: AppTextStyles.heading),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(24.w),
@@ -65,7 +68,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             SizedBox(height: 20.h),
 
             Text(
-              'Set New Password',
+              l10n.setNewPassword,
+              textAlign: TextAlign.center,
               style: AppTextStyles.headlineLarge.copyWith(
                   fontWeight: FontWeight.w600, fontSize: 34.sp),
             ).animate().fadeIn(duration: 400.ms),
@@ -73,7 +77,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             SizedBox(height: 12.h),
 
             Text(
-              'Create a secure new password to protect \nyour account.',
+              l10n.changePasswordSubtitle,
               textAlign: TextAlign.center,
               style: AppTextStyles.school
                   .copyWith(color: const Color(0xFF525866)),
@@ -84,7 +88,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             //  Old Password
             AppTextField(
               controller: _oldPassCtrl,
-              hintText: 'Old Password',
+              hintText: l10n.oldPassword,
               obscureText: !_showOld,
               fillColor: const Color(0xFFF9FAFB),
               suffixIcon: IconButton(
@@ -104,7 +108,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             //  New Password
             AppTextField(
               controller: _passCtrl,
-              hintText: 'New Password',
+              hintText: l10n.newPassword,
               obscureText: !_showPass,
               fillColor: const Color(0xFFF9FAFB),
               suffixIcon: IconButton(
@@ -124,7 +128,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             // Confirm Password
             AppTextField(
               controller: _confirmCtrl,
-              hintText: 'Confirm Password',
+              hintText: l10n.confirmPassword,
               obscureText: !_showConfirm,
               fillColor: const Color(0xFFF9FAFB),
               suffixIcon: IconButton(
@@ -144,15 +148,15 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
             // Save Button
             PrimaryButton(
-              text: 'Save Password',
+              text: l10n.savePassword,
               onPressed: () async {
                 if (_oldPassCtrl.text.isEmpty || _passCtrl.text.isEmpty || _confirmCtrl.text.isEmpty) {
-                  AppSnackBar.show(context: context, message: 'Please fill all fields', backgroundColor: Colors.red);
+                  AppSnackBar.show(context: context, message: l10n.validationFillAllFields, backgroundColor: Colors.red);
                   return;
                 }
 
                 if (_passCtrl.text != _confirmCtrl.text) {
-                  AppSnackBar.show(context: context, message: 'New passwords do not match!', backgroundColor: Colors.red);
+                  AppSnackBar.show(context: context, message: l10n.newPasswordsDoNotMatch, backgroundColor: Colors.red);
                   return;
                 }
 
@@ -177,7 +181,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
                   AppSnackBar.show(
                     context: context,
-                    message: 'Password changed successfully!',
+                    message: l10n.passwordChangedSuccess,
                     backgroundColor: Colors.green,
                   );
 
@@ -185,7 +189,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 } else {
                   AppSnackBar.show(
                     context: context,
-                    message: response['message'] ?? 'Failed to change password.',
+                    message: response['message'] ?? l10n.failedToChangePassword,
                     backgroundColor: Colors.red,
                   );
                 }

@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/auth/success_screen.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -33,7 +34,7 @@ class _OtpScreenState extends State<OtpScreen> {
     if (_otpCtrl.text.trim().isEmpty || _otpCtrl.text.length < 4) {
       AppSnackBar.show(
         context: context,
-        message: 'Please enter the 4-digit code',
+        message: context.l10n.validationEnter4DigitCode,
         backgroundColor: Colors.red,
       );
       return;
@@ -67,7 +68,7 @@ class _OtpScreenState extends State<OtpScreen> {
     } else {
       AppSnackBar.show(
         context: context,
-        message: response['message'] ?? 'Invalid OTP. Please try again.',
+        message: response['message'] ?? context.l10n.invalidOtp,
         backgroundColor: Colors.red,
       );
       _otpCtrl.clear();
@@ -118,19 +119,19 @@ class _OtpScreenState extends State<OtpScreen> {
                 ),
               ],
             ),
-            Text('OTP Verification',
+            Text(context.l10n.otpVerification,
                 style:AppTextStyles.large).animate().fadeIn(duration: 400.ms),
 
              SizedBox(height: 24.h),
 
-            Text( 'An OTP code has been sent to ${widget.phone.isEmpty ? '+88052523151' : widget.phone}',
+            Text(context.l10n.otpSentToPhone(widget.phone.isEmpty ? '+88052523151' : widget.phone),
               style: AppTextStyles.medium,
               textAlign: TextAlign.center,
             ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
 
              SizedBox(height: 6.h),
 
-            Text('Enter the code below to continue',
+            Text(context.l10n.enterCodeToContinue,
              style: AppTextStyles.medium,
             ).animate().fadeIn(delay: 150.ms, duration: 400.ms),
 
@@ -165,12 +166,12 @@ class _OtpScreenState extends State<OtpScreen> {
                 AppSnackBar.show(
                   context: context,
                   message: response['success'] == true
-                      ? 'A new OTP has been sent to your phone!'
-                      : response['message'] ?? 'Failed to resend OTP.',
+                      ? context.l10n.otpResentSuccess
+                      : response['message'] ?? context.l10n.otpResendFailed,
                   backgroundColor: response['success'] == true ? Colors.green : Colors.red,
                 );
               },
-              child: Text('Resend',
+              child: Text(context.l10n.resend,
                   style: AppTextStyles.buttonText.copyWith(color: AppColors.primary)),
             ).animate().fadeIn(delay: 300.ms, duration: 400.ms),
 
@@ -178,7 +179,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
 
             PrimaryButton(
-              text: widget.isSignUp ? 'Next' : 'Next',
+              text: context.l10n.next,
               onPressed: _verify,
             ).animate().fadeIn(delay: 400.ms, duration: 400.ms),
 

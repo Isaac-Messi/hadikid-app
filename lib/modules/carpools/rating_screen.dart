@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/services/rating_service.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
+import 'helpers/carpool_l10n_helper.dart';
 import 'my_carpools_screen.dart';
 
 class RatingScreen extends StatefulWidget {
@@ -125,7 +127,7 @@ class _RatingScreenState extends State<RatingScreen> {
     final subjectId = _subjectId;
     if (subjectId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Driver id not found')),
+        SnackBar(content: Text(context.l10n.driverIdNotFound)),
       );
       return;
     }
@@ -158,14 +160,14 @@ class _RatingScreenState extends State<RatingScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result['message']?.toString() ?? 'Failed to submit rating',
+            result['message']?.toString() ?? context.l10n.failedToSubmitRating,
           ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Something went wrong: $e')),
+        SnackBar(content: Text(context.l10n.failedWithError(e.toString()))),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -201,7 +203,7 @@ class _RatingScreenState extends State<RatingScreen> {
           ),
         ),
         title: Text(
-          widget.isEditMode ? 'Edit Your Rating' : 'Rate Your Experience',
+          widget.isEditMode ? context.l10n.editYourRating : context.l10n.rateYourExperience,
           style: AppTextStyles.heading,
         ),
         bottom: PreferredSize(
@@ -244,7 +246,7 @@ class _RatingScreenState extends State<RatingScreen> {
                   ),
                   SizedBox(height: 12.h),
                   Text(
-                    widget.driverInfo['name'] ?? 'Unknown Driver',
+                    widget.driverInfo['name'] ?? context.l10n.unknownDriver,
                     style: AppTextStyles.tagline,
                   ),
                   SizedBox(height: 4.h),
@@ -272,7 +274,7 @@ class _RatingScreenState extends State<RatingScreen> {
               child: Column(
                 children: [
                   Text(
-                    'How was your carpool experience?',
+                    context.l10n.howWasExperience,
                     style: AppTextStyles.name,
                     textAlign: TextAlign.center,
                   ),
@@ -306,7 +308,7 @@ class _RatingScreenState extends State<RatingScreen> {
                   ),
                   SizedBox(height: 8.h),
                   Text(
-                    _rating == 0 ? 'Tap a star to rate' : '$_rating / 5',
+                    _rating == 0 ? context.l10n.tapStarToRate : context.l10n.ratingOutOfFive('$_rating'),
                     style: AppTextStyles.school.copyWith(
                       color: const Color(0xFF6A7282),
                     ),
@@ -327,11 +329,11 @@ class _RatingScreenState extends State<RatingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Write a Review (Optional)', style: AppTextStyles.name),
+                  Text(context.l10n.writeReviewOptional, style: AppTextStyles.name),
                   SizedBox(height: 12.h),
                   AppTextField(
                     controller: _reviewCtrl,
-                    hintText: 'Share your experience with other parents...',
+                    hintText: context.l10n.shareExperienceHint,
                     maxLines: 4,
                     borderRadius: 14,
                     fillColor: const Color(0xFFFFFFFF),
@@ -339,7 +341,7 @@ class _RatingScreenState extends State<RatingScreen> {
                   ),
                   SizedBox(height: 14.h),
                   Text(
-                    'Be respectful and constructive in your feedback',
+                    context.l10n.beRespectfulFeedback,
                     style: AppTextStyles.notice,
                   ),
                 ],
@@ -358,7 +360,7 @@ class _RatingScreenState extends State<RatingScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Quick Feedback', style: AppTextStyles.name),
+                  Text(context.l10n.quickFeedback, style: AppTextStyles.name),
                   SizedBox(height: 12.h),
                   Wrap(
                     spacing: 8.w,
@@ -385,7 +387,7 @@ class _RatingScreenState extends State<RatingScreen> {
                             borderRadius: BorderRadius.circular(20.r),
                           ),
                           child: Text(
-                            f,
+                            CarpoolL10nHelper.feedbackLabel(context.l10n, f),
                             style: AppTextStyles.mark.copyWith(
                               color: selected
                                   ? Colors.white
@@ -402,7 +404,7 @@ class _RatingScreenState extends State<RatingScreen> {
             SizedBox(height: 24.h),
 
             PrimaryButton(
-              text: widget.isEditMode ? 'Update Rating' : 'Submit Rating',
+              text: widget.isEditMode ? context.l10n.updateRating : context.l10n.submitRating,
               isLoading: _isSubmitting,
               textColor:
               _rating == 0 ? const Color(0xFF6A7282) : Colors.white,
@@ -427,7 +429,7 @@ class _RatingScreenState extends State<RatingScreen> {
               Padding(
                 padding: EdgeInsets.only(top: 8.h),
                 child: Text(
-                  'Please select a rating before submitting',
+                  context.l10n.pleaseSelectRating,
                   style: AppTextStyles.school.copyWith(
                     color: const Color(0xFF6A7282),
                   ),

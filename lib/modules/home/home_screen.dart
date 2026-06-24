@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import '../../widgets/carpool_card.dart';
 import '../carpools/carpool_profile_screen.dart';
 import '../carpools/create_carpool_screen.dart';
 import '../carpools/helpers/carpool_invite_helper.dart';
+import '../carpools/helpers/carpool_l10n_helper.dart';
 import '../carpools/my_carpools_screen.dart';
 import '../carpools/nearby_families_screen.dart';
 import '../carpools/widgets/user_avatar.dart';
@@ -128,12 +130,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
       setState(() {
         _parents = families.take(3).map((f) {
-          final childLabel = f.childrenCount == 1
-              ? '1 child'
-              : '${f.childrenCount} children';
           return {
             ...f.toMap(),
-            'info': '${f.distanceKm} km away • $childLabel',
+            'childrenCount': f.childrenCount,
+            'distanceKm': f.distanceKm,
             'sentRequest': f.sentRequest || f.isAccepted,
             'status': 'Invite',
           };
@@ -252,11 +252,11 @@ class _HomeScreenState extends State<HomeScreen> {
     if (result['success'] == true) {
       setState(() => _parents[index]['sentRequest'] = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invitation sent!')),
+        SnackBar(content: Text(context.l10n.invitationSent)),
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to send invitation')),
+        SnackBar(content: Text(result['message'] ?? context.l10n.failedToSendInvitation)),
       );
     }
   }
@@ -283,7 +283,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     SizedBox(height: 24.37.h),
                     _buildUpcomingCarpools(context),
                     SizedBox(height: 24.37.h),
-                    _buildNearbyParents(),
+                    _buildNearbyParents(context),
                     SizedBox(height: 20.h),
                   ],
                 ),
@@ -359,9 +359,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildHeader(),
+              _buildHeader(context),
               SizedBox(height: 24.37.h),
-              _buildStats(),
+              _buildStats(context),
             ],
           ),
         ),
@@ -369,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(top: 24.h),
       child: Row(
@@ -380,12 +380,12 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Welcome back, $_userName!',
+                context.l10n.welcomeBackName(_userName),
                 style: AppTextStyles.heading.copyWith(color: Colors.white),
               ).animate().fadeIn(duration: 400.ms),
               SizedBox(height: 3.h),
               Text(
-                "Let's make today's rides safe",
+                context.l10n.homeTagline,
                 style: AppTextStyles.emptyText.copyWith(
                   color: const Color(0xFFDBEAFE),
                 ),
@@ -410,18 +410,18 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildStats() {
+  Widget _buildStats(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: _statBox('$_joinedCarpoolCount', 'Carpools'),
+          child: _statBox('$_joinedCarpoolCount', context.l10n.carpools),
         ),
         SizedBox(width: 12.w),
         Expanded(
           child: ValueListenableBuilder<ReceivedRatingStats>(
             valueListenable: AppData().receivedRatingStats,
             builder: (context, stats, _) =>
-                _statBox(stats.displayAverage, 'Rating'),
+                _statBox(stats.displayAverage, context.l10n.rating),
           ),
         ),
         SizedBox(width: 12.w),
@@ -429,7 +429,7 @@ class _HomeScreenState extends State<HomeScreen> {
           child: ValueListenableBuilder<List<ChildModel>>(
             valueListenable: AppData().children,
             builder: (context, list, _) =>
-                _statBox('${list.length}', 'Children'),
+                _statBox('${list.length}', context.l10n.children),
           ),
         ),
       ],
@@ -464,10 +464,10 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Quick Actions', style: AppTextStyles.name),
+        Text(context.l10n.quickActions, style: AppTextStyles.name),
         SizedBox(height: 4.h),
         Text(
-          'Please add your child first before creating a carpool.',
+          context.l10n.addChildBeforeCarpool,
           style: AppTextStyles.school.copyWith(
             color: const Color(0xFF707070),
             height: 2,
@@ -479,7 +479,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: _actionButton(
                 svgIconPath: 'assets/icons/add_icon.svg',
-                label: 'Create Carpool',
+                label: context.l10n.createCarpool,
                 gradient: AppColors.primaryGradient,
                 onTap: _openCreateCarpool,
               ),
@@ -488,7 +488,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: _actionButton(
                 svgIconPath: 'assets/icons/double_chat.svg',
-                label: 'Carpool Invitations',
+                label: context.l10n.carpoolInvitations,
                 gradient: AppColors.successGradient,
                 onTap: () => Navigator.push(
                   context,
@@ -509,7 +509,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: _actionButton(
                 svgIconPath: 'assets/icons/search_outlined.svg',
-                label: 'Find Families',
+                label: context.l10n.findFamilies,
                 gradient: AppColors.purpleGradient,
                 onTap: () => Navigator.push(
                   context,
@@ -523,7 +523,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Expanded(
               child: _actionButton(
                 svgIconPath: 'assets/icons/carpool_outlined.svg',
-                label: 'Manage children',
+                label: context.l10n.manageChildren,
                 gradient: AppColors.orangeGradient,
                 onTap: () => Navigator.push(
                   context,
@@ -585,7 +585,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Upcoming Carpools', style: AppTextStyles.name),
+            Text(context.l10n.upcomingCarpools, style: AppTextStyles.name),
             GestureDetector(
               onTap: () => Navigator.push(
                 context,
@@ -594,7 +594,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               child: Text(
-                'View All',
+                context.l10n.viewAll,
                 style: AppTextStyles.mark.copyWith(color: AppColors.primary),
               ),
             ),
@@ -611,7 +611,7 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: EdgeInsets.symmetric(vertical: 16.h),
             child: Center(
               child: Text(
-                'No upcoming carpools',
+                context.l10n.noUpcomingCarpools,
                 style: AppTextStyles.medium.copyWith(color: Colors.grey),
               ),
             ),
@@ -630,7 +630,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ).animate().fadeIn(delay: 400.ms);
   }
 
-  Widget _buildNearbyParents() {
+  Widget _buildNearbyParents(BuildContext context) {
     final visibleParents = _parents
         .asMap()
         .entries
@@ -641,7 +641,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Nearby Parents', style: AppTextStyles.name),
+          Text(context.l10n.nearbyParents, style: AppTextStyles.name),
           SizedBox(height: 12.h),
           const Center(child: CircularProgressIndicator()),
         ],
@@ -653,20 +653,25 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Nearby Parents', style: AppTextStyles.name),
+        Text(context.l10n.nearbyParents, style: AppTextStyles.name),
         SizedBox(height: 12.h),
-        ...visibleParents.map((e) => _parentTile(e.key, e.value)),
+        ...visibleParents.map((e) => _parentTile(context, e.key, e.value)),
       ],
     ).animate().fadeIn(delay: 500.ms);
   }
 
-  Widget _parentTile(int index, Map<String, dynamic> p) {
+  Widget _parentTile(BuildContext context, int index, Map<String, dynamic> p) {
     final bool isVerified = p['isVerified'] ?? p['verified'] ?? false;
-    final String name = p['name'] ?? 'Unknown';
-    final String info = p['info'] ?? '';
+    final String name = p['name'] ?? context.l10n.unknown;
+    final childrenCount = p['childrenCount'] as int? ?? 0;
+    final distanceKm = p['distanceKm']?.toString() ?? '0';
+    final String info = context.l10n.parentDistanceInfo(
+      distanceKm,
+      context.l10n.childCountLabel(childrenCount),
+    );
     final String status = _sendingInvite.contains(index)
-        ? 'Sending...'
-        : (p['status'] ?? 'Invite');
+        ? context.l10n.sending
+        : (p['status'] == 'Invite' ? context.l10n.invite : p['status']?.toString() ?? context.l10n.invite);
 
     return GestureDetector(
       onTap: () => _openParentProfile(p),

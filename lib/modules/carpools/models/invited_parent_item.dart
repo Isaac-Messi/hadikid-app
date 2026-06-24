@@ -1,7 +1,11 @@
+import 'package:carpooling/core/l10n_extension.dart';
+
+import '../helpers/carpool_l10n_helper.dart';
 class InvitedParentItem {
   final dynamic userId;
   final String name;
   final String children;
+  final int? childrenCount;
   final String imageUrl;
   final String status;
   final String? inviteId;
@@ -10,20 +14,32 @@ class InvitedParentItem {
     required this.userId,
     required this.name,
     required this.children,
+    this.childrenCount,
     this.imageUrl = '',
     this.status = 'Pending',
     this.inviteId,
   });
 
+  String childrenLabel(AppLocalizations l10n) {
+    if (childrenCount != null) {
+      return CarpoolL10nHelper.formatChildrenLabel(l10n, childrenCount!);
+    }
+    return children;
+  }
+
   factory InvitedParentItem.fromMap(Map<String, dynamic> map) {
-    final childrenLabel = map.containsKey('childrenCount')
-        ? _formatChildrenCount(map['childrenCount'])
+    final parsedCount = map.containsKey('childrenCount')
+        ? _parseChildrenCount(map['childrenCount'])
+        : null;
+    final childrenLabel = parsedCount != null
+        ? _formatChildrenCount(parsedCount)
         : (map['children']?.toString() ?? '0 children');
 
     return InvitedParentItem(
       userId: map['userId'],
       name: map['name']?.toString() ?? 'Parent',
       children: childrenLabel,
+      childrenCount: parsedCount,
       imageUrl: map['imageUrl']?.toString() ?? '',
       status: map['status']?.toString() ?? 'Pending',
       inviteId: map['inviteId']?.toString(),
@@ -72,10 +88,12 @@ class InvitedParentItem {
         status == 'MEMBER';
   }
 
-  static String _formatChildrenCount(dynamic count) {
-    final parsed =
-        count is int ? count : int.tryParse(count?.toString() ?? '') ?? 0;
-    return parsed == 1 ? '1 child' : '$parsed children';
+  static int _parseChildrenCount(dynamic count) {
+    return count is int ? count : int.tryParse(count?.toString() ?? '') ?? 0;
+  }
+
+  static String _formatChildrenCount(int count) {
+    return count == 1 ? '1 child' : '$count children';
   }
 
   bool get shouldExcludeFromContactList => isPending;

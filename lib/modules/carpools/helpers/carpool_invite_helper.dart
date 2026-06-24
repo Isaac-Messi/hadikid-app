@@ -440,6 +440,7 @@ class CarpoolInviteHelper {
         userId: userId,
         name: name,
         children: formatChildrenLabel(childrenCount),
+        childrenCount: childrenCount,
         imageUrl: imageUrl,
         status: inviteMap['status']?.toString() ?? 'PENDING',
         inviteId: inviteMap['id']?.toString(),

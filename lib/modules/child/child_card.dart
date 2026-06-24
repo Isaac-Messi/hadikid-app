@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'dart:io';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -17,6 +18,8 @@ class ChildCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Container(
       padding: EdgeInsets.all(14.h),
       decoration: BoxDecoration(
@@ -71,7 +74,7 @@ class ChildCard extends StatelessWidget {
                           'assets/icons/group_outlined.svg', width: 12.sp, height: 12.sp,
                           colorFilter: const ColorFilter.mode(AppColors.primary, BlendMode.srcIn)),
                       SizedBox(width: 4.h),
-                      Text('Added by ${child.relationship}',
+                      Text(l10n.addedByRelationship(child.relationship),
                           style: AppTextStyles.textSmall.copyWith(color: AppColors.primary)),
                     ]),
                   ],
@@ -87,7 +90,7 @@ class ChildCard extends StatelessWidget {
               Expanded(
                 child: ActionBtn(
                   iconPath: 'assets/icons/view_outlined.svg',
-                  label: 'View',
+                  label: l10n.view,
                   color: AppColors.primary,
                   onTap: onView,
                 ),
@@ -96,7 +99,7 @@ class ChildCard extends StatelessWidget {
               Expanded(
                 child: ActionBtn(
                   iconPath: 'assets/icons/edit_outlined.svg',
-                  label: 'Edit',
+                  label: l10n.edit,
                   color: const Color(0xFF007A55),
                   onTap: onEdit,
                 ),
@@ -105,7 +108,7 @@ class ChildCard extends StatelessWidget {
               Expanded(
                 child: ActionBtn(
                   iconPath: 'assets/icons/delete_outline.svg',
-                  label: 'Delete',
+                  label: l10n.delete,
                   color: AppColors.danger,
                   onTap: onDelete,
                 ),
@@ -141,7 +144,11 @@ class ActionBtn extends StatelessWidget {
             SvgPicture.asset(iconPath, width: 14.w, height: 14.w,
               colorFilter: ColorFilter.mode(color, BlendMode.srcIn)),
             SizedBox(width: 6.w),
-            Text(label, style: AppTextStyles.action.copyWith(color: color)),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.action.copyWith(color: color),
+            ),
           ],
         ),
       ),

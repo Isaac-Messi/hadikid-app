@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -27,7 +28,7 @@ class CreateCarpoolInviteSection extends StatelessWidget {
     final userId = int.tryParse(parent.userId?.toString() ?? '');
     if (userId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile not available')),
+        SnackBar(content: Text(context.l10n.profileNotAvailable)),
       );
       return;
     }
@@ -56,7 +57,7 @@ class CreateCarpoolInviteSection extends StatelessWidget {
       children: [
         if (pendingInvites.isNotEmpty) ...[
           Text(
-            'Invited Parents (${pendingInvites.length})',
+            context.l10n.invitedParentsCount(pendingInvites.length),
             style: AppTextStyles.mark.copyWith(
               color: const Color(0xFF364153),
             ),
@@ -74,7 +75,7 @@ class CreateCarpoolInviteSection extends StatelessWidget {
           SizedBox(height: 12.h),
         ],
         OutlineButton2(
-          text: 'Invite Nearby Parents',
+          text: context.l10n.inviteNearbyParents,
           onPressed: onInviteTap,
           borderColor: const Color(0xFF66B2A3),
           fontWeight: FontWeight.w600,
@@ -90,7 +91,7 @@ class CreateCarpoolInviteSection extends StatelessWidget {
         ),
         SizedBox(height: 8.h),
         Text(
-          'You can only select contacts who have child(ren) under their profile',
+          context.l10n.inviteContactsWithChildrenOnly,
           textAlign: TextAlign.center,
           style: AppTextStyles.notice,
         ),

@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -92,7 +93,7 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
       if (result['success'] == true) {
         successCount++;
       } else {
-        lastError = result['message']?.toString() ?? 'Failed to send invitation';
+        lastError = result['message']?.toString() ?? context.l10n.failedToSendInvitation;
       }
     }
 
@@ -105,8 +106,8 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
         SnackBar(
           content: Text(
             successCount == 1
-                ? 'Invitation sent!'
-                : '$successCount invitations sent!',
+                ? context.l10n.invitationSent
+                : context.l10n.invitationsSentCount(successCount),
           ),
         ),
       );
@@ -115,7 +116,7 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(lastError ?? 'Failed to send invitation')),
+      SnackBar(content: Text(lastError ?? context.l10n.failedToSendInvitation)),
     );
   }
 
@@ -147,7 +148,7 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
             ),
           ),
         ),
-        title: Text('Invite to Carpool', style: AppTextStyles.heading),
+        title: Text(context.l10n.inviteToCarpool, style: AppTextStyles.heading),
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(2.h),
           child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
@@ -159,7 +160,7 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
           Padding(
             padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 8.h),
             child: Text(
-              'Select carpool(s) to invite ${widget.targetName}',
+              context.l10n.selectCarpoolsToInvite(widget.targetName),
               style: AppTextStyles.school.copyWith(
                 color: const Color(0xFF4A5565),
               ),
@@ -171,7 +172,7 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
                 : _carpools.isEmpty
                     ? Center(
                         child: Text(
-                          'No carpools available to invite',
+                          context.l10n.noCarpoolsToInvite,
                           style: AppTextStyles.medium.copyWith(color: Colors.grey),
                         ),
                       )
@@ -188,8 +189,8 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
             padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 24.h),
             child: PrimaryButton(
               text: _selectedIds.isEmpty
-                  ? 'Send Invite'
-                  : 'Send Invite (${_selectedIds.length})',
+                  ? context.l10n.sendInvite
+                  : context.l10n.sendInviteCount(_selectedIds.length),
               isLoading: _isSending,
               onPressed: _selectedIds.isEmpty || _isSending ? null : _sendInvites,
             ),
@@ -242,7 +243,7 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    carpool['title']?.toString() ?? 'Carpool',
+                    carpool['title']?.toString() ?? context.l10n.defaultCarpoolName,
                     style: AppTextStyles.head.copyWith(height: 1.4),
                   ),
                   SizedBox(height: 4.h),

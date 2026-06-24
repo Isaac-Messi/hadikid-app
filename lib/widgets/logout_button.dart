@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -35,9 +36,9 @@ class LogoutButton extends StatelessWidget {
       onTap: () {
         CustomDeleteDialog.show(
           context: context,
-          title: 'Logout',
-          message: 'Are you sure you want to logout from your account?',
-          confirmText: 'Logout',
+          title: context.l10n.logout,
+          message: context.l10n.logoutConfirmMessage,
+          confirmText: context.l10n.logout,
           confirmColor: const Color(0xFFE7000B),
           icon: Container(
               width: 64.w, height: 64.w,
@@ -67,9 +68,14 @@ class LogoutButton extends StatelessWidget {
                 colorFilter: const ColorFilter.mode(
                     Color(0xFFE7000B), BlendMode.srcIn)),
             SizedBox(width: 7.w),
-            Text('Logout',
+            Flexible(
+              child: Text(
+                context.l10n.logout,
+                textAlign: TextAlign.center,
                 style: AppTextStyles.cs.copyWith(
-                    color: const Color(0xFFE7000B))),
+                    color: const Color(0xFFE7000B)),
+              ),
+            ),
           ],
         ),
       ),

@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -122,7 +123,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
   void _openContactProfile(ContactModel c) {
     if (c.contactUserId == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile not available')),
+        SnackBar(content: Text(context.l10n.profileNotAvailable)),
       );
       return;
     }
@@ -173,7 +174,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
             ),
           ),
         ),
-        title: Text('Contact List', style: AppTextStyles.heading),
+        title: Text(context.l10n.contactList, style: AppTextStyles.heading),
       ),
       body: SafeArea(
         child: Column(
@@ -201,7 +202,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
                   : _filtered.isEmpty
                   ? Center(
                 child: Text(
-                  'No contacts found',
+                  context.l10n.noContactsFound,
                   style: AppTextStyles.medium
                       .copyWith(color: Colors.grey),
                 ),
@@ -244,8 +245,8 @@ class _ContactListScreenState extends State<ContactListScreen> {
       ),
       child: PrimaryButton(
         text: _selectedForCarpool.isEmpty
-            ? 'Add to Invite List'
-            : 'Add to Invite List (${_selectedForCarpool.length})',
+            ? context.l10n.addToInviteList
+            : context.l10n.addToInviteListCount(_selectedForCarpool.length),
         onPressed:
         _selectedForCarpool.isEmpty ? null : _submitCarpoolSelections,
       ),
@@ -255,7 +256,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
   Widget _buildSearchBar() {
     return AppTextField(
       controller: _searchCtrl,
-      hintText: 'Search by name, school or phone...',
+      hintText: context.l10n.searchContactsHint,
       fillColor: Colors.white,
       borderColor: const Color(0xFFD1D5DC),
       borderRadius: 14.22.r,
@@ -298,7 +299,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
             ),
             SizedBox(width: 7.w),
             Text(
-              'Filter',
+              context.l10n.filter,
               style: AppTextStyles.mark.copyWith(
                 color: _showOnlyInviteable
                     ? Colors.white
@@ -323,7 +324,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
         ),
       ),
       child: Text(
-        'You can only invite parents who already added children to their profile.',
+        context.l10n.inviteParentsWithChildrenOnly,
         style: AppTextStyles.school.copyWith(color: const Color(0xFF66B2A3)),
       ),
     );
@@ -409,7 +410,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
       ) {
     if (!canSelect) {
       return Text(
-        'Not available',
+        context.l10n.notAvailable,
         style: AppTextStyles.hintText,
       );
     }
@@ -426,7 +427,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
               : null,
         ),
         child: Text(
-          isSelected ? 'Invited' : 'Invite',
+          isSelected ? context.l10n.invited : context.l10n.invite,
           style: AppTextStyles.displaySmall.copyWith(
             color: isSelected ? const Color(0xFF66B2A3) : Colors.white,
           ),
@@ -469,7 +470,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Delete Contact',
+                context.l10n.deleteContact,
                 style: AppTextStyles.digit
                     .copyWith(color: const Color(0xFFF53838)),
               ),
@@ -481,7 +482,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
               ),
               SizedBox(height: 24.h),
               Text(
-                'Are you sure to delete this contact?',
+                context.l10n.deleteContactConfirm,
                 style: AppTextStyles.delete,
                 textAlign: TextAlign.center,
               ),
@@ -490,14 +491,14 @@ class _ContactListScreenState extends State<ContactListScreen> {
                 children: [
                   Expanded(
                     child: PrimaryButton(
-                      text: 'No',
+                      text: context.l10n.no,
                       onPressed: () => Navigator.pop(context),
                     ),
                   ),
                   SizedBox(width: 12.w),
                   Expanded(
                     child: DangerButton(
-                      text: 'Yes',
+                      text: context.l10n.yes,
                       backgroundColor: Colors.white,
                       borderColor: const Color(0xFFF53838),
                       onPressed: () async {

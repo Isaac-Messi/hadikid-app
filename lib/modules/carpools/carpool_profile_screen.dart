@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../../services/carpool_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/profile_service.dart';
 import '../inbox/chat_detail_screen.dart';
+import 'helpers/carpool_l10n_helper.dart';
 import 'helpers/profile_contact_invite_helper.dart';
 import 'helpers/profile_carpool_invite_helper.dart';
 import 'helpers/carpool_invite_helper.dart';
@@ -136,9 +138,10 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
           'bio': data['bio'] ?? '',
           'rating': double.tryParse(data['rating']?.toString() ?? '0') ?? 0.0,
           'reviews': data['ratingCount'] ?? 0,
+          'distanceKm': data['distanceKm'] ?? 0,
           'distance': '${data['distanceKm'] ?? 0} km away',
           'childrenCount': childrenCount,
-          'info': data['school']?['name'] ?? 'Community Member',
+          'info': data['school']?['name'] ?? context.l10n.communityMember,
           'contactRequestStatus': contactStatus,
           'sentRequest': contactStatus == 'SENT_PENDING',
           'isAccepted': contactStatus == 'ACCEPTED',
@@ -214,7 +217,7 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
           targetUserId: widget.userId!,
           targetName: _profileData['name']?.toString() ??
               widget.familyData['name']?.toString() ??
-              'Parent',
+              context.l10n.parent,
         ),
       ),
     );
@@ -245,14 +248,14 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
         };
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invitation sent!')),
+        SnackBar(content: Text(context.l10n.invitationSent)),
       );
       await _fetchProfile();
       if (mounted) await _loadCarpoolInviteState();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(result['message'] ?? 'Failed to send invitation'),
+          content: Text(result['message'] ?? context.l10n.failedToSendInvitation),
         ),
       );
     }
@@ -270,16 +273,13 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
     return null;
   }
   String _formatJoinDate(String? createdAt) {
-    if (createdAt == null || createdAt.isEmpty) return 'Joined recently';
+    if (createdAt == null || createdAt.isEmpty) return context.l10n.joinedRecently;
     try {
       final dt = DateTime.parse(createdAt).toLocal();
-      const months = [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
-      ];
-      return 'Joined ${months[dt.month - 1]} ${dt.year}';
+      final months = CarpoolL10nHelper.monthNamesFull(context.l10n);
+      return context.l10n.joinedMonthYear(months[dt.month - 1], '${dt.year}');
     } catch (_) {
-      return 'Joined recently';
+      return context.l10n.joinedRecently;
     }
   }
 
@@ -374,7 +374,7 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
                                   children: [
                                     TextSpan( text: '${_profileData['rating'] ?? widget.familyData['rating']} ',
                                         style: AppTextStyles.name.copyWith(fontWeight: FontWeight.w600)),
-                                    TextSpan( text:'(${_profileData['reviews'] ?? widget.familyData['reviews']} reviews)',
+                                    TextSpan( text: context.l10n.reviewsInParens('${_profileData['reviews'] ?? widget.familyData['reviews']}'),
                                         style: AppTextStyles.medium.copyWith(color: const Color(0xFF4A5565))),
                                   ],
                                 ),
@@ -388,7 +388,13 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
                               SvgPicture.asset( 'assets/icons/location.svg', width: 16.sp, height: 16.sp,
                                   colorFilter: const ColorFilter.mode(Color(0xFF4A5565), BlendMode.srcIn)),
                               SizedBox(width: 8.w),
-                              Text('${_profileData['distance'] ?? widget.familyData['distance']}',
+                              Text(
+                                context.l10n.kmAway(
+                                  (_profileData['distanceKm'] ??
+                                          widget.familyData['distanceKm'] ??
+                                          0)
+                                      .toString(),
+                                ),
                                   style: AppTextStyles.school.copyWith(color: const Color(0xFF4A5565))),
                             ],
                           ),
@@ -497,12 +503,12 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
       children: [
         Expanded(
           child: _statCard('assets/icons/carpool_outlined.svg',
-              '$_joinedCarpoolCount', 'Total Carpools', const Color(0xFF66B2A3)),
+              '$_joinedCarpoolCount', context.l10n.totalCarpools, const Color(0xFF66B2A3)),
         ),
         SizedBox(width: 12.w),
         Expanded(
           child: _statCard('assets/icons/check.svg',
-              '${_profileData['childrenCount'] ?? 0}', 'Children', const Color(0xFF00A63E)),
+              '${_profileData['childrenCount'] ?? 0}', context.l10n.children, const Color(0xFF00A63E)),
         ),
       ],
     );
@@ -542,25 +548,25 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
     switch (contactStatus) {
       case ProfileContactStatus.none:
         buttonText =
-            _isSendingContactInvite ? 'Sending...' : 'Invite to Contact';
+            _isSendingContactInvite ? context.l10n.sending : context.l10n.inviteToContact;
         isDisabled = _isSendingContactInvite;
         break;
       case ProfileContactStatus.pending:
-        buttonText = 'Invitation Pending';
+        buttonText = context.l10n.invitationPending;
         isDisabled = true;
         break;
       case ProfileContactStatus.accepted:
         if (_isLoadingInviteState) {
-          buttonText = 'Loading...';
+          buttonText = context.l10n.loading;
           isDisabled = true;
         } else if (!_hasAnyCarpools) {
-          buttonText = 'No Carpools';
+          buttonText = context.l10n.noCarpools;
           isDisabled = true;
         } else if (!_hasInvitableCarpools) {
-          buttonText = 'Already Invited';
+          buttonText = context.l10n.alreadyInvited;
           isDisabled = true;
         } else {
-          buttonText = 'Invite to Carpool';
+          buttonText = context.l10n.inviteToCarpool;
           isDisabled = false;
         }
         break;
@@ -642,12 +648,12 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('About', style: AppTextStyles.name),
+        Text(context.l10n.about, style: AppTextStyles.name),
         SizedBox(height: 16.25.h),
         Text(
           _profileData['bio']?.isNotEmpty == true
               ? _profileData['bio']
-              : 'No bio available.',
+              : context.l10n.noBioAvailable,
           style: AppTextStyles.label.copyWith(color: const Color(0xFF364153)),
         ),
       ],
@@ -662,7 +668,9 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _infoRow('assets/icons/school_outlined.svg',
-            _profileData['info'] ?? widget.familyData['info'] ?? 'Community Member'),
+            (_profileData['info'] ?? widget.familyData['info']) == 'Community Member'
+                ? context.l10n.communityMember
+                : (_profileData['info'] ?? widget.familyData['info'] ?? context.l10n.communityMember)),
         SizedBox(height: 14.h),
         _infoRow(
           'assets/icons/calender.svg',
@@ -703,17 +711,19 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Children', style: AppTextStyles.name),
+        Text(context.l10n.children, style: AppTextStyles.name),
         SizedBox(height: 16.h),
         if (_children.isEmpty)
-          Text('No children added',
+          Text(context.l10n.noChildrenAdded,
               style: AppTextStyles.school.copyWith(color: Colors.grey))
         else
           ..._children.map((child) {
             final grade = child['grade']?.toString().trim() ?? '';
             final displayGrade = grade.toLowerCase().contains('grade')
                 ? grade
-                : grade.isNotEmpty ? 'Grade $grade' : '';
+                : grade.isNotEmpty
+                    ? context.l10n.gradeLabel(grade)
+                    : '';
             final photoUrl = child['photo']?['url']?.toString() ?? '';
 
             return Container(
@@ -762,10 +772,10 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Reviews (${_reviews.length})', style: AppTextStyles.name),
+        Text(context.l10n.reviewsCount(_reviews.length), style: AppTextStyles.name),
         SizedBox(height: 16.25.h),
         if (_reviews.isEmpty)
-          Text('No reviews yet',
+          Text(context.l10n.noReviewsYet,
               style: AppTextStyles.school.copyWith(color: Colors.grey))
         else
           ..._reviews.asMap().entries.map((entry) {
@@ -777,7 +787,7 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(r['reviewer']?['name'] ?? 'Anonymous',
+                    Text(r['reviewer']?['name'] ?? context.l10n.anonymous,
                         style: AppTextStyles.cs.copyWith(color: const Color(0xFF101828))),
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 6.h),

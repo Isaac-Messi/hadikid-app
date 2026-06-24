@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -41,7 +42,7 @@ class SuccessScreen extends StatelessWidget {
 
             SizedBox(height: 32.h),
 
-            Text('Congratulations!',
+            Text(context.l10n.congratulations,
               style: AppTextStyles.headlineLarge.copyWith(height: 1.2),
             ).animate().fadeIn(delay: 300.ms, duration: 400.ms),
 
@@ -71,9 +72,9 @@ void showSuccessDialog(BuildContext context, {required bool isPasswordReset}) {
     barrierDismissible: false,
     builder: (_) => SuccessScreen(
       message: isPasswordReset
-          ? 'Your password has been successfully renewed!'
-          : 'Your HadiKid account has been successfully created and verified!',
-      buttonText: isPasswordReset ? 'Home' : 'Sign In',
+          ? context.l10n.passwordRenewedSuccess
+          : context.l10n.accountCreatedSuccess,
+      buttonText: isPasswordReset ? context.l10n.navHome : context.l10n.signIn,
       onPressed: () {
         Navigator.pop(context);
         if (isPasswordReset) {

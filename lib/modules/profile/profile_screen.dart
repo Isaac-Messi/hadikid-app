@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/profile/reviews_ratings_screen.dart';
 import 'package:carpooling/modules/profile/subscription_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
@@ -111,9 +112,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }) {
     CustomDeleteDialog.show(
       context: context,
-      title: 'Delete Child',
-      message:
-      'Are you sure you want to remove this child from your profile? This action cannot be undone.',
+      title: context.l10n.deleteChild,
+      message: context.l10n.deleteChildConfirmMessage,
       onConfirm: () async {
         final response = await ChildService.deleteChild(childToDelete.id);
         if (response['success'] == true) {
@@ -125,7 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         } else if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(response['message'] ?? 'Failed to delete.'),
+              content: Text(response['message'] ?? context.l10n.failedToDelete),
             ),
           );
         }
@@ -136,6 +136,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: SingleChildScrollView(
@@ -149,17 +151,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             // ── Body sections ──
             _buildMyChildren(context),
             SizedBox(height: 24.h),
-            _buildSection('Account', [
+            _buildSection(l10n.account, [
 
-              _menuItem('assets/icons/person_outline.svg', 'Edit Profile',
+              _menuItem('assets/icons/person_outline.svg', l10n.editProfile,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) =>  EditProfileScreen(profile: _profile!)))),
 
-              _menuItem('assets/icons/contact_outlined.svg', 'My Contact List',
+              _menuItem('assets/icons/contact_outlined.svg', l10n.myContactList,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const ContactListScreen()))),
 
-              _menuItem('assets/icons/carpool_outlined.svg', 'Manage Children',
+              _menuItem('assets/icons/carpool_outlined.svg', l10n.manageChildren,
                   onTap: () async {
                     await Navigator.push(context,
                         MaterialPageRoute(
@@ -174,30 +176,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     }
                   }),
 
-              _menuItem('assets/icons/shield_outlined.svg', 'Verification Status',
+              _menuItem('assets/icons/shield_outlined.svg', l10n.verificationStatus,
                   trailing: _verifiedBadge()),
             ]),
 
             SizedBox(height: 12.h),
-            _buildSection('Preferences', [
+            _buildSection(l10n.preferencesSection, [
 
-              _menuItem( 'assets/icons/notification_outlined.svg', 'Notifications',
+              _menuItem( 'assets/icons/notification_outlined.svg', l10n.notifications,
                 trailing: _toggle( _isNotificationOn,
                       (v) => setState(() => _isNotificationOn = v))),
 
-              _menuItem('assets/icons/setting_outlined.svg', 'App Settings',
+              _menuItem('assets/icons/setting_outlined.svg', l10n.appSettings,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const AppSettingsScreen()))),
 
-              _menuItem('assets/icons/lock.svg', 'Password Change',
+              _menuItem('assets/icons/lock.svg', l10n.passwordChange,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const ChangePasswordScreen()))),
             ]),
 
             SizedBox(height: 12.h),
-            _buildSection('Community', [
+            _buildSection(l10n.communitySection, [
 
-              _menuItem('assets/icons/star_border.svg', 'Reviews & Ratings',
+              _menuItem('assets/icons/star_border.svg', l10n.reviewsAndRatings,
                   trailing: _ratingBadge(),
                   onTap: () async {
                     await Navigator.push(
@@ -209,16 +211,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     await AppData().fetchReceivedRatingStats();
                   }),
 
-              _menuItem('assets/icons/premium.svg', 'Subscriptions',
+              _menuItem('assets/icons/premium.svg', l10n.subscriptions,
                   trailing: _upgradeBadge(),
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const SubscriptionScreen()))),
             ]),
 
             SizedBox(height: 12.h),
-            _buildSection('Support', [
+            _buildSection(l10n.supportSection, [
 
-              _menuItem('assets/icons/help_outline.svg', 'Help & Support',
+              _menuItem('assets/icons/help_outline.svg', l10n.helpAndSupport,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const HelpSupportScreen()))),
             ]),
@@ -352,7 +354,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           width: 16.sp, height: 16.sp,
                           colorFilter: const ColorFilter.mode(Color(0xFF5EE9B5), BlendMode.srcIn)),
                       SizedBox(width: 4.w),
-                      Text('Verified Parent',
+                      Text(context.l10n.verifiedParent,
                           style: AppTextStyles.mark.copyWith(color: const Color(0xFF5EE9B5))),
                     ],
                   ),
@@ -367,19 +369,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ── Stats row (3 frosted-glass cards) ─────────────────────────────────────
 
   Widget _buildStatsRow() {
+    final l10n = context.l10n;
+
     return Row(
       children: [
-        _statCard('$_joinedCarpoolCount', 'Carpools'),
+        _statCard('$_joinedCarpoolCount', l10n.carpools),
         SizedBox(width: 12.w),
         ValueListenableBuilder<ReceivedRatingStats>(
           valueListenable: AppData().receivedRatingStats,
           builder: (context, stats, _) =>
-              _statCard(stats.displayAverage, 'Rating'),
+              _statCard(stats.displayAverage, l10n.rating),
         ),
         SizedBox(width: 12.w),
         ValueListenableBuilder<List<ChildModel>>(
           valueListenable: AppData().children,
-          builder: (context, list, _) => _statCard('${list.length}', 'Children'),
+          builder: (context, list, _) => _statCard('${list.length}', l10n.children),
         ),
       ],
     );
@@ -410,6 +414,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ── Premium banner (inside the card) ──────────────────────────────────────
 
   Widget _buildPremiumBanner(BuildContext context) {
+    final l10n = context.l10n;
+
     return GestureDetector(
       onTap: () => Navigator.push(context,
           MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
@@ -432,15 +438,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   colorFilter: const ColorFilter.mode(Color(0xFF4A5565), BlendMode.srcIn))),
             SizedBox(width: 16.w),
             Expanded(
-              child: Text('Premium Membership',
-                style: AppTextStyles.cs.copyWith(color: Colors.white, fontWeight: FontWeight.w700))),
+              child: Text(
+                l10n.premiumMembership,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.cs.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
             // Upgrade pill
             Container(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
               decoration: BoxDecoration(
                 color: const Color(0xFFFEF3C6),
                 borderRadius: BorderRadius.circular(20.r)),
-              child: Text('Upgrade',
+              child: Text(l10n.upgrade,
                 style: AppTextStyles.status.copyWith(color: const Color(0xFFBB4D00)))),
           ],
         ),
@@ -450,6 +463,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // BODY SECTIONS
   Widget _buildMyChildren(BuildContext context) {
+    final l10n = context.l10n;
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 24.w),
       child: Column(
@@ -461,7 +476,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('My Children',
+                Text(l10n.myChildren,
                     style: AppTextStyles.name),
                 GestureDetector(
                   onTap: () async {
@@ -476,7 +491,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           data.map((e) => ChildModel.fromJson(e)).toList();
                     }
                   },
-                  child: Text('Manage', style: AppTextStyles.mark.copyWith(color: AppColors.primary)),
+                  child: Text(l10n.manage, style: AppTextStyles.mark.copyWith(color: AppColors.primary)),
                 ),
               ],
             ),
@@ -487,7 +502,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           valueListenable: AppData().children,
             builder: (context, childList, _) {
              if (childList.isEmpty) {
-              return Text("No children added yet.", style: AppTextStyles.school);
+              return Text(l10n.noChildrenAddedYet, style: AppTextStyles.school);
                   }
              return Column(
                children: childList.map((child) {
@@ -628,7 +643,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     decoration: BoxDecoration(
       color: const Color(0xFFD0FAE5),
       borderRadius: BorderRadius.circular(20.r)),
-    child: Text('Verified',
+    child: Text(context.l10n.verified,
         style: AppTextStyles.status.copyWith(color: AppColors.primary)),
   );
 
@@ -693,7 +708,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     decoration: BoxDecoration(
       color:const Color(0xFFFEF3C6),
       borderRadius: BorderRadius.circular(20.r)),
-    child: Text('Upgrade',
+    child: Text(context.l10n.upgrade,
         style: AppTextStyles.status.copyWith(color:const Color(0xFFBB4D00))),
   );
 }

@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/ready_to_start_screen.dart';
 import 'package:carpooling/modules/carpools/route_map_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
@@ -13,6 +14,7 @@ import '../../widgets/custom_delete_dialog.dart';
 import 'carpool_profile_screen.dart';
 import 'create_carpool_screen.dart';
 import 'helpers/carpool_invite_helper.dart';
+import 'helpers/carpool_l10n_helper.dart';
 import 'widgets/user_avatar.dart';
 
 class CarpoolDetailScreen extends StatefulWidget {
@@ -118,7 +120,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
         _hasLoadedOnce = true;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to load carpool')),
+        SnackBar(content: Text(result['message'] ?? context.l10n.failedToLoadCarpool)),
       );
     }
   }
@@ -467,7 +469,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       Navigator.pop(context, true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to delete carpool')),
+        SnackBar(content: Text(result['message'] ?? context.l10n.failedToDeleteCarpool)),
       );
     }
   }
@@ -485,7 +487,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       Navigator.pop(context, true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to leave carpool')),
+        SnackBar(content: Text(result['message'] ?? context.l10n.failedToLeaveCarpool)),
       );
     }
   }
@@ -507,12 +509,12 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       await _loadCarpoolDetails();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('You are now the driver')),
+          SnackBar(content: Text(context.l10n.youAreNowDriver)),
         );
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to assign driver')),
+        SnackBar(content: Text(result['message'] ?? context.l10n.failedToAssignDriver)),
       );
     }
   }
@@ -530,12 +532,12 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       await _loadCarpoolDetails();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Removed from driver seat')),
+          SnackBar(content: Text(context.l10n.removedFromDriverSeat)),
         );
       }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to remove driver')),
+        SnackBar(content: Text(result['message'] ?? context.l10n.failedToRemoveDriver)),
       );
     }
   }
@@ -546,7 +548,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     final roundId = c['roundId']?.toString() ?? '';
     if (roundId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Round not found for this carpool')),
+        SnackBar(content: Text(context.l10n.roundNotFoundForCarpool)),
       );
       return;
     }
@@ -575,7 +577,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result['message'] ?? 'Failed to start trip')),
+        SnackBar(content: Text(result['message'] ?? context.l10n.failedToStartTrip)),
       );
     }
   }
@@ -602,8 +604,8 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   void _onBecomeDriverTap() {
     if (!_isCurrentUserMember) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Only carpool members can become driver'),
+        SnackBar(
+          content: Text(context.l10n.onlyMembersCanBecomeDriver),
         ),
       );
       return;
@@ -662,8 +664,8 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 ? null
                 : () => CustomDeleteDialog.show(
               context: context,
-              title: 'Delete Carpool',
-              message: 'Are you sure you want to delete this carpool?',
+              title: context.l10n.deleteCarpool,
+              message: context.l10n.deleteCarpoolConfirm,
               onConfirm: _deleteCarpool,
             ),
             child: Container(
@@ -698,8 +700,8 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
               ? null
               : () => CustomDeleteDialog.show(
             context: context,
-            title: 'Leave Carpool',
-            message: 'Are you sure you want to leave this carpool?',
+            title: context.l10n.leaveCarpool,
+            message: context.l10n.leaveCarpoolConfirm,
             onConfirm: _leaveCarpool,
           ),
           child: Container(
@@ -817,7 +819,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 borderRadius: BorderRadius.circular(20.r),
               ),
               child: Text(
-                statusLabel,
+                CarpoolL10nHelper.displayStatus(context.l10n, statusLabel),
                 style: AppTextStyles.status.copyWith(
                   color: isActiveStyle
                       ? AppColors.primary
@@ -843,7 +845,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
             SizedBox(width: 8.w),
             Expanded(
               child: Text(
-                c['date'] ?? 'No Date',
+                c['date'] ?? context.l10n.noDate,
                 style: AppTextStyles.school.copyWith(
                   color: const Color(0xFF4A5565),
                 ),
@@ -879,7 +881,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
               ),
               SizedBox(width: 12.w),
               Text(
-                'No Driver Assigned',
+                context.l10n.noDriverAssigned,
                 style: AppTextStyles.display.copyWith(
                   color: const Color(0xFF82181A),
                 ),
@@ -890,7 +892,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
           Padding(
             padding: EdgeInsets.only(left: 32.5.w),
             child: Text(
-              'This carpool needs a driver. You can volunteer to drive.',
+              context.l10n.carpoolNeedsDriver,
               style: AppTextStyles.school.copyWith(
                 color: const Color(0xFFC10007),
               ),
@@ -913,7 +915,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 ),
                 onPressed: _isSubmitting ? null : _onBecomeDriverTap,
                 child: Text(
-                  'Become a Driver',
+                  context.l10n.becomeADriver,
                   style: AppTextStyles.mark.copyWith(color: Colors.white),
                 ),
               ),
@@ -970,7 +972,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(driverName, style: AppTextStyles.social),
+                      Text(CarpoolL10nHelper.displayDriver(context.l10n, driverName), style: AppTextStyles.social),
                       SizedBox(height: 2.h),
                       Text(
                         c['date'] ?? '',
@@ -989,7 +991,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                     borderRadius: BorderRadius.circular(20.r),
                   ),
                   child: Text(
-                    'Driver',
+                    context.l10n.driver,
                     style: AppTextStyles.status.copyWith(
                       color: AppColors.primary,
                     ),
@@ -1025,7 +1027,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                     ),
                     SizedBox(width: 12.w),
                     Text(
-                      'You are the driver',
+                      context.l10n.youAreTheDriver,
                       style: AppTextStyles.social.copyWith(
                         color: const Color(0xFF004F3B),
                       ),
@@ -1036,7 +1038,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 Padding(
                   padding: EdgeInsets.only(left: 32.5.w),
                   child: Text(
-                    "You've volunteered as the driver for this carpool.",
+                    context.l10n.volunteeredAsDriver,
                     style: AppTextStyles.school.copyWith(
                       color: const Color(0xFF007A55),
                     ),
@@ -1062,7 +1064,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                       ),
                       onPressed: _isSubmitting ? null : _resignFromDrivingSeat,
                       child: Text(
-                        'Remove Driver Role',
+                        context.l10n.removeDriverRole,
                         style: AppTextStyles.medium.copyWith(
                           fontSize: 14.sp,
                           color: AppColors.primary,
@@ -1080,8 +1082,8 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   }
 
   Widget _buildRoute(BuildContext context, Map<String, dynamic> c) {
-    final pickupAddress = c['from'] ?? 'No pickup address';
-    final destinationAddress = c['to'] ?? 'No destination address';
+    final pickupAddress = c['from'] ?? context.l10n.noPickupAddress;
+    final destinationAddress = c['to'] ?? context.l10n.noDestinationAddress;
 
     return Container(
       width: double.infinity,
@@ -1094,7 +1096,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Route', style: AppTextStyles.message),
+          Text(context.l10n.route, style: AppTextStyles.message),
           SizedBox(height: 16.h),
           Row(
             children: [
@@ -1124,7 +1126,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pickup',
+                      context.l10n.pickup,
                       style: AppTextStyles.mark
                           .copyWith(fontSize: 16,color: const Color(0xFF101828)),
                     ),
@@ -1183,7 +1185,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Destination',
+                      context.l10n.destination,
                       style: AppTextStyles.mark
                           .copyWith(fontSize: 16,color: const Color(0xFF101828)),
                     ),
@@ -1200,7 +1202,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
           ),
           SizedBox(height: 18.h),
           PrimaryButton(
-            text: 'View on Map',
+            text: context.l10n.viewOnMap,
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -1245,7 +1247,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
               ),
               SizedBox(width: 8.w),
               Text(
-                'Members (${_members.length})',
+                context.l10n.membersCount(_members.length),
                 style: AppTextStyles.message,
               ),
             ],
@@ -1253,7 +1255,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
           SizedBox(height: 16.h),
           if (_members.isEmpty)
             Text(
-              'No members found',
+              context.l10n.noMembersFound,
               style: AppTextStyles.school.copyWith(
                 color: const Color(0xFF4A5565),
               ),
@@ -1391,12 +1393,12 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Notes', style: AppTextStyles.message),
+          Text(context.l10n.notes, style: AppTextStyles.message),
           SizedBox(height: 8.13.h),
           Text(
             c['notes']?.isNotEmpty == true
                 ? c['notes']
-                : 'Please be on time. Kids should bring their backpacks.',
+                : context.l10n.defaultCarpoolNotes,
             style: AppTextStyles.school.copyWith(
               color: const Color(0xFF4A5565),
             ),
@@ -1413,7 +1415,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       children: [
         if (hasDriver && _isCurrentUserDriver) ...[
           PrimaryButton(
-            text: 'Start Trip',
+            text: context.l10n.startTrip,
             height: 52.h,
             icon: SvgPicture.asset(
               'assets/icons/send1.svg',
@@ -1430,7 +1432,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
           children: [
             Expanded(
               child: OutlineButton2(
-                text: 'Chat',
+                text: context.l10n.chat,
                 height: 52.h,
                 borderColor: AppColors.primary,
                 textColor: AppColors.primary,
@@ -1447,7 +1449,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                   context,
                   MaterialPageRoute(
                     builder: (_) => ChatDetailScreen(
-                      chatName: c['title'] ?? 'Carpool Chat',
+                      chatName: c['title'] ?? context.l10n.carpoolChat,
                       conversationId: c['conversationId']?.toString(),
                     ),
                   ),
@@ -1457,7 +1459,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
             SizedBox(width: 12.w),
             Expanded(
               child: PrimaryButton(
-                text: 'Track Live',
+                text: context.l10n.trackLive,
                 height: 52.h,
                 textColor: AppColors.white,
                 icon: SvgPicture.asset(

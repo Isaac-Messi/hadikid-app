@@ -1,3 +1,4 @@
+import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/profile/payment_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -32,6 +33,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
@@ -50,7 +53,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                         color: Color(0xFFF3F4F6), shape: BoxShape.circle),
                     child: Icon(Icons.arrow_back, size: 22.sp,
                         color: const Color(0xFF364153))))),
-        title: Text('Subscription', style: AppTextStyles.heading),
+        title: Text(l10n.subscription, style: AppTextStyles.heading),
         bottom: TabBar(
           isScrollable: true,
           controller: _tabController,
@@ -61,9 +64,9 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           indicatorColor: AppColors.primary,
           labelStyle: AppTextStyles.display,
           unselectedLabelStyle: AppTextStyles.display,
-          tabs: const [
-            Tab(text: 'HadiKid No Ads'),
-            Tab(text: 'HadiKid Premium'),
+          tabs: [
+            Tab(text: l10n.hadikidNoAds),
+            Tab(text: l10n.hadikidPremium),
           ],
         ),
       ),
@@ -72,25 +75,25 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         children: [
           _buildPlanTab(
             features: [
-              'Invitation and approval system',
-              'Event creation and participation',
-              'Standard messaging',
-              'Standard notifications',
-              'Ad-free experience',
+              l10n.subscriptionFeatureInvitationSystem,
+              l10n.subscriptionFeatureEventCreation,
+              l10n.subscriptionFeatureStandardMessaging,
+              l10n.subscriptionFeatureStandardNotifications,
+              l10n.subscriptionFeatureAdFree,
             ],
             yearlyPrice: '249.99₺ / yıl',
             monthlyPrice: '24.99₺ / ay',
-            buttonLabel: 'Upgrade to HadiKid For No Ads'),
+            buttonLabel: l10n.upgradeToNoAds),
           _buildPlanTab(
             features: [
-              'HadiKid No Ads',
-              'Live tracking',
-              'Added notification',
-              'Added messaging',
+              l10n.hadikidNoAds,
+              l10n.liveTracking,
+              l10n.subscriptionFeatureAddedNotification,
+              l10n.subscriptionFeatureAddedMessaging,
             ],
             yearlyPrice: '799.99₺ / yıl',
             monthlyPrice: '74.99₺ / ay',
-            buttonLabel: 'Upgrade to HadiKid Premium',
+            buttonLabel: l10n.upgradeToPremium,
           ),
         ],
       ),
@@ -103,6 +106,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     required String monthlyPrice,
     required String buttonLabel,
   }) {
+    final l10n = context.l10n;
+
     return SingleChildScrollView(
       padding: EdgeInsets.all(20.w),
       child: Column(
@@ -122,7 +127,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             ),
           )),
           SizedBox(height: 20.h),
-          Text('Choose between montly or yearly billing and start enjoying your premium features.',
+          Text(l10n.subscriptionBillingDescription,
             style: AppTextStyles.social.copyWith(color:const Color(0xFF424242))),
           SizedBox(height: 32.h),
           Row(
@@ -150,8 +155,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       ] : [],
                     ),
                     child: Center(
-                      child: Text(yearlyPrice,
-                          style: AppTextStyles.social.copyWith(color: const Color(0xFF0C0C0C), fontWeight: FontWeight.w400)),
+                      child: Text(
+                        yearlyPrice,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.social.copyWith(
+                          color: const Color(0xFF0C0C0C),
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -182,8 +193,14 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       ] : [],
                     ),
                     child: Center(
-                      child: Text(monthlyPrice,
-                          style: AppTextStyles.social.copyWith(color: const Color(0xFF0C0C0C), fontWeight: FontWeight.w400)),
+                      child: Text(
+                        monthlyPrice,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.social.copyWith(
+                          color: const Color(0xFF0C0C0C),
+                          fontWeight: FontWeight.w400,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -202,11 +219,15 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           ),
           SizedBox(height: 20.h),
           Center(
-            child: Text("You're currently using HadiKid Free",
-                style: AppTextStyles.title.copyWith(color: const Color(0xFF424242)))),
+            child: Text(
+              l10n.currentlyUsingFree,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.title.copyWith(color: const Color(0xFF424242)),
+            ),
+          ),
           SizedBox(height: 20.h),
           PrimaryButton(
-            text: 'Package Detail Page',
+            text: l10n.packageDetailPage,
             textColor:const Color(0xFFFCFCFC),
             isUnderlined: true,
             height: 56.h,
