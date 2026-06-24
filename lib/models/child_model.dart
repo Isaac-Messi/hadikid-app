@@ -8,7 +8,7 @@ class ChildModel {
   final String? photoId;
   final String? photoUrl;
 
-  ChildModel({
+  ChildModel({xx
     required this.id,
     required this.fullName,
     required this.schoolName,
