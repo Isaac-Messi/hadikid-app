@@ -6,15 +6,19 @@ import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import '../../core/app_storage.dart';
 import '../../data/app_data.dart';
 import '../../models/child_model.dart';
 import '../../models/profile_model.dart';
+import '../../services/carpool_service.dart';
 import '../../services/child_service.dart';
 import '../../services/profile_service.dart';
+import '../../services/rating_service.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/custom_delete_dialog.dart';
 import '../../widgets/logout_button.dart';
 import '../carpools/contact_list_screen.dart';
+import '../carpools/helpers/carpool_invite_helper.dart';
 import 'app_settings_screen.dart';
 import 'change_password_screen.dart';
 import 'edit_profile_screen.dart';
@@ -32,6 +36,7 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   bool _isNotificationOn = true;
   ProfileModel? _profile;
+  int _joinedCarpoolCount = 0;
   bool _isLoading = true;
 
   @override
@@ -42,19 +47,41 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _fetchProfile() async {
     setState(() => _isLoading = true);
-    final profileResponse = await ProfileService.getProfile();
-    final childrenResponse = await ChildService.getChildren();
+
+    final myUserId = await AppStorage.getUserId();
+    final results = await Future.wait([
+      ProfileService.getProfile(),
+      ChildService.getChildren(),
+      CarpoolService.getMyCarpools(),
+    ]);
+
+    await AppData().fetchReceivedRatingStats();
+
+    final profileResponse = results[0];
+    final childrenResponse = results[1];
+    final carpoolsResponse = results[2];
 
     if (profileResponse['success'] == true) {
-      setState(() => _profile = ProfileModel.fromJson(profileResponse));
+      _profile = ProfileModel.fromJson(profileResponse);
     }
 
     if (childrenResponse['success'] == true) {
       final data = childrenResponse['data'] as List<dynamic>;
-      AppData().children.value = data.map((e) => ChildModel.fromJson(e)).toList();
+      AppData().children.value =
+          data.map((e) => ChildModel.fromJson(e)).toList();
     }
 
-    setState(() => _isLoading = false);
+    if (carpoolsResponse['success'] == true) {
+      final data = carpoolsResponse['data'] as List<dynamic>? ?? [];
+      _joinedCarpoolCount =
+          CarpoolInviteHelper.countUserJoinedCarpools(data, myUserId);
+    } else {
+      _joinedCarpoolCount = 0;
+    }
+
+    if (mounted) {
+      setState(() => _isLoading = false);
+    }
   }
 
   Future<void> _openChildDetail(ChildModel child) async {
@@ -172,8 +199,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
               _menuItem('assets/icons/star_border.svg', 'Reviews & Ratings',
                   trailing: _ratingBadge(),
-                  onTap: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const ReviewsRatingsScreen()))),
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ReviewsRatingsScreen(),
+                      ),
+                    );
+                    await AppData().fetchReceivedRatingStats();
+                  }),
 
               _menuItem('assets/icons/premium.svg', 'Subscriptions',
                   trailing: _upgradeBadge(),
@@ -335,9 +369,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildStatsRow() {
     return Row(
       children: [
-        _statCard('${_profile?.carpoolCount ?? 0}', 'Total Rides'),
+        _statCard('$_joinedCarpoolCount', 'Carpools'),
         SizedBox(width: 12.w),
-        _statCard(_profile?.rating ?? '0', 'Rating'),
+        ValueListenableBuilder<ReceivedRatingStats>(
+          valueListenable: AppData().receivedRatingStats,
+          builder: (context, stats, _) =>
+              _statCard(stats.displayAverage, 'Rating'),
+        ),
         SizedBox(width: 12.w),
         ValueListenableBuilder<List<ChildModel>>(
           valueListenable: AppData().children,
@@ -625,16 +663,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _ratingBadge() => Row(
-    children: [
-      SvgPicture.asset('assets/icons/star_filled.svg', width: 16.sp, height: 16.sp,
-          colorFilter: const ColorFilter.mode(Color(0xFFFE9A00), BlendMode.srcIn)),
-      SizedBox(width: 4.w),
-      Text(_profile?.rating ?? '0', style: AppTextStyles.cs.copyWith(color: const Color(0xFF101828))),
-      SizedBox(width: 12.w),
-      Icon(Icons.arrow_forward_ios, size: 20.sp, color:const Color(0xFF99A1AF)),
-    ],
-  );
+  Widget _ratingBadge() => ValueListenableBuilder<ReceivedRatingStats>(
+        valueListenable: AppData().receivedRatingStats,
+        builder: (context, stats, _) => Row(
+          children: [
+            SvgPicture.asset(
+              'assets/icons/star_filled.svg',
+              width: 16.sp,
+              height: 16.sp,
+              colorFilter: const ColorFilter.mode(
+                Color(0xFFFE9A00),
+                BlendMode.srcIn,
+              ),
+            ),
+            SizedBox(width: 4.w),
+            Text(
+              stats.displayAverage,
+              style: AppTextStyles.cs.copyWith(color: const Color(0xFF101828)),
+            ),
+            SizedBox(width: 12.w),
+            Icon(Icons.arrow_forward_ios,
+                size: 20.sp, color: const Color(0xFF99A1AF)),
+          ],
+        ),
+      );
 
   Widget _upgradeBadge() => Container(
     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),

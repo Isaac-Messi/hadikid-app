@@ -13,6 +13,10 @@ class RatingScreen extends StatefulWidget {
   final String tripTitle;
   final String date;
   final String? carpoolId;
+  final bool isEditMode;
+  final String? ratingId;
+  final int? initialRating;
+  final String? initialComment;
 
   const RatingScreen({
     super.key,
@@ -20,6 +24,10 @@ class RatingScreen extends StatefulWidget {
     required this.tripTitle,
     required this.date,
     this.carpoolId,
+    this.isEditMode = false,
+    this.ratingId,
+    this.initialRating,
+    this.initialComment,
   });
 
   @override
@@ -47,6 +55,40 @@ class _RatingScreenState extends State<RatingScreen> {
           widget.driverInfo['userId']?.toString() ??
           '',
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialRating != null && widget.initialRating! > 0) {
+      _rating = widget.initialRating!;
+    }
+    final initialComment = widget.initialComment?.trim() ?? '';
+    if (initialComment.isNotEmpty) {
+      _applyInitialComment(initialComment);
+    }
+  }
+
+  void _applyInitialComment(String comment) {
+    const quickPrefix = '\n\nQuick feedback: ';
+    final prefixIndex = comment.indexOf(quickPrefix);
+
+    if (prefixIndex >= 0) {
+      _reviewCtrl.text = comment.substring(0, prefixIndex).trim();
+      final tags = comment
+          .substring(prefixIndex + quickPrefix.length)
+          .split(', ')
+          .map((tag) => tag.trim())
+          .where((tag) => tag.isNotEmpty);
+      for (final tag in tags) {
+        if (_quickFeedback.contains(tag)) {
+          _selectedFeedback.add(tag);
+        }
+      }
+      return;
+    }
+
+    _reviewCtrl.text = comment;
   }
 
   @override
@@ -101,11 +143,15 @@ class _RatingScreenState extends State<RatingScreen> {
       if (!mounted) return;
 
       if (result['success'] == true) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const MyCarpoolsScreen()),
-              (route) => false,
-        );
+        if (widget.isEditMode) {
+          Navigator.pop(context, true);
+        } else {
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (_) => const MyCarpoolsScreen()),
+            (route) => false,
+          );
+        }
         return;
       }
 
@@ -154,7 +200,10 @@ class _RatingScreenState extends State<RatingScreen> {
             ),
           ),
         ),
-        title: Text('Rate Your Experience', style: AppTextStyles.heading),
+        title: Text(
+          widget.isEditMode ? 'Edit Your Rating' : 'Rate Your Experience',
+          style: AppTextStyles.heading,
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(2.0),
           child: Divider(
@@ -353,7 +402,7 @@ class _RatingScreenState extends State<RatingScreen> {
             SizedBox(height: 24.h),
 
             PrimaryButton(
-              text: 'Submit Rating',
+              text: widget.isEditMode ? 'Update Rating' : 'Submit Rating',
               isLoading: _isSubmitting,
               textColor:
               _rating == 0 ? const Color(0xFF6A7282) : Colors.white,

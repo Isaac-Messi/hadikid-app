@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
+import '../../data/app_data.dart';
+import '../carpools/carpool_profile_screen.dart';
+import '../carpools/rating_screen.dart';
 
 class ReviewsRatingsScreen extends StatefulWidget {
   const ReviewsRatingsScreen({super.key});
@@ -113,17 +116,23 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
 
     if (result['success'] == true) {
       final data = result['data'] as List<dynamic>? ?? [];
-      final pagination =
-          result['pagination'] as Map<String, dynamic>? ?? {};
-      final meta = result['meta'] as Map<String, dynamic>? ?? {};
+      final stats = RatingService.parseReceivedStats(result);
 
       setState(() {
         _incomingReviews =
             data.map((e) => _parseIncomingReview(e as Map<String, dynamic>)).toList();
-        _incomingBreakdown = _parseBreakdown(meta);
-        _incomingTotal = pagination['total'] ?? _incomingReviews.length;
+        _incomingBreakdown = _parseBreakdown(
+          result['meta'] as Map<String, dynamic>? ?? {},
+        );
+        if (_incomingBreakdown.values.every((v) => v == 0) &&
+            _incomingReviews.isNotEmpty) {
+          _incomingBreakdown = _breakdownFromReviews(_incomingReviews);
+        }
+        _incomingTotal = stats.total;
         _isLoadingIncoming = false;
       });
+
+      AppData().receivedRatingStats.value = stats;
     } else {
       setState(() => _isLoadingIncoming = false);
     }
@@ -162,14 +171,22 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
     final profilePicture =
         reviewer['profilePicture'] as Map<String, dynamic>? ?? {};
     final reviewerName = reviewer['name']?.toString() ?? 'Someone';
+    final carpool = json['carpool'] as Map<String, dynamic>? ?? {};
 
     return {
+      'ratingId': json['id']?.toString() ?? '',
+      'reviewerId': reviewer['id'],
+      'reviewerName': reviewerName,
       'titleLine': '$reviewerName rated you',
       'avatarUrl': profilePicture['url']?.toString(),
       'date': _formatReviewDate(json['createdAt']?.toString()),
       'rating': int.tryParse(json['rating']?.toString() ?? '') ?? 0,
       'comment': json['comment']?.toString() ?? '',
       'createdAt': json['createdAt']?.toString() ?? '',
+      'carpoolId': json['carpoolId']?.toString() ?? carpool['id']?.toString(),
+      'tripTitle': carpool['title']?.toString() ??
+          json['carpoolTitle']?.toString() ??
+          'Carpool Trip',
     };
   }
 
@@ -178,14 +195,22 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
     final profilePicture =
         subject['profilePicture'] as Map<String, dynamic>? ?? {};
     final subjectName = subject['name']?.toString() ?? 'User';
+    final carpool = json['carpool'] as Map<String, dynamic>? ?? {};
 
     return {
+      'ratingId': json['id']?.toString() ?? '',
+      'subjectId': subject['id'],
+      'subjectName': subjectName,
       'titleLine': 'You rated $subjectName',
       'avatarUrl': profilePicture['url']?.toString(),
       'date': _formatReviewDate(json['createdAt']?.toString()),
       'rating': int.tryParse(json['rating']?.toString() ?? '') ?? 0,
       'comment': json['comment']?.toString() ?? '',
       'createdAt': json['createdAt']?.toString() ?? '',
+      'carpoolId': json['carpoolId']?.toString() ?? carpool['id']?.toString(),
+      'tripTitle': carpool['title']?.toString() ??
+          json['carpoolTitle']?.toString() ??
+          'Carpool Trip',
     };
   }
 
@@ -240,6 +265,63 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
     if (_isIncomingTab) {
       await _loadIncomingReviews();
     } else {
+      await _loadOutgoingReviews();
+    }
+  }
+
+  void _onReviewTap(Map<String, dynamic> review) {
+    if (_isIncomingTab) {
+      _openReviewerProfile(review);
+      return;
+    }
+    _openEditRating(review);
+  }
+
+  void _openReviewerProfile(Map<String, dynamic> review) {
+    final userId = int.tryParse(review['reviewerId']?.toString() ?? '');
+    if (userId == null) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CarpoolProfileScreen(
+          userId: userId,
+          isReadOnly: true,
+          familyData: {
+            'name': review['reviewerName']?.toString() ?? 'User',
+            'image': review['avatarUrl']?.toString() ?? '',
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openEditRating(Map<String, dynamic> review) async {
+    final subjectId = int.tryParse(review['subjectId']?.toString() ?? '');
+    if (subjectId == null) return;
+
+    final updated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RatingScreen(
+          isEditMode: true,
+          ratingId: review['ratingId']?.toString(),
+          driverInfo: {
+            'name': review['subjectName']?.toString() ?? 'User',
+            'avatar': review['avatarUrl']?.toString() ?? '',
+            'subjectId': subjectId,
+            'userId': subjectId,
+          },
+          tripTitle: review['tripTitle']?.toString() ?? 'Carpool Trip',
+          date: review['date']?.toString() ?? '',
+          carpoolId: review['carpoolId']?.toString(),
+          initialRating: review['rating'] as int?,
+          initialComment: review['comment']?.toString(),
+        ),
+      ),
+    );
+
+    if (updated == true) {
       await _loadOutgoingReviews();
     }
   }
@@ -592,7 +674,9 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
   Widget _reviewCard(Map<String, dynamic> r) {
     final comment = r['comment']?.toString().trim() ?? '';
 
-    return Container(
+    return GestureDetector(
+      onTap: () => _onReviewTap(r),
+      child: Container(
       margin: EdgeInsets.only(bottom: 12.h),
       padding: EdgeInsets.all(22.w),
       decoration: BoxDecoration(
@@ -692,6 +776,7 @@ class _ReviewsRatingsScreenState extends State<ReviewsRatingsScreen>
           ),
         ],
       ),
+    ),
     );
   }
 

@@ -9,6 +9,8 @@ class ContactModel {
   final bool isBlocked;
   final bool blockedByMe;
   final bool canInvite;
+  final int childrenCount;
+  final int joinedCarpoolCount;
 
   ContactModel({
     required this.id,
@@ -21,6 +23,8 @@ class ContactModel {
     this.isBlocked = false,
     this.blockedByMe = false,
     this.canInvite = false,
+    this.childrenCount = 0,
+    this.joinedCarpoolCount = 0,
   });
 
   factory ContactModel.fromJson(Map<String, dynamic> json) {
@@ -36,7 +40,49 @@ class ContactModel {
       isBlocked: json['isBlocked'] ?? false,
       blockedByMe: json['blockedByMe'] ?? false,
       canInvite: json['canInvite'] ?? false,
+      childrenCount: _parseChildrenCount(user, json),
+      joinedCarpoolCount: _parseJoinedCarpoolCount(user),
     );
+  }
+
+  static int _parseChildrenCount(
+    Map<String, dynamic> user,
+    Map<String, dynamic> json,
+  ) {
+    for (final source in [user, json]) {
+      final count = source['childrenCount'];
+      if (count != null) {
+        final parsed =
+            count is int ? count : int.tryParse(count.toString()) ?? 0;
+        if (parsed > 0) return parsed;
+      }
+
+      final children = source['children'];
+      if (children is List && children.isNotEmpty) {
+        return children.length;
+      }
+
+      final countMeta = source['_count'];
+      if (countMeta is Map) {
+        final nested = countMeta['children'];
+        if (nested != null) {
+          final parsed =
+              nested is int ? nested : int.tryParse(nested.toString()) ?? 0;
+          if (parsed > 0) return parsed;
+        }
+      }
+    }
+
+    return 0;
+  }
+
+  static int _parseJoinedCarpoolCount(Map<String, dynamic> user) {
+    final countMeta = user['_count'];
+    if (countMeta is! Map) return 0;
+
+    final driver = countMeta['driverCarpools'];
+    if (driver == null) return 0;
+    return driver is int ? driver : int.tryParse(driver.toString()) ?? 0;
   }
 
   String get displayName => alias ?? name ?? 'Unknown';

@@ -611,9 +611,11 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                         _buildChecklist(context),
                         SizedBox(height: 16.h),
                         CarpoolActionButtons(carpool: _carpoolData),
+                        SizedBox(height: _showMarkArrived ? 40.h : 16.h),
                         if (_showCompleteTrip) ...[
                           SizedBox(height: 16.h),
                           _buildCompleteButton(context),
+                          SizedBox(height: 24.h),
                         ],
                       ],
                     ),

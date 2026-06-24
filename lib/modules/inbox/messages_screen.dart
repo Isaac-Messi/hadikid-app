@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../core/app_storage.dart';
 import '../../models/child_model.dart';
+import '../carpools/helpers/carpool_invite_helper.dart';
 import '../../services/carpool_service.dart';
 import '../../services/child_service.dart';
 import '../../services/contact_service.dart';
@@ -58,7 +59,14 @@ class _MessagesScreenState extends State<MessagesScreen>
     super.initState();
     _tabController = TabController(
         length: 3, vsync: this, initialIndex: widget.initialTab);
+    _tabController.addListener(_onTabChanged);
     _loadData();
+  }
+
+  void _onTabChanged() {
+    if (!_tabController.indexIsChanging && _tabController.index == 2) {
+      _fetchIncomingCarpoolInvites();
+    }
   }
 
   Future<void> _loadData() async {
@@ -264,39 +272,98 @@ class _MessagesScreenState extends State<MessagesScreen>
   }
 
   Future<void> _fetchIncomingCarpoolInvites() async {
+    if (!mounted) return;
     setState(() => _isLoadingCarpoolInvites = true);
+
+    final myUserId = _myUserId ?? await AppStorage.getUserId();
+    final mapped = <Map<String, dynamic>>[];
+
     final result = await CarpoolService.getIncomingInvites();
-
+    print('========== CARPOOL INCOMING INVITES ==========');
+    print('API response: $result');
     if (result['success'] == true) {
-      final List data = result['data'] ?? [];
-      setState(() {
-        _carpoolInvitations = data.map<Map<String, dynamic>>((invite) {
-          final pickup = invite['pickup'] as Map<String, dynamic>? ?? {};
-          final owner = invite['owner'] as Map<String, dynamic>? ??
-              invite['user'] as Map<String, dynamic>? ??
-              {};
-          final imageUrl = owner['profilePicture']?['url']?.toString() ?? '';
-          final carpoolId = invite['id']?.toString() ??
-              invite['carpoolId']?.toString() ??
-              '';
-
-          return {
-            'carpoolId': carpoolId,
-            'userId': owner['id'] ?? owner['userId'],
-            'name': owner['name']?.toString() ??
-                invite['title']?.toString() ??
-                'Carpool',
-            'address': _formatAddress(pickup),
-            'distance': _formatDistance(invite['distanceKm']),
-            'image': imageUrl,
-            'isPending': false,
-          };
-        }).toList();
-        _isLoadingCarpoolInvites = false;
-      });
-    } else {
-      setState(() => _isLoadingCarpoolInvites = false);
+      final records =
+          CarpoolInviteHelper.extractIncomingInviteRecords(result['data']);
+      print('Parsed invite records (${records.length}):');
+      for (var i = 0; i < records.length; i++) {
+        final record = records[i];
+        print('--- raw invite[$i] ---');
+        print('keys: ${record.keys.toList()}');
+        print('id: ${record['id']}');
+        print('carpoolId: ${record['carpoolId']}');
+        print('status: ${record['status']}');
+        print('inviteeUserId: ${record['inviteeUserId']}');
+        print('inviterUserId: ${record['inviterUserId']}');
+        print('carpool.id: ${(record['carpool'] as Map?)?['id']}');
+        print('full: $record');
+      }
+      for (final record in records) {
+        if (!CarpoolInviteHelper.isActiveIncomingInvite(record)) {
+          print('SKIP inactive invite: ${record['id']} status=${record['status']}');
+          continue;
+        }
+        if (!CarpoolInviteHelper.isIncomingInviteForUser(record, myUserId)) {
+          print('SKIP not for current user ($myUserId): ${record['id']}');
+          continue;
+        }
+        final invite = _mapIncomingCarpoolInvite(record);
+        print('MAPPED invite → inviteId=${invite['inviteId']} carpoolId=${invite['carpoolId']} name=${invite['name']}');
+        if (invite['carpoolId'].toString().isEmpty) {
+          print('SKIP empty carpoolId for invite: ${record['id']}');
+          continue;
+        }
+        mapped.add(invite);
+      }
     }
+    print('Final incoming list count: ${mapped.length}');
+    print('==============================================');
+
+    if (!mounted) return;
+    setState(() {
+      _carpoolInvitations = mapped;
+      _isLoadingCarpoolInvites = false;
+    });
+  }
+
+  Map<String, dynamic> _mapIncomingCarpoolInvite(Map<String, dynamic> invite) {
+    final carpool = invite['carpool'] is Map
+        ? Map<String, dynamic>.from(invite['carpool'] as Map)
+        : <String, dynamic>{};
+    final pickup = carpool['pickup'] is Map
+        ? Map<String, dynamic>.from(carpool['pickup'] as Map)
+        : invite['pickup'] is Map
+            ? Map<String, dynamic>.from(invite['pickup'] as Map)
+            : <String, dynamic>{};
+    final owner = carpool['owner'] is Map
+        ? Map<String, dynamic>.from(carpool['owner'] as Map)
+        : invite['inviter'] is Map
+            ? Map<String, dynamic>.from(invite['inviter'] as Map)
+            : invite['sender'] is Map
+                ? Map<String, dynamic>.from(invite['sender'] as Map)
+                : invite['user'] is Map
+                    ? Map<String, dynamic>.from(invite['user'] as Map)
+                    : <String, dynamic>{};
+    final imageUrl = owner['profilePicture'] is Map
+        ? owner['profilePicture']['url']?.toString() ?? ''
+        : owner['profilePictureUrl']?.toString() ?? '';
+
+    final inviteId = CarpoolInviteHelper.resolveInviteRecordId(invite) ?? '';
+    final carpoolId = CarpoolInviteHelper.resolveIncomingCarpoolId(invite) ?? '';
+
+    return {
+      'id': inviteId.isNotEmpty ? inviteId : carpoolId,
+      'inviteId': inviteId,
+      'carpoolId': carpoolId,
+      'userId': owner['id'] ?? owner['userId'],
+      'name': carpool['title']?.toString() ??
+          owner['name']?.toString() ??
+          invite['title']?.toString() ??
+          'Carpool',
+      'address': _formatAddress(pickup),
+      'distance': _formatDistance(invite['distanceKm'] ?? carpool['distanceKm']),
+      'image': imageUrl,
+      'isPending': false,
+    };
   }
 
   /// Outgoing: GET getOutgoingInvites
@@ -391,10 +458,42 @@ class _MessagesScreenState extends State<MessagesScreen>
 
 
   Future<void> _acceptCarpoolInvite(
-      String carpoolId,
+      Map<String, dynamic> inviteItem,
       List<String> selectedChildrenIds,
       ) async {
-    if (selectedChildrenIds.isEmpty) {
+    final carpoolId = inviteItem['carpoolId']?.toString() ?? '';
+    final inviteId = inviteItem['inviteId']?.toString() ??
+        inviteItem['id']?.toString() ??
+        '';
+
+    if (carpoolId.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invalid carpool invitation')),
+        );
+      }
+      return;
+    }
+
+    if (inviteId.isNotEmpty && inviteId == carpoolId) {
+      print('>>> CARPOOL ACCEPT ERROR: inviteId == carpoolId ($inviteId)');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invitation data is invalid. Please refresh and try again.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    final childIds = selectedChildrenIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toList();
+
+    if (childIds.isEmpty) {
+      print('>>> CARPOOL ACCEPT ERROR: no child ids selected');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please select at least one child')),
@@ -403,14 +502,32 @@ class _MessagesScreenState extends State<MessagesScreen>
       return;
     }
 
+    print('========== CARPOOL ACCEPT REQUEST ==========');
+    print('inviteItem: $inviteItem');
+    print('carpoolId (path): $carpoolId');
+    print('inviteId (body): ${inviteId.isNotEmpty ? inviteId : 'none'}');
+    print('selectedChildrenIds: $childIds');
+    print('POST /carpools/invites/$carpoolId/accept');
+    print('body: {selectedChildrenIds: $childIds${inviteId.isNotEmpty ? ', inviteId: $inviteId' : ''}}');
+    print('============================================');
+
     final result = await CarpoolService.acceptInvite(
       carpoolId: carpoolId,
-      selectedChildrenIds: selectedChildrenIds,
+      selectedChildrenIds: childIds,
+      inviteId: inviteId.isNotEmpty ? inviteId : null,
     );
 
+    print('========== CARPOOL ACCEPT RESPONSE ==========');
+    print(result);
+    print('============================================');
+
     if (result['success'] == true && mounted) {
-      setState(() => _carpoolInvitations
-          .removeWhere((r) => r['carpoolId'] == carpoolId));
+      setState(() => _carpoolInvitations.removeWhere((r) {
+            final sameCarpool = r['carpoolId']?.toString() == carpoolId;
+            final sameInvite = inviteId.isNotEmpty &&
+                r['inviteId']?.toString() == inviteId;
+            return sameCarpool || sameInvite;
+          }));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Carpool invitation accepted!')),
       );
@@ -424,12 +541,41 @@ class _MessagesScreenState extends State<MessagesScreen>
   }
 
 
-  Future<void> _declineCarpoolInvite(String carpoolId) async {
+  Future<void> _declineCarpoolInvite(Map<String, dynamic> inviteItem) async {
+    final carpoolId = inviteItem['carpoolId']?.toString() ?? '';
+    final inviteId = inviteItem['inviteId']?.toString() ??
+        inviteItem['id']?.toString() ??
+        '';
+
+    if (carpoolId.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invalid carpool invitation')),
+        );
+      }
+      return;
+    }
+
+    if (inviteId.isNotEmpty && inviteId == carpoolId) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Invitation data is invalid. Please refresh and try again.'),
+          ),
+        );
+      }
+      return;
+    }
+
     final result = await CarpoolService.declineInvite(carpoolId);
 
     if (result['success'] == true && mounted) {
-      setState(() => _carpoolInvitations
-          .removeWhere((r) => r['carpoolId'] == carpoolId));
+      setState(() => _carpoolInvitations.removeWhere((r) {
+            final sameCarpool = r['carpoolId']?.toString() == carpoolId;
+            final sameInvite = inviteId.isNotEmpty &&
+                r['inviteId']?.toString() == inviteId;
+            return sameCarpool || sameInvite;
+          }));
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Carpool invitation declined')),
       );
@@ -441,8 +587,23 @@ class _MessagesScreenState extends State<MessagesScreen>
     }
   }
 
-  Future<void> _showAcceptCarpoolSheet(String carpoolId) async {
+  Future<void> _showAcceptCarpoolSheet(Map<String, dynamic> inviteItem) async {
+    print('>>> CARPOOL CONFIRM tapped');
+    print('inviteItem: $inviteItem');
+
+    final carpoolId = inviteItem['carpoolId']?.toString() ?? '';
+    if (carpoolId.isEmpty) {
+      print('>>> CARPOOL CONFIRM ERROR: empty carpoolId');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Invalid carpool invitation')),
+        );
+      }
+      return;
+    }
+
     final response = await ChildService.getChildren();
+    print('>>> CARPOOL CHILDREN response: $response');
 
     if (!mounted) return;
 
@@ -460,6 +621,11 @@ class _MessagesScreenState extends State<MessagesScreen>
         .map((e) => ChildModel.fromJson(e as Map<String, dynamic>))
         .where((c) => c.id.isNotEmpty)
         .toList();
+
+    print('>>> CARPOOL CHILDREN parsed (${children.length}):');
+    for (final child in children) {
+      print('  child id=${child.id} name=${child.fullName}');
+    }
 
     if (children.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -545,9 +711,10 @@ class _MessagesScreenState extends State<MessagesScreen>
                     onPressed: selectedIds.isEmpty
                         ? null
                         : () async {
+                      print('>>> CARPOOL CONFIRM selected children: $selectedIds');
                       Navigator.pop(sheetContext);
                       await _acceptCarpoolInvite(
-                        carpoolId,
+                        inviteItem,
                         selectedIds.toList(),
                       );
                     },
@@ -573,6 +740,7 @@ class _MessagesScreenState extends State<MessagesScreen>
 
   @override
   void dispose() {
+    _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
     _searchCtrl.dispose();
     super.dispose();
@@ -985,11 +1153,23 @@ class _MessagesScreenState extends State<MessagesScreen>
         .contains(_searchQuery.toLowerCase()))
         .toList();
 
+    final outgoingCarpoolIds = outgoing
+        .map((item) => item['carpoolId']?.toString())
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
+
     final incoming = _carpoolInvitations
-        .where((item) => item['name']
-        .toString()
-        .toLowerCase()
-        .contains(_searchQuery.toLowerCase()))
+        .where((item) {
+          final carpoolId = item['carpoolId']?.toString() ?? '';
+          if (carpoolId.isNotEmpty && outgoingCarpoolIds.contains(carpoolId)) {
+            return false;
+          }
+          return item['name']
+              .toString()
+              .toLowerCase()
+              .contains(_searchQuery.toLowerCase());
+        })
         .toList();
 
     final allItems = [...outgoing, ...incoming];
@@ -1130,7 +1310,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                                     borderRadius: BorderRadius.circular(12.r)),
                               ),
                               onPressed: () =>
-                                  _declineCarpoolInvite(item['carpoolId']),
+                                  _declineCarpoolInvite(item),
                               child: Text(
                                 'Delete',
                                 style: AppTextStyles.display
@@ -1149,9 +1329,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                                 shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(12.r)),
                               ),
-                              onPressed: () => _showAcceptCarpoolSheet(
-                                item['carpoolId'].toString(),
-                              ),
+                              onPressed: () => _showAcceptCarpoolSheet(item),
                               child: Text(
                                 'Confirm',
                                 style: AppTextStyles.display

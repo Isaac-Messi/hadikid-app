@@ -41,8 +41,22 @@ class ProfileModel {
       isPhoneVerified: data['isPhoneVerified'],
       isFaceVerified: data['isFaceVerified'],
       location: data['location'] != null ? LocationInfo.fromJson(data['location'])  : null,
-      carpoolCount: data['carpoolCount'],
+      carpoolCount: _readJoinedCarpoolCount(data),
     );
+  }
+
+  static int? _readJoinedCarpoolCount(Map<String, dynamic> data) {
+    final count = data['_count'] as Map<String, dynamic>?;
+    final fromCount = count?['driverCarpools'];
+    if (fromCount != null) {
+      return fromCount is int
+          ? fromCount
+          : int.tryParse(fromCount.toString());
+    }
+
+    final fallback = data['carpoolCount'];
+    if (fallback is int) return fallback;
+    return int.tryParse(fallback?.toString() ?? '');
   }
 }
 

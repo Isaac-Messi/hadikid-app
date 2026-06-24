@@ -68,6 +68,12 @@ class NearbyFamilyModel {
     'verified': isVerified,
     'sentRequest': sentRequest,
     'isAccepted': isAccepted,
+    'isFriend': isAccepted,
+    'contactRequestStatus': isAccepted
+        ? 'ACCEPTED'
+        : sentRequest
+            ? 'SENT_PENDING'
+            : null,
     'requestId': requestId,
   };
 }

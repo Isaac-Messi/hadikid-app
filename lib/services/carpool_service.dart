@@ -41,28 +41,49 @@ class CarpoolService {
   }
 
   /// GET getIncomingInvites
-  static Future<Map<String, dynamic>> getIncomingInvites() async {
+  static Future<Map<String, dynamic>> getIncomingInvites({
+    int page = 1,
+    int limit = 50,
+  }) async {
     return await CustomHttp.get(
-      '/carpools/invites',
+      '/carpools/invites?page=$page&limit=$limit',
       withAuth: true,
     );
   }
 
-  /// POST acceptInvite
+  /// POST acceptInvite — path uses carpoolId per API contract.
   static Future<Map<String, dynamic>> acceptInvite({
     required String carpoolId,
     required List<String> selectedChildrenIds,
+    String? inviteId,
   }) async {
-    return await CustomHttp.post(
+    final childIds = selectedChildrenIds
+        .map((id) => id.trim())
+        .where((id) => id.isNotEmpty)
+        .toList();
+
+    final body = <String, dynamic>{
+      'selectedChildrenIds': childIds,
+    };
+    if (inviteId != null && inviteId.isNotEmpty) {
+      body['inviteId'] = inviteId;
+    }
+
+    print('>>> CarpoolService.acceptInvite');
+    print('  POST /carpools/invites/$carpoolId/accept');
+    print('  body: $body');
+
+    final result = await CustomHttp.post(
       '/carpools/invites/$carpoolId/accept',
-      body: {
-        'selectedChildrenIds': selectedChildrenIds,
-      },
+      body: body,
       withAuth: true,
     );
+
+    print('>>> CarpoolService.acceptInvite response: $result');
+    return result;
   }
 
-  /// DELETE declineInvite
+  /// DELETE declineInvite — path uses carpoolId per API contract.
   static Future<Map<String, dynamic>> declineInvite(String carpoolId) async {
     return await CustomHttp.delete(
       '/carpools/invites/$carpoolId',
@@ -114,6 +135,18 @@ class CarpoolService {
       ) async {
     return await CustomHttp.delete(
       '/carpools/invites/$carpoolId/$invitedUserId',
+      withAuth: true,
+    );
+  }
+
+  /// PATCH updateCarpool — invite a user to an existing carpool
+  static Future<Map<String, dynamic>> inviteUserToCarpool({
+    required String carpoolId,
+    required int userId,
+  }) async {
+    return await CustomHttp.patch(
+      '/carpools/$carpoolId',
+      body: {'memberIds': [userId]},
       withAuth: true,
     );
   }

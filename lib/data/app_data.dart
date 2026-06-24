@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import '../helpers/notification_navigation_helper.dart';
 import '../models/child_model.dart';
 import '../models/profile_model.dart';
 import '../services/notification_service.dart';
+import '../services/rating_service.dart';
 
 class AppData {
   static final AppData _instance = AppData._internal();
@@ -12,6 +14,8 @@ class AppData {
   final ValueNotifier<int> unreadCount = ValueNotifier(0);
   final ValueNotifier<List<ChildModel>> children = ValueNotifier([]);
   final ValueNotifier<ProfileModel?> profile = ValueNotifier(null);
+  final ValueNotifier<ReceivedRatingStats> receivedRatingStats =
+      ValueNotifier(const ReceivedRatingStats());
 
   void updateUnreadCount(int count) {
     unreadCount.value = count;
@@ -24,19 +28,16 @@ class AppData {
   Future<void> fetchInitialCount() async {
     final response = await NotificationService.getNotifications(
       page: 1,
-      limit: 1,
-      isRead: false,
+      limit: 100,
     );
 
     if (response['success'] == true) {
-      if (response['unreadCount'] != null) {
-        unreadCount.value = response['unreadCount'];
-        return;
-      }
-
-      final pagination = response['pagination'] as Map<String, dynamic>? ?? {};
-      unreadCount.value = pagination['total'] ?? 0;
+      unreadCount.value = NotificationService.parseUnreadCount(response);
     }
+  }
+
+  Future<void> fetchReceivedRatingStats() async {
+    receivedRatingStats.value = await RatingService.fetchReceivedStats();
   }
 
   // Card data
@@ -47,8 +48,20 @@ class AppData {
     'cvv': '',
   });
 
-  static Map<String, dynamic> getNotificationStyle(String type) {
-    switch (type) {
+  static Map<String, dynamic> getNotificationStyle(
+    String type, {
+    String title = '',
+    String message = '',
+    Map<String, dynamic> metadata = const {},
+  }) {
+    final effectiveType = NotificationNavigationHelper.resolveStyleType(
+      type: type,
+      title: title,
+      message: message,
+      metadata: metadata,
+    );
+
+    switch (effectiveType) {
       case 'CARPOOL_REQUEST':
         return {
           'icon': 'assets/icons/carpool_outlined.svg',
@@ -60,6 +73,14 @@ class AppData {
           'icon': 'assets/icons/person_outline.svg',
           'color': const Color(0xFF155DFC),
           'bgColor': const Color(0xFFDBEAFE),
+        };
+      case 'CONTACT_ACCEPTED':
+      case 'CONTACTACCEPTED':
+      case 'CONTACT_REQUEST_ACCEPTED':
+        return {
+          'icon': 'assets/icons/person_outline.svg',
+          'color': const Color(0xFF009966),
+          'bgColor': const Color(0xFFD0FAE5),
         };
       case 'DRIVER_UPDATED':
         return {

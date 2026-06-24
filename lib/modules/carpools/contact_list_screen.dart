@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../models/contact_model.dart';
 import '../../services/contact_service.dart';
+import 'helpers/carpool_invite_helper.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_text_field.dart';
 import 'carpool_profile_screen.dart';
@@ -104,7 +105,8 @@ class _ContactListScreenState extends State<ContactListScreen> {
         _selectedForCarpool.add({
           'userId': c.contactUserId,
           'name': c.displayName,
-          'children': '0 children',
+          'childrenCount': c.childrenCount,
+          'children': CarpoolInviteHelper.formatChildrenLabel(c.childrenCount),
           'imageUrl': c.profilePictureUrl ?? '',
           'status': 'Pending',
         });
@@ -134,6 +136,8 @@ class _ContactListScreenState extends State<ContactListScreen> {
             'image': c.profilePictureUrl ?? '',
             'info': c.publicPhone ?? c.publicEmail ?? '',
             'isAccepted': true,
+            'childrenCount': c.childrenCount,
+            'joinedCarpoolCount': c.joinedCarpoolCount,
           },
           userId: c.contactUserId,
         ),

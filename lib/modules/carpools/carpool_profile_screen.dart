@@ -4,9 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
+import '../../core/app_storage.dart';
+import '../../services/carpool_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/profile_service.dart';
 import '../inbox/chat_detail_screen.dart';
+import 'helpers/profile_contact_invite_helper.dart';
+import 'helpers/profile_carpool_invite_helper.dart';
+import 'helpers/carpool_invite_helper.dart';
+import 'invite_to_carpool_screen.dart';
+import 'widgets/user_avatar.dart';
 
 class CarpoolProfileScreen extends StatefulWidget {
   final Map<String, dynamic> familyData;
@@ -25,33 +32,104 @@ class CarpoolProfileScreen extends StatefulWidget {
 }
 
 class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
-  bool _isSendingInvite = false;
-  String? _contactRequestStatus;
   bool _isLoading = false;
+  bool _isLoadingInviteState = true;
+  bool _isSendingContactInvite = false;
+  bool _hasInvitableCarpools = false;
+  bool _hasAnyCarpools = false;
+  int _joinedCarpoolCount = 0;
   Map<String, dynamic> _profileData = {};
   List<dynamic> _children = [];
   List<dynamic> _reviews = [];
 
+  ProfileContactStatus get _contactStatus =>
+      ProfileContactInviteHelper.resolve(
+        profileData: _profileData,
+        familyData: widget.familyData,
+      );
+
   @override
   void initState() {
     super.initState();
-    if (widget.familyData['isAccepted'] == true) {
-      _contactRequestStatus = 'ACCEPTED';
-    } else if (widget.familyData['sentRequest'] == true) {
-      _contactRequestStatus = 'SENT_PENDING';
-    } else {
-      _contactRequestStatus = null;
+    _profileData = Map<String, dynamic>.from(widget.familyData);
+    final seededCount =
+        CarpoolInviteHelper.readFamilyJoinedCarpoolCount(widget.familyData);
+    if (seededCount != null) {
+      _joinedCarpoolCount = seededCount;
     }
-    _profileData = widget.familyData;
-    if (widget.userId != null) _fetchProfile();
+    _initialize();
   }
 
-  Future<void> _fetchProfile() async {
-    setState(() => _isLoading = true);
-    final response = await ProfileService.getUserProfile(widget.userId!);
+  Future<void> _initialize() async {
+    if (widget.userId == null) {
+      if (mounted) setState(() => _isLoadingInviteState = false);
+      return;
+    }
+
+    await _fetchProfile(showFullScreenLoader: true);
+    if (mounted) await _loadCarpoolInviteState();
+  }
+
+  Future<void> _refreshAll() async {
+    if (widget.userId == null) return;
+    await _fetchProfile();
+    if (mounted) await _loadCarpoolInviteState();
+  }
+
+  Future<void> _fetchProfile({bool showFullScreenLoader = false}) async {
+    if (showFullScreenLoader) setState(() => _isLoading = true);
+
+    final myUserId = await AppStorage.getUserId();
+    final targetUserId = widget.userId;
+    final isSelf = myUserId != null &&
+        targetUserId != null &&
+        myUserId == targetUserId.toString();
+
+    final results = await Future.wait([
+      ProfileService.getUserProfile(widget.userId!),
+      CarpoolService.getMyCarpools(),
+      if (!isSelf) ContactService.getContacts(),
+    ]);
+
+    final response = results[0];
+    final carpoolsResult = results[1];
+    final contactsResult =
+        !isSelf && results.length > 2 ? results[2] : null;
+
+    if (!mounted) return;
+
     if (response['success'] == true) {
       final data = response['data'] as Map<String, dynamic>;
+      final contactStatus = data['contactRequestStatus']?.toString();
+      final children = data['children'] as List<dynamic>? ?? [];
+      final childrenCount = CarpoolInviteHelper.resolveChildrenCount({
+        ...data,
+        'children': children,
+      });
+
+      final contacts = contactsResult != null &&
+              contactsResult['success'] == true
+          ? CarpoolInviteHelper.extractContactsList(contactsResult['data'])
+          : <dynamic>[];
+
+      final carpools = carpoolsResult['success'] == true
+          ? carpoolsResult['data'] as List<dynamic>? ?? []
+          : <dynamic>[];
+
+      final joinedCarpoolCount =
+          CarpoolInviteHelper.resolveViewedUserJoinedCarpoolCount(
+        myUserId: myUserId,
+        targetUserId: targetUserId,
+        profileData: data,
+        contacts: contacts,
+        myCarpools: carpools,
+        familyData: widget.familyData,
+      );
+
+      if (!mounted) return;
+
       setState(() {
+        _joinedCarpoolCount = joinedCarpoolCount;
         _profileData = {
           'name': data['name'] ?? '',
           'image': data['profilePicture']?['url'] ?? '',
@@ -59,42 +137,137 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
           'rating': double.tryParse(data['rating']?.toString() ?? '0') ?? 0.0,
           'reviews': data['ratingCount'] ?? 0,
           'distance': '${data['distanceKm'] ?? 0} km away',
-          'childrenCount': data['childrenCount'] ?? 0,
+          'childrenCount': childrenCount,
           'info': data['school']?['name'] ?? 'Community Member',
-          'sentRequest': data['contactRequestStatus'] == 'ACCEPTED',
+          'contactRequestStatus': contactStatus,
+          'sentRequest': contactStatus == 'SENT_PENDING',
+          'isAccepted': contactStatus == 'ACCEPTED',
           'isFriend': data['isFriend'] ?? false,
-          'carpoolCount': data['carpoolCount'] ?? 0,
+          'carpoolCount': joinedCarpoolCount,
           'publicEmail': data['publicEmail'],
           'publicPhone': data['publicPhone'] ?? data['phone'],
           'createdAt': data['createdAt'],
         };
-        _children = data['children'] ?? [];
+        _children = children;
         _reviews = data['reviewsReceived'] ?? [];
-        _contactRequestStatus = data['contactRequestStatus'] ?? _contactRequestStatus;
       });
     }
-    setState(() => _isLoading = false);
+
+    if (showFullScreenLoader) setState(() => _isLoading = false);
   }
 
-  Future<void> _sendInvite() async {
+  Future<void> _loadCarpoolInviteState() async {
     if (widget.userId == null) return;
-    setState(() => _isSendingInvite = true);
+
+    if (_contactStatus != ProfileContactStatus.accepted) {
+      if (mounted) {
+        setState(() {
+          _hasAnyCarpools = false;
+          _hasInvitableCarpools = false;
+          _isLoadingInviteState = false;
+        });
+      }
+      return;
+    }
+
+    setState(() => _isLoadingInviteState = true);
+
+    final results = await Future.wait([
+      CarpoolService.getMyCarpools(),
+      CarpoolService.getOutgoingInvites(),
+    ]);
+
+    if (!mounted) return;
+
+    final carpoolsResult = results[0];
+    final outgoingResult = results[1];
+
+    if (carpoolsResult['success'] == true) {
+      final data = carpoolsResult['data'] as List<dynamic>? ?? [];
+      final outgoing = outgoingResult['success'] == true
+          ? outgoingResult['data'] as List<dynamic>? ?? []
+          : <dynamic>[];
+
+      final invitable = ProfileCarpoolInviteHelper.filterInvitableCarpools(
+        carpools: data,
+        targetUserId: widget.userId!,
+        outgoingInvites: outgoing,
+      );
+
+      setState(() {
+        _hasAnyCarpools = data.isNotEmpty;
+        _hasInvitableCarpools = invitable.isNotEmpty;
+        _isLoadingInviteState = false;
+      });
+    } else {
+      setState(() => _isLoadingInviteState = false);
+    }
+  }
+
+  Future<void> _openCarpoolInvitePicker() async {
+    if (widget.userId == null || !_hasInvitableCarpools) return;
+
+    final sent = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => InviteToCarpoolScreen(
+          targetUserId: widget.userId!,
+          targetName: _profileData['name']?.toString() ??
+              widget.familyData['name']?.toString() ??
+              'Parent',
+        ),
+      ),
+    );
+
+    if (sent == true) {
+      await _loadCarpoolInviteState();
+    }
+  }
+
+  Future<void> _sendContactInvite() async {
+    if (widget.userId == null || _isSendingContactInvite) return;
+
+    setState(() => _isSendingContactInvite = true);
 
     final result = await ContactService.sendContactRequest(widget.userId!);
 
-    if (mounted) {
-      setState(() => _isSendingInvite = false);
-      if (result['success'] == true) {
-        setState(() => _contactRequestStatus = 'SENT_PENDING');
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Invitation sent!')),
-        );
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(result['message'] ?? 'Failed to send invitation')),
-        );
-      }
+    if (!mounted) return;
+
+    setState(() => _isSendingContactInvite = false);
+
+    if (result['success'] == true) {
+      setState(() {
+        _profileData = {
+          ..._profileData,
+          'contactRequestStatus': 'SENT_PENDING',
+          'sentRequest': true,
+          'isAccepted': false,
+        };
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Invitation sent!')),
+      );
+      await _fetchProfile();
+      if (mounted) await _loadCarpoolInviteState();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message'] ?? 'Failed to send invitation'),
+        ),
+      );
     }
+  }
+
+  VoidCallback? _inviteButtonAction(ProfileContactStatus contactStatus) {
+    if (contactStatus == ProfileContactStatus.none) {
+      return _isSendingContactInvite ? null : _sendContactInvite;
+    }
+    if (contactStatus == ProfileContactStatus.accepted &&
+        !_isLoadingInviteState &&
+        _hasInvitableCarpools) {
+      return _openCarpoolInvitePicker;
+    }
+    return null;
   }
   String _formatJoinDate(String? createdAt) {
     if (createdAt == null || createdAt.isEmpty) return 'Joined recently';
@@ -119,14 +292,21 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
       );
     }
 
+    final displayName = _profileData['name']?.toString() ??
+        widget.familyData['name']?.toString() ??
+        '';
     final imageUrl = _profileData['image']?.toString().isNotEmpty == true
         ? _profileData['image'].toString()
         : widget.familyData['image']?.toString() ?? '';
 
     return Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
-      body: SingleChildScrollView(
-        child: Column(
+      body: RefreshIndicator(
+        onRefresh: _refreshAll,
+        color: AppColors.primary,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             // ── Top green section + overlapping card ──
@@ -178,6 +358,8 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
                           boxShadow: AppColors.shadow),
                       child: Column(
                         children: [
+                          SizedBox(height: 10.h),
+
                           Text(_profileData['name'] ?? widget.familyData['name'],
                               style: AppTextStyles.heading),
                           SizedBox(height: 8.h),
@@ -213,7 +395,6 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
                           SizedBox(height: 24.h),
                           Divider(color: Colors.grey.shade300, height: 2, thickness: 1),
                           _buildStats(),
-                          SizedBox(height: 16.h),
                           _buildInviteButton(),
                         ],
                       ),
@@ -230,22 +411,11 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 3.31),
                         boxShadow: AppColors.shadow),
-                      child: imageUrl.startsWith('http')
-                          ? CircleAvatar(
-                        radius: 48.r,
-                        backgroundImage: NetworkImage(imageUrl),
-                        backgroundColor: const Color(0x3366B2A3),
-                      )
-                          : CircleAvatar(
-                        radius: 48.r,
-                        backgroundColor: const Color(0xFFE5E7EB),
-                        child: SvgPicture.asset(
-                          'assets/icons/person_outline.svg',
-                          width: 48.sp,
-                          height: 48.sp,
-                          colorFilter: const ColorFilter.mode(
-                              Color(0xFF99A1AF), BlendMode.srcIn),
-                        ),
+                      child: UserAvatar(
+                        userId: widget.userId,
+                        imageUrl: imageUrl,
+                        fallbackName: displayName,
+                        radius: 56.r,
                       ),
                     ),
                     Positioned(
@@ -304,6 +474,7 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -326,7 +497,7 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
       children: [
         Expanded(
           child: _statCard('assets/icons/carpool_outlined.svg',
-              '${_profileData['carpoolCount'] ?? 0}', 'Total Carpools', const Color(0xFF66B2A3)),
+              '$_joinedCarpoolCount', 'Total Carpools', const Color(0xFF66B2A3)),
         ),
         SizedBox(width: 12.w),
         Expanded(
@@ -361,24 +532,53 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
   }
 
   Widget _buildInviteButton() {
-    final isPending = _contactRequestStatus == 'SENT_PENDING';
-    final isAccepted = _contactRequestStatus == 'ACCEPTED';
-    final isDisabled = isPending || isAccepted || _isSendingInvite;
-    final String buttonText = isAccepted
-        ? 'Connected'
-        : isPending
-        ? 'Already Invited'
-        : _isSendingInvite
-        ? 'Sending...'
-        : 'Invite to Carpool';
-    final Color bgColor = isDisabled ? const Color(0xFFE5E7EB) : AppColors.primary;
-    final Color textColor = isDisabled ? const Color(0xFF6A7282) : Colors.white;
-    return Row(
+    if (widget.isReadOnly) return const SizedBox.shrink();
+
+    final contactStatus = _contactStatus;
+    final String buttonText;
+    final bool isDisabled;
+    final VoidCallback? onTap = _inviteButtonAction(contactStatus);
+
+    switch (contactStatus) {
+      case ProfileContactStatus.none:
+        buttonText =
+            _isSendingContactInvite ? 'Sending...' : 'Invite to Contact';
+        isDisabled = _isSendingContactInvite;
+        break;
+      case ProfileContactStatus.pending:
+        buttonText = 'Invitation Pending';
+        isDisabled = true;
+        break;
+      case ProfileContactStatus.accepted:
+        if (_isLoadingInviteState) {
+          buttonText = 'Loading...';
+          isDisabled = true;
+        } else if (!_hasAnyCarpools) {
+          buttonText = 'No Carpools';
+          isDisabled = true;
+        } else if (!_hasInvitableCarpools) {
+          buttonText = 'Already Invited';
+          isDisabled = true;
+        } else {
+          buttonText = 'Invite to Carpool';
+          isDisabled = false;
+        }
+        break;
+    }
+
+    final Color bgColor =
+        isDisabled ? const Color(0xFFE5E7EB) : AppColors.primary;
+    final Color textColor =
+        isDisabled ? const Color(0xFF6A7282) : Colors.white;
+
+    return Padding(
+      padding: EdgeInsets.only(top: 24.h),
+      child: Row(
       children: [
         Expanded(
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: isDisabled ? null : _sendInvite, // ← API call
+            onTap: isDisabled ? null : onTap,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               height: 48.h,
@@ -434,6 +634,7 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
           ),
         ),
       ],
+      ),
     );
   }
 

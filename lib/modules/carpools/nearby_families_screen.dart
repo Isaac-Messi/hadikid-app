@@ -168,6 +168,7 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
                         .slideY(begin: 0.2),
               ),
             ),
+            SizedBox(height: 20.h)
           ],
         ),
       ),

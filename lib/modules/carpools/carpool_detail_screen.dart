@@ -12,6 +12,7 @@ import '../inbox/chat_detail_screen.dart';
 import '../../widgets/custom_delete_dialog.dart';
 import 'carpool_profile_screen.dart';
 import 'create_carpool_screen.dart';
+import 'helpers/carpool_invite_helper.dart';
 import 'widgets/user_avatar.dart';
 
 class CarpoolDetailScreen extends StatefulWidget {
@@ -45,6 +46,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
 
   bool _isLoading = true;
   bool _isSubmitting = false;
+  bool _hasLoadedOnce = false;
   String? _myUserId;
   bool _isCurrentUserDriver = false;
   bool _isCurrentUserOwner = false;
@@ -67,6 +69,14 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     _initScreen();
   }
 
+  @override
+  void activate() {
+    super.activate();
+    if (_hasLoadedOnce && _carpoolId != null) {
+      _loadCarpoolDetails(showLoading: false);
+    }
+  }
+
   Future<void> _initScreen() async {
     _myUserId = await AppStorage.getUserId();
     if (_carpoolId != null && _carpoolId!.isNotEmpty) {
@@ -77,10 +87,12 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   }
 
 
-  Future<void> _loadCarpoolDetails() async {
+  Future<void> _loadCarpoolDetails({bool showLoading = true}) async {
     if (_carpoolId == null || _carpoolId!.isEmpty) return;
 
-    setState(() => _isLoading = true);
+    if (showLoading) {
+      setState(() => _isLoading = true);
+    }
 
     final result = await CarpoolService.getCarpoolDetails(_carpoolId!);
 
@@ -98,9 +110,13 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
           ..clear()
           ..addAll(List.generate(_members.length, (i) => i));
         _isLoading = false;
+        _hasLoadedOnce = true;
       });
     } else {
-      setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        _hasLoadedOnce = true;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result['message'] ?? 'Failed to load carpool')),
       );
@@ -134,9 +150,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     if (_myUserId == null) return false;
     if (_resolveIsCurrentUserOwner(data)) return true;
 
-    final members = data['members'] as List<dynamic>? ?? [];
-    for (final member in members) {
-      final map = member as Map<String, dynamic>;
+    for (final map in CarpoolInviteHelper.activeMemberMaps(data)) {
       final user = map['user'] as Map<String, dynamic>? ?? {};
       final userId =
           user['id']?.toString() ?? map['userId']?.toString();
@@ -217,8 +231,11 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   }
 
   List<Map<String, dynamic>> _parseMembers(List<dynamic> members) {
-    return members.map((member) {
-      final map = member as Map<String, dynamic>;
+    return members
+        .whereType<Map>()
+        .map((member) => Map<String, dynamic>.from(member))
+        .where(CarpoolInviteHelper.isActiveCarpoolMember)
+        .map((map) {
       final user = map['user'] as Map<String, dynamic>? ?? {};
       final avatarUrl = _extractAvatarUrl(user) ?? _extractAvatarUrl(map);
 
@@ -603,7 +620,9 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
             onTap: _isSubmitting
                 ? null
                 : () async {
-              final result = await Navigator.push(
+              await _loadCarpoolDetails(showLoading: false);
+              if (!mounted) return;
+              await Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (_) => CreateCarpoolScreen(
@@ -611,7 +630,9 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                   ),
                 ),
               );
-              if (result == true) _loadCarpoolDetails();
+              if (mounted) {
+                await _loadCarpoolDetails(showLoading: false);
+              }
             },
             child: Container(
               width: 40.w,
@@ -760,7 +781,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 _buildNotes(c),
                 SizedBox(height: 20.32.h),
                 _buildActionButtons(context, c),
-                SizedBox(height: 16.h),
+                SizedBox(height: 24.h),
               ],
             ),
           ),

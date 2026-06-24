@@ -8,11 +8,11 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../core/app_storage.dart';
 import '../../data/app_data.dart';
-import '../../models/notification_model.dart';
+import '../../helpers/notification_navigation_helper.dart';
+import 'package:carpooling/models/notification_model.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_bottom_nav.dart';
-
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -57,21 +57,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final position = _scrollController.position;
     if (position.pixels >= position.maxScrollExtent - 200) {
       _loadMoreNotifications();
-    }
-  }
-
-  Future<void> _fetchUnreadTotal() async {
-    final response = await NotificationService.getNotifications(
-      page: 1,
-      limit: 1,
-      isRead: false,
-    );
-
-    if (response['success'] == true) {
-      final pagination =
-          response['pagination'] as Map<String, dynamic>? ?? {};
-      _totalUnread = pagination['total'] ?? 0;
-      _updateGlobalBadgeCount();
     }
   }
 
@@ -130,9 +115,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         _updateDisplayList();
         _isLoading = false;
         _isLoadingMore = false;
+        _totalUnread = _notifications.where((n) => !n.isRead).length;
       });
 
-      await _fetchUnreadTotal();
+      _updateGlobalBadgeCount();
     } else {
       setState(() {
         _isLoading = false;
@@ -174,7 +160,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
         _updateDisplayList();
         _isLoadingMore = false;
+        _totalUnread = _notifications.where((n) => !n.isRead).length;
       });
+
+      _updateGlobalBadgeCount();
     } else {
       setState(() => _isLoadingMore = false);
     }
@@ -201,7 +190,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         }
       }
 
-      if (_totalUnread > 0) _totalUnread--;
+      _totalUnread = _notifications.where((item) => !item.isRead).length;
       _updateGlobalBadgeCount();
     });
 
@@ -224,31 +213,20 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Future<void> _handleNotificationNavigation(NotificationModel n) async {
-    switch (n.type.toUpperCase()) {
-      case 'TRIP_COMPLETED':
-        await _openRatingFromNotification(n);
-        break;
-
-      case 'MESSAGE':
-        await _openChatFromNotification(n);
-        break;
-
-      case 'CARPOOL_REQUEST':
+    switch (NotificationNavigationHelper.resolveTapAction(n)) {
+      case NotificationTapAction.messagesCarpoolInvites:
         _openMessagesTab(2);
         break;
-
-      case 'CONTACT_REQUEST':
+      case NotificationTapAction.messagesContactInvites:
         _openMessagesTab(1);
         break;
-
-      case 'INFO':
-      case 'WARNING':
-      case 'DRIVER_UPDATED':
-      case 'CARPOOL_UPDATED':
-      // শুধু read — navigate না
+      case NotificationTapAction.rating:
+        await _openRatingFromNotification(n);
         break;
-
-      default:
+      case NotificationTapAction.chatDetail:
+        await _openChatFromNotification(n);
+        break;
+      case NotificationTapAction.none:
         break;
     }
   }
@@ -312,11 +290,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         data['conversation_id']?.toString();
 
     if (conversationId == null || conversationId.isEmpty) {
-      if (!mounted) return;
-      _openMessagesTab(0);
       return;
     }
-
     final myUserId = await AppStorage.getUserId();
 
     if (!mounted) return;
@@ -362,20 +337,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     try {
       await Future.wait(unread.map((n) => NotificationService.markAsRead(n.id)));
-    } catch (_) {}
+    } catch (_) {
+      await _fetchNotifications(refresh: true);
+    }
   }
 
   Future<void> _deleteNotification(NotificationModel n) async {
-    final wasUnread = !n.isRead;
-
     setState(() {
       _notifications.removeWhere((e) => e.id == n.id);
       _displayNotifications.removeWhere((e) => e.id == n.id);
-
-      if (wasUnread && _totalUnread > 0) {
-        _totalUnread--;
-        _updateGlobalBadgeCount();
-      }
+      _totalUnread = _notifications.where((item) => !item.isRead).length;
+      _updateGlobalBadgeCount();
     });
 
     try {
@@ -520,7 +492,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Widget _notificationCard(NotificationModel n, int i) {
     final isUnread = !n.isRead;
-    final style = AppData.getNotificationStyle(n.type);
+    final style = AppData.getNotificationStyle(
+      n.type,
+      title: n.title,
+      message: n.message,
+      metadata: n.metadata,
+    );
 
     return Dismissible(
       key: ValueKey(n.id),

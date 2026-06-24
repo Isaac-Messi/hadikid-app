@@ -8,6 +8,7 @@ import '../../services/carpool_service.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/app_text_field.dart';
 import '../../widgets/carpool_card.dart';
+import 'helpers/carpool_invite_helper.dart';
 
 class MyCarpoolsScreen extends StatefulWidget {
   final bool showBottomNav;
@@ -68,7 +69,8 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
         item['destination'] as Map<String, dynamic>? ??
         {};
     final repeatRule = item['repeatRule'] as Map<String, dynamic>? ?? {};
-    final members = item['members'] as List<dynamic>? ?? [];
+    final stats = CarpoolInviteHelper.joinedMemberStats(item);
+    final joinedMembers = CarpoolInviteHelper.joinedMemberMaps(item);
 
     String driver = 'No Driver';
 
@@ -83,7 +85,7 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
     }
 
     if (driver == 'No Driver') {
-      for (final member in members) {
+      for (final member in joinedMembers) {
         final role = member['role']?.toString().toUpperCase();
         if (role == 'DRIVER') {
           final isMe =
@@ -95,17 +97,6 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
               'Driver');
           break;
         }
-      }
-    }
-
-    int childrenCount = item['childrenCount'] is int
-        ? item['childrenCount'] as int
-        : int.tryParse(item['childrenCount']?.toString() ?? '') ?? 0;
-
-    if (childrenCount == 0) {
-      for (final member in members) {
-        final children = member['children'] as List<dynamic>? ?? [];
-        childrenCount += children.length;
       }
     }
 
@@ -129,11 +120,14 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
       'status': item['status']?.toString() ?? '',
       'displayStatus': displayStatus,
       'repeatRule': repeatRule,
+      'pickup': item['pickup'],
+      'dropoff': item['dropoff'] ?? item['destination'],
+      'members': item['members'],
       'date': date,
       'from': pickup['addressLine1']?.toString() ?? '',
       'to': dropoff['addressLine1']?.toString() ?? '',
-      'parents': item['membersCount'] ?? members.length,
-      'children': childrenCount,
+      'parents': stats.parents,
+      'children': stats.children,
       'driver': driver,
     };
   }

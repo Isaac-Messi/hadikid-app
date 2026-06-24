@@ -16,6 +16,8 @@ class CarpoolDetailsParsed {
   final Set<String> selectedDays;
   final Set<String> selectedChildren;
   final List<InvitedParentItem> invitedParents;
+  final List<InvitedParentItem> allInvites;
+  final List<int> memberUserIds;
 
   const CarpoolDetailsParsed({
     required this.title,
@@ -31,6 +33,8 @@ class CarpoolDetailsParsed {
     required this.selectedDays,
     required this.selectedChildren,
     required this.invitedParents,
+    required this.allInvites,
+    required this.memberUserIds,
   });
 }
 
@@ -124,6 +128,12 @@ class CreateCarpoolFormHelper {
     };
 
     final invites = data['invites'] as List<dynamic>? ?? [];
+    final allInvites = CarpoolInviteHelper.fromApiInvites(invites);
+    final memberUserIds = CarpoolInviteHelper.memberUserIdsFromCarpool(data);
+    final pendingInvites = CarpoolInviteHelper.pendingInvitesForCarpool(
+      allInvites: allInvites,
+      activeMemberIds: memberUserIds,
+    );
 
     return CarpoolDetailsParsed(
       title: data['title']?.toString() ?? '',
@@ -142,7 +152,9 @@ class CreateCarpoolFormHelper {
           '',
       selectedDays: selectedDays,
       selectedChildren: selectedChildren,
-      invitedParents: CarpoolInviteHelper.fromApiInvites(invites),
+      invitedParents: pendingInvites,
+      allInvites: allInvites,
+      memberUserIds: memberUserIds,
     );
   }
 

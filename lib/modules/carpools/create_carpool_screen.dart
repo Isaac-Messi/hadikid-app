@@ -60,6 +60,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
   List<ChildModel> _children = [];
   final Set<String> _selectedChildren = {};
   List<InvitedParentItem> _invitedParents = [];
+  List<int> _memberUserIds = [];
 
   Map<String, dynamic> _pickupData = {};
   Map<String, dynamic> _dropoffData = {};
@@ -168,13 +169,26 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       ..clear()
       ..addAll(parsed.selectedChildren);
     _invitedParents = parsed.invitedParents;
+    _memberUserIds = parsed.memberUserIds;
 
     _initialInvitedUserIds
       ..clear()
       ..addAll(
-        _invitedParents
-            .map((p) => p.userId?.toString())
-            .whereType<String>(),
+        CarpoolInviteHelper.currentlyLinkedUserIdStrings(
+          pendingInvites: parsed.invitedParents,
+          memberUserIds: parsed.memberUserIds,
+        ),
+      );
+  }
+
+  void _syncInitialInvitedUserIds(List<InvitedParentItem> pendingInvites) {
+    _initialInvitedUserIds
+      ..clear()
+      ..addAll(
+        CarpoolInviteHelper.currentlyLinkedUserIdStrings(
+          pendingInvites: pendingInvites,
+          memberUserIds: _memberUserIds,
+        ),
       );
   }
 
@@ -459,14 +473,53 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     }
   }
 
+  List<InvitedParentItem> _localSessionPendingInvites() {
+    return _invitedParents.where((invite) {
+      if (!invite.isPending) return false;
+      final userId = invite.userId?.toString();
+      return userId != null &&
+          userId.isNotEmpty &&
+          !_initialInvitedUserIds.contains(userId);
+    }).toList();
+  }
+
   Future<void> _openContactList() async {
+    var excludedUserIds = CarpoolInviteHelper.buildExcludedUserIds(
+      invitedParents: _invitedParents,
+      memberUserIds: _memberUserIds,
+    );
+
+    if (_isEditing && _carpoolId != null) {
+      final result = await CarpoolService.getCarpoolDetails(_carpoolId!);
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        final data = result['data'] as Map<String, dynamic>? ?? {};
+        final parsed = CreateCarpoolFormHelper.parseDetails(data);
+
+        setState(() {
+          _invitedParents = CarpoolInviteHelper.mergeInviteState(
+            serverInvites: parsed.allInvites,
+            localInvites: _invitedParents,
+            memberUserIds: parsed.memberUserIds,
+          );
+          _memberUserIds = parsed.memberUserIds;
+          _syncInitialInvitedUserIds(_invitedParents);
+        });
+
+        excludedUserIds = CarpoolInviteHelper.buildExcludedUserIdsFromCarpool(
+          data,
+          additionalPendingInvites: _localSessionPendingInvites(),
+        );
+      }
+    }
+
     final result = await Navigator.push<List<Map<String, dynamic>>>(
       context,
       MaterialPageRoute(
         builder: (context) => ContactListScreen(
           isFromCreateCarpool: true,
-          excludedUserIds:
-          CarpoolInviteHelper.excludedUserIds(_invitedParents),
+          excludedUserIds: excludedUserIds,
         ),
       ),
     );
@@ -474,8 +527,11 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     if (!mounted || result == null || result.isEmpty) return;
 
     setState(() {
-      _invitedParents =
-          CarpoolInviteHelper.mergeSelectedContacts(_invitedParents, result);
+      _invitedParents = CarpoolInviteHelper.mergeSelectedContacts(
+        _invitedParents,
+        result,
+      );
+      _invitedParents = CarpoolInviteHelper.pendingOnly(_invitedParents);
     });
   }
 

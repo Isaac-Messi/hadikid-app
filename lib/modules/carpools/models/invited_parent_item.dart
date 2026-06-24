@@ -16,10 +16,14 @@ class InvitedParentItem {
   });
 
   factory InvitedParentItem.fromMap(Map<String, dynamic> map) {
+    final childrenLabel = map.containsKey('childrenCount')
+        ? _formatChildrenCount(map['childrenCount'])
+        : (map['children']?.toString() ?? '0 children');
+
     return InvitedParentItem(
       userId: map['userId'],
       name: map['name']?.toString() ?? 'Parent',
-      children: map['children']?.toString() ?? '0 children',
+      children: childrenLabel,
       imageUrl: map['imageUrl']?.toString() ?? '',
       status: map['status']?.toString() ?? 'Pending',
       inviteId: map['inviteId']?.toString(),
@@ -35,10 +39,44 @@ class InvitedParentItem {
     if (inviteId != null) 'inviteId': inviteId,
   };
 
-  bool get isPending => status.toUpperCase() == 'PENDING';
-
-  bool get shouldExcludeFromContactList {
-    final s = status.toUpperCase();
-    return s == 'PENDING' || s == 'ACCEPTED' || s == 'CONFIRMED';
+  bool get isInactiveInvite {
+    final status = normalizedStatus;
+    return status == 'DECLINED' ||
+        status == 'CANCELLED' ||
+        status == 'REJECTED' ||
+        status == 'WITHDRAWN' ||
+        status == 'REVOKED' ||
+        status == 'EXPIRED' ||
+        status == 'LEFT';
   }
+
+  bool get isPending {
+    final status = normalizedStatus;
+    if (isInactiveInvite || isLinkedToCarpool) return false;
+    return status == 'PENDING' ||
+        status == 'SENT' ||
+        status == 'INVITED' ||
+        status.isEmpty;
+  }
+
+  String get normalizedStatus =>
+      status.toUpperCase().trim().replaceAll(' ', '_');
+
+  bool get isLinkedToCarpool {
+    final status = normalizedStatus;
+    return status == 'ACCEPTED' ||
+        status == 'CONFIRMED' ||
+        status == 'APPROVED' ||
+        status == 'JOINED' ||
+        status == 'ACTIVE' ||
+        status == 'MEMBER';
+  }
+
+  static String _formatChildrenCount(dynamic count) {
+    final parsed =
+        count is int ? count : int.tryParse(count?.toString() ?? '') ?? 0;
+    return parsed == 1 ? '1 child' : '$parsed children';
+  }
+
+  bool get shouldExcludeFromContactList => isPending;
 }

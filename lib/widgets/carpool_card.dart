@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../modules/carpools/carpool_detail_screen.dart';
+import '../modules/carpools/helpers/carpool_invite_helper.dart';
 
 class CarpoolCard extends StatelessWidget {
   final Map<String, dynamic> carpool;
@@ -304,18 +305,13 @@ class _CarpoolCardViewData {
 
     final pickup = c['pickup'] as Map<String, dynamic>? ?? {};
     final dropoff = c['dropoff'] as Map<String, dynamic>? ?? {};
-    final members = c['members'] as List<dynamic>? ?? [];
+    final joinedMembers = CarpoolInviteHelper.joinedMemberMaps(c);
+    final stats = CarpoolInviteHelper.joinedMemberStats(c);
 
-    final parents = members.length;
-    var children = 0;
-
-    for (final member in members) {
-      final memberMap = member as Map<String, dynamic>;
-      final memberChildren = memberMap['children'] as List<dynamic>? ?? [];
-      children += memberChildren.length;
-    }
-
-    final driver = _resolveDriver(c, members);
+    final mappedDriver = c['driver']?.toString().trim();
+    final driver = (mappedDriver != null && mappedDriver.isNotEmpty)
+        ? mappedDriver
+        : _resolveDriver(c, joinedMembers);
     final status = _resolveDisplayStatus(
       backendStatus: c['status']?.toString(),
       repeatRule: repeatRule,
@@ -327,8 +323,8 @@ class _CarpoolCardViewData {
       date: _formatDate(repeatRule),
       from: pickup['addressLine1']?.toString() ?? '',
       to: dropoff['addressLine1']?.toString() ?? '',
-      parents: parents,
-      children: children,
+      parents: stats.parents,
+      children: stats.children,
       driver: driver,
       displayStatus: status.label,
       isActive: status.isActive,
@@ -339,7 +335,25 @@ class _CarpoolCardViewData {
       Map<String, dynamic> c,
       List<dynamic> members,
       ) {
-    if (c['driverId'] != null) {
+    for (final member in members) {
+      final memberMap = member as Map<String, dynamic>;
+      final role = memberMap['role']?.toString().toUpperCase();
+      if (role == 'DRIVER') {
+        return _memberDriverName(memberMap);
+      }
+    }
+
+    final driverId = c['driverId']?.toString();
+    if (driverId != null && driverId.isNotEmpty) {
+      for (final member in members) {
+        final memberMap = member as Map<String, dynamic>;
+        final userId = memberMap['user']?['id']?.toString() ??
+            memberMap['userId']?.toString();
+        if (userId == driverId) {
+          return _memberDriverName(memberMap);
+        }
+      }
+
       final driverObj = c['driver'];
       if (driverObj is Map<String, dynamic>) {
         final name = driverObj['name']?.toString();
@@ -347,21 +361,17 @@ class _CarpoolCardViewData {
       }
     }
 
-    for (final member in members) {
-      final memberMap = member as Map<String, dynamic>;
-      final role = memberMap['role']?.toString().toUpperCase();
-      if (role == 'DRIVER') {
-        final isMe =
-            memberMap['isMe'] == true || memberMap['isCurrentUser'] == true;
-        return isMe
-            ? 'You'
-            : (memberMap['user']?['name']?.toString() ??
-            memberMap['name']?.toString() ??
-            'Driver');
-      }
-    }
-
     return 'No Driver';
+  }
+
+  static String _memberDriverName(Map<String, dynamic> memberMap) {
+    final isMe =
+        memberMap['isMe'] == true || memberMap['isCurrentUser'] == true;
+    if (isMe) return 'You';
+
+    return memberMap['user']?['name']?.toString() ??
+        memberMap['name']?.toString() ??
+        'Driver';
   }
 
   static _StatusInfo _resolveDisplayStatus({

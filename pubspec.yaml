@@ -30,7 +30,8 @@ dependencies:
   google_maps_flutter: ^2.9.0
   flutter_html: ^3.0.0
   socket_io_client: ^3.0.2
-
+  app_links: ^6.4.0
+  share_plus: ^10.1.4
 
 
 dev_dependencies:

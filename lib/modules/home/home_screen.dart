@@ -13,12 +13,15 @@ import '../../services/child_service.dart';
 import '../../services/contact_service.dart';
 import '../../services/nearby_families_service.dart';
 import '../../services/profile_service.dart';
+import '../../services/rating_service.dart';
 import '../../widgets/app_bottom_nav.dart';
 import '../../widgets/carpool_card.dart';
 import '../carpools/carpool_profile_screen.dart';
 import '../carpools/create_carpool_screen.dart';
+import '../carpools/helpers/carpool_invite_helper.dart';
 import '../carpools/my_carpools_screen.dart';
 import '../carpools/nearby_families_screen.dart';
+import '../carpools/widgets/user_avatar.dart';
 import '../inbox/messages_screen.dart';
 import '../profile/manage_children/manage_children_screen.dart';
 
@@ -30,11 +33,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  ProfileModel? _profile;
   String _userName = 'User';
 
   List<Map<String, dynamic>> _carpools = [];
   List<Map<String, dynamic>> _parents = [];
+  int _joinedCarpoolCount = 0;
 
   bool _isLoadingCarpools = true;
   bool _isLoadingParents = true;
@@ -66,10 +69,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final profileResponse = await ProfileService.getProfile();
     final childrenResponse = await ChildService.getChildren();
 
+    await AppData().fetchReceivedRatingStats();
+
     if (profileResponse['success'] == true && mounted) {
       final profile = ProfileModel.fromJson(profileResponse);
       setState(() {
-        _profile = profile;
         if (profile.name != null && profile.name!.isNotEmpty) {
           _userName = profile.name!.split(' ').first;
         }
@@ -86,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _fetchCarpools() async {
     setState(() => _isLoadingCarpools = true);
 
+    final myUserId = await AppStorage.getUserId();
     final result = await CarpoolService.getMyCarpools();
 
     if (result['success'] == true && mounted) {
@@ -96,11 +101,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
       setState(() {
         _carpools = mapped;
+        _joinedCarpoolCount =
+            CarpoolInviteHelper.countUserJoinedCarpools(data, myUserId);
         _isLoadingCarpools = false;
       });
     } else if (mounted) {
       setState(() {
         _carpools = [];
+        _joinedCarpoolCount = 0;
         _isLoadingCarpools = false;
       });
     }
@@ -159,7 +167,8 @@ class _HomeScreenState extends State<HomeScreen> {
         item['destination'] as Map<String, dynamic>? ??
         {};
     final repeatRule = item['repeatRule'] as Map<String, dynamic>? ?? {};
-    final members = item['members'] as List<dynamic>? ?? [];
+    final stats = CarpoolInviteHelper.joinedMemberStats(item);
+    final joinedMembers = CarpoolInviteHelper.joinedMemberMaps(item);
 
     String driver = 'No Driver';
 
@@ -174,7 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (driver == 'No Driver') {
-      for (final member in members) {
+      for (final member in joinedMembers) {
         final role = member['role']?.toString().toUpperCase();
         if (role == 'DRIVER') {
           final isMe =
@@ -186,17 +195,6 @@ class _HomeScreenState extends State<HomeScreen> {
               'Driver');
           break;
         }
-      }
-    }
-
-    int childrenCount = item['childrenCount'] is int
-        ? item['childrenCount'] as int
-        : int.tryParse(item['childrenCount']?.toString() ?? '') ?? 0;
-
-    if (childrenCount == 0) {
-      for (final member in members) {
-        final children = member['children'] as List<dynamic>? ?? [];
-        childrenCount += children.length;
       }
     }
 
@@ -214,11 +212,14 @@ class _HomeScreenState extends State<HomeScreen> {
       'title': item['title']?.toString() ?? 'Carpool',
       'status': item['status']?.toString() ?? '',
       'repeatRule': repeatRule,
+      'pickup': item['pickup'],
+      'dropoff': item['dropoff'] ?? item['destination'],
+      'members': item['members'],
       'date': date,
       'from': pickup['addressLine1']?.toString() ?? '',
       'to': dropoff['addressLine1']?.toString() ?? '',
-      'parents': item['membersCount'] ?? members.length,
-      'children': childrenCount,
+      'parents': stats.parents,
+      'children': stats.children,
       'driver': driver,
     };
   }
@@ -413,11 +414,15 @@ class _HomeScreenState extends State<HomeScreen> {
     return Row(
       children: [
         Expanded(
-          child: _statBox('${_profile?.carpoolCount ?? 0}', 'Total Rides'),
+          child: _statBox('$_joinedCarpoolCount', 'Carpools'),
         ),
         SizedBox(width: 12.w),
         Expanded(
-          child: _statBox(_profile?.rating ?? '0', 'Rating'),
+          child: ValueListenableBuilder<ReceivedRatingStats>(
+            valueListenable: AppData().receivedRatingStats,
+            builder: (context, stats, _) =>
+                _statBox(stats.displayAverage, 'Rating'),
+          ),
         ),
         SizedBox(width: 12.w),
         Expanded(
@@ -615,7 +620,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ...preview.map(
                 (c) => CarpoolCard(
               carpool: c,
-              onChanged: _fetchCarpools,
+              onChanged: () async {
+                await _fetchCarpools();
+                await _fetchProfile();
+              },
             ),
           ),
       ],
@@ -672,18 +680,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Row(
           children: [
-            Container(
-              width: 48.r,
-              height: 48.r,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: AppColors.bluePurpleGradient,
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                name.isNotEmpty ? name[0] : '?',
-                style: AppTextStyles.cs,
-              ),
+            UserAvatar(
+              userId: p['userId'] as int?,
+              imageUrl: p['image']?.toString(),
+              fallbackName: name,
+              radius: 24.r,
             ),
             SizedBox(width: 16.25.w),
             Expanded(

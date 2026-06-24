@@ -40,13 +40,27 @@ class NotificationModel {
       id: (json['id'] ?? json['_id'])?.toString() ?? '',
       title: json['title']?.toString() ?? '',
       message: json['message']?.toString() ?? '',
-      type: json['type']?.toString() ?? 'INFO',
-      isRead: json['is_read'] == true ||
-          json['isRead'] == true ||
-          json['is_read'] == 1 ||
-          json['isRead'] == 1,
+      type: (json['type'] ?? json['notificationType'] ?? 'INFO').toString(),
+      isRead: _parseIsRead(json),
       createdAt: (json['createdAt'] ?? json['created_at'])?.toString() ?? '',
       metadata: metadata,
     );
+  }
+
+  static bool _parseIsRead(Map<String, dynamic> json) {
+    final readAt = json['readAt'] ?? json['read_at'];
+    if (readAt != null) {
+      if (readAt is String) return readAt.trim().isNotEmpty;
+      return true;
+    }
+
+    final value = json['is_read'] ?? json['isRead'] ?? json['read'];
+    if (value == true || value == 1) return true;
+    if (value == false || value == 0) return false;
+    if (value is String) {
+      final normalized = value.toLowerCase().trim();
+      return normalized == 'true' || normalized == '1';
+    }
+    return false;
   }
 }
