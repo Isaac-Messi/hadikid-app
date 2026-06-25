@@ -183,9 +183,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SizedBox(height: 12.h),
             _buildSection(l10n.preferencesSection, [
 
-              _menuItem( 'assets/icons/notification_outlined.svg', l10n.notifications,
+           /*   _menuItem( 'assets/icons/notification_outlined.svg', l10n.notifications,
                 trailing: _toggle( _isNotificationOn,
                       (v) => setState(() => _isNotificationOn = v))),
+
+            */
 
               _menuItem('assets/icons/setting_outlined.svg', l10n.appSettings,
                   onTap: () => Navigator.push(context,

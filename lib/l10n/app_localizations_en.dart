@@ -1764,6 +1764,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get member => 'Member';
 
   @override
+  String get members => 'Members';
+
+  @override
+  String get chatRoleAdmin => 'Admin';
+
+  @override
   String get failedToUpdatePickup => 'Failed to update pickup';
 
   @override

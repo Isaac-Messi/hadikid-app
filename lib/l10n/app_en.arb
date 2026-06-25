@@ -744,6 +744,8 @@
   },
   "selectDays": "Select Days",
   "member": "Member",
+  "members": "Members",
+  "chatRoleAdmin": "Admin",
   "failedToUpdatePickup": "Failed to update pickup",
   "failedToUpdateDropoff": "Failed to update drop-off",
   "failedToAssignDriver": "Failed to assign driver",

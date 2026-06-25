@@ -1779,6 +1779,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get member => 'Üye';
 
   @override
+  String get members => 'Üyeler';
+
+  @override
+  String get chatRoleAdmin => 'Yönetici';
+
+  @override
   String get failedToUpdatePickup => 'Alış güncellenemedi';
 
   @override

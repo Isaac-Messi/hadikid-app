@@ -15,6 +15,7 @@ import '../../core/app_storage.dart';
 import '../../services/child_service.dart';
 import '../../services/conversation_service.dart';
 import '../../services/conversation_socket_service.dart';
+import 'conversation_members_screen.dart';
 
 class ChatDetailScreen extends StatefulWidget {
   final String? chatName;
@@ -328,6 +329,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     return "";
   }
 
+  void _openMembersPage() {
+    final conversationId = widget.conversationId;
+    if (conversationId == null || conversationId.isEmpty) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ConversationMembersScreen(
+          conversationId: conversationId,
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     final conversationId = widget.conversationId;
@@ -478,10 +493,26 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             child: Container(
               decoration: const BoxDecoration(
                   color: Color(0xFFF3F4F6), shape: BoxShape.circle),
-              child: IconButton(
+              child: PopupMenuButton<String>(
+                padding: EdgeInsets.zero,
                 icon: Icon(Icons.more_vert,
                     color: const Color(0xFF364153), size: 20.sp),
-                onPressed: () {},
+                color: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                onSelected: (value) {
+                  if (value == 'members') _openMembersPage();
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem<String>(
+                    value: 'members',
+                    child: Text(
+                      context.l10n.members,
+                      style: AppTextStyles.display,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

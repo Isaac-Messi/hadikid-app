@@ -3392,6 +3392,18 @@ abstract class AppLocalizations {
   /// **'Member'**
   String get member;
 
+  /// No description provided for @members.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get members;
+
+  /// No description provided for @chatRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get chatRoleAdmin;
+
   /// No description provided for @failedToUpdatePickup.
   ///
   /// In en, this message translates to:
