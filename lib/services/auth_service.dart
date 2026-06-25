@@ -25,12 +25,16 @@ class AuthService {
   static Future<Map<String, dynamic>> login({
     required String phone,
     required String password,
+    String? pushToken,
+    Map<String, dynamic>? address,
   }) async {
     return await CustomHttp.post(
       '/auth/login',
       body: {
         'phone': phone,
         'password': password,
+        if (pushToken != null && pushToken.isNotEmpty) 'pushToken': pushToken,
+        if (address != null && address.isNotEmpty) 'address': address,
       },
     );
   }

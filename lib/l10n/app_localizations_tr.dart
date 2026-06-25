@@ -132,7 +132,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get children => 'Çocuklar';
 
   @override
-  String get carpools => 'Paylaşımlı Yolculuklar';
+  String get carpools => 'Yolculuklar';
 
   @override
   String get notifications => 'Bildirimler';

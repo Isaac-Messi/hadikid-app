@@ -6,10 +6,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/app_storage.dart';
+import '../../core/current_location_helper.dart';
 import '../../data/app_data.dart';
 import '../../models/user_model.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
+import '../../services/one_signle_notificaiton_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_buttons.dart';
@@ -52,9 +54,21 @@ class _SignInScreenState extends State<SignInScreen> {
         '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}';
     print('Trying login with phone: $phone');
 
+    final pushToken = await OneSignalHelper.getPushToken();
+    if (pushToken != null) {
+      print('Login OneSignal player ID: $pushToken');
+    }
+
+    final address = await CurrentLocationHelper.getCurrentAddress();
+    if (address != null) {
+      print('Login address: lat=${address['latitude']}, lng=${address['longitude']}');
+    }
+
     final response = await AuthService.login(
       phone: phone,
       password: _passwordCtrl.text,
+      pushToken: pushToken,
+      address: address,
     );
 
 

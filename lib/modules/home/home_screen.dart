@@ -411,48 +411,56 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildStats(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _statBox('$_joinedCarpoolCount', context.l10n.carpools),
-        ),
-        SizedBox(width: 12.w),
-        Expanded(
-          child: ValueListenableBuilder<ReceivedRatingStats>(
-            valueListenable: AppData().receivedRatingStats,
-            builder: (context, stats, _) =>
-                _statBox(stats.displayAverage, context.l10n.rating),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _statBox('$_joinedCarpoolCount', context.l10n.carpools),
           ),
-        ),
-        SizedBox(width: 12.w),
-        Expanded(
-          child: ValueListenableBuilder<List<ChildModel>>(
-            valueListenable: AppData().children,
-            builder: (context, list, _) =>
-                _statBox('${list.length}', context.l10n.children),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: ValueListenableBuilder<ReceivedRatingStats>(
+              valueListenable: AppData().receivedRatingStats,
+              builder: (context, stats, _) =>
+                  _statBox(stats.displayAverage, context.l10n.rating),
+            ),
           ),
-        ),
-      ],
+          SizedBox(width: 12.w),
+          Expanded(
+            child: ValueListenableBuilder<List<ChildModel>>(
+              valueListenable: AppData().children,
+              builder: (context, list, _) =>
+                  _statBox('${list.length}', context.l10n.children),
+            ),
+          ),
+        ],
+      ),
     ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.15);
   }
 
   Widget _statBox(String value, String label) {
     return Container(
-      padding: EdgeInsets.symmetric(vertical: 12.18.h),
+      padding: EdgeInsets.symmetric(vertical: 12.18.h, horizontal: 4.w),
       decoration: BoxDecoration(
         color: const Color(0x33FFFFFF),
         borderRadius: BorderRadius.circular(14.r),
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
             value,
+            textAlign: TextAlign.center,
             style: AppTextStyles.heading.copyWith(color: Colors.white),
           ),
           SizedBox(height: 3.h),
           Text(
             label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
             style: AppTextStyles.time.copyWith(color: const Color(0xFFDBEAFE)),
           ),
         ],

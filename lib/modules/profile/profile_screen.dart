@@ -373,21 +373,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildStatsRow() {
     final l10n = context.l10n;
 
-    return Row(
-      children: [
-        _statCard('$_joinedCarpoolCount', l10n.carpools),
-        SizedBox(width: 12.w),
-        ValueListenableBuilder<ReceivedRatingStats>(
-          valueListenable: AppData().receivedRatingStats,
-          builder: (context, stats, _) =>
-              _statCard(stats.displayAverage, l10n.rating),
-        ),
-        SizedBox(width: 12.w),
-        ValueListenableBuilder<List<ChildModel>>(
-          valueListenable: AppData().children,
-          builder: (context, list, _) => _statCard('${list.length}', l10n.children),
-        ),
-      ],
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _statCard('$_joinedCarpoolCount', l10n.carpools),
+          SizedBox(width: 12.w),
+          ValueListenableBuilder<ReceivedRatingStats>(
+            valueListenable: AppData().receivedRatingStats,
+            builder: (context, stats, _) =>
+                _statCard(stats.displayAverage, l10n.rating),
+          ),
+          SizedBox(width: 12.w),
+          ValueListenableBuilder<List<ChildModel>>(
+            valueListenable: AppData().children,
+            builder: (context, list, _) =>
+                _statCard('${list.length}', l10n.children),
+          ),
+        ],
+      ),
     );
   }
 
@@ -395,18 +399,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _statCard(String value, String label) {
     return Expanded(
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: 12.h),
+        padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 4.w),
         decoration: BoxDecoration(
-          color:const Color(0x33FFFFFF),
-          borderRadius: BorderRadius.circular(14.r)),
+          color: const Color(0x33FFFFFF),
+          borderRadius: BorderRadius.circular(14.r),
+        ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Text(value,
-              style: AppTextStyles.heading.copyWith(color: Colors.white)),
+            Text(
+              value,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.heading.copyWith(color: Colors.white),
+            ),
             SizedBox(height: 2.h),
-            Text(label,
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: AppTextStyles.time.copyWith(
-                color:const Color(0xFFDBEAFE))),
+                color: const Color(0xFFDBEAFE),
+              ),
+            ),
           ],
         ),
       ),
