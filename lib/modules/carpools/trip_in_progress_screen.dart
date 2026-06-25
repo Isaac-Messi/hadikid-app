@@ -612,6 +612,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
 
     if (!ok) {
       setState(() {
+
         _children[index]['droppedOff'] = wasDroppedOff;
       });
     }

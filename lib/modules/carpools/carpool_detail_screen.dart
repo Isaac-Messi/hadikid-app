@@ -1,6 +1,7 @@
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/ready_to_start_screen.dart';
 import 'package:carpooling/modules/carpools/route_map_screen.dart';
+import 'package:carpooling/modules/carpools/trip_in_progress_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -41,6 +42,8 @@ class _StatusDisplay {
   });
 }
 
+enum _TripResumeTarget { none, readyToStart, inProgress }
+
 class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   Map<String, dynamic> _carpool = {};
   List<Map<String, dynamic>> _members = [];
@@ -53,6 +56,8 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   bool _isCurrentUserDriver = false;
   bool _isCurrentUserOwner = false;
   bool _isCurrentUserMember = false;
+  _TripResumeTarget _tripResumeTarget = _TripResumeTarget.none;
+  Map<String, dynamic>? _tripResumePayload;
 
   static const _months = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -201,6 +206,94 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     }
 
     return raw['roundId']?.toString() ?? '';
+  }
+
+  Map<String, dynamic>? _activeRound(Map<String, dynamic> raw) {
+    return raw['activeRound'] as Map<String, dynamic>? ??
+        raw['round'] as Map<String, dynamic>? ??
+        raw['currentRound'] as Map<String, dynamic>?;
+  }
+
+  bool _isRoundInProgress(Map<String, dynamic> raw) {
+    final round = _activeRound(raw);
+    final roundStatus = round?['status']?.toString().toUpperCase();
+    final carpoolStatus = raw['status']?.toString().toUpperCase();
+    return roundStatus == 'IN_PROGRESS' || carpoolStatus == 'IN_PROGRESS';
+  }
+
+  bool _shouldOpenTripInProgress(Map<String, dynamic> raw) {
+    final round = _activeRound(raw);
+    if (round == null) return false;
+
+    for (final key in [
+      'pickupChecklist',
+      'pickup_checklist',
+      'dropoffChecklist',
+      'dropoff_checklist',
+    ]) {
+      final list = round[key] as List? ?? [];
+      for (final item in list) {
+        if (item is! Map) continue;
+        final status = item['status']?.toString().toUpperCase();
+        if (status == 'PRESENT' || status == 'ABSENT') return true;
+      }
+    }
+    return false;
+  }
+
+  Map<String, dynamic> _buildTripNavigationPayload(Map<String, dynamic> c) {
+    return {
+      ...c,
+      'carpoolId': _carpoolId,
+      'roundId': c['roundId']?.toString() ?? _extractRoundId(_carpool),
+      'pickup': c['pickup'] ?? _carpool['pickup'],
+      'dropoff': c['dropoff'] ?? _carpool['dropoff'],
+    };
+  }
+
+  void _handleTripFlowResult(String? result) {
+    if (result == 'completed') {
+      _tripResumeTarget = _TripResumeTarget.none;
+      _tripResumePayload = null;
+      _loadCarpoolDetails(showLoading: false);
+      return;
+    }
+    if (result == 'inProgress') {
+      _tripResumeTarget = _TripResumeTarget.inProgress;
+      return;
+    }
+    if (result == 'ready') {
+      _tripResumeTarget = _TripResumeTarget.readyToStart;
+    }
+  }
+
+  Future<void> _openReadyToStart(Map<String, dynamic> payload) async {
+    _tripResumePayload = payload;
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReadyToStartScreen(carpool: payload),
+      ),
+    );
+    if (!mounted) return;
+    _handleTripFlowResult(result);
+  }
+
+  Future<void> _openTripInProgress(Map<String, dynamic> payload) async {
+    _tripResumePayload = payload;
+    _tripResumeTarget = _TripResumeTarget.inProgress;
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TripInProgressScreen(carpool: payload),
+      ),
+    );
+    if (!mounted) return;
+    if (result == 'completed') {
+      _handleTripFlowResult('completed');
+    } else {
+      _tripResumeTarget = _TripResumeTarget.inProgress;
+    }
   }
 
   String _displayName(String? name, dynamic userId) {
@@ -545,11 +638,38 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   Future<void> _startTrip(BuildContext context, Map<String, dynamic> c) async {
     if (_carpoolId == null) return;
 
-    final roundId = c['roundId']?.toString() ?? '';
+    if (_tripResumeTarget == _TripResumeTarget.inProgress &&
+        _tripResumePayload != null) {
+      await _openTripInProgress(_tripResumePayload!);
+      return;
+    }
+
+    if (_tripResumeTarget == _TripResumeTarget.readyToStart &&
+        _tripResumePayload != null) {
+      await _openReadyToStart(_tripResumePayload!);
+      return;
+    }
+
+    await _loadCarpoolDetails(showLoading: false);
+    if (!mounted) return;
+
+    final freshView = _carpoolView;
+    final roundId = freshView['roundId']?.toString() ?? '';
     if (roundId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.roundNotFoundForCarpool)),
       );
+      return;
+    }
+
+    final payload = _buildTripNavigationPayload(freshView);
+
+    if (_isRoundInProgress(_carpool)) {
+      if (_shouldOpenTripInProgress(_carpool)) {
+        await _openTripInProgress(payload);
+      } else {
+        await _openReadyToStart(payload);
+      }
       return;
     }
 
@@ -563,18 +683,11 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       final startedRoundId =
           result['data']?['id']?.toString() ?? roundId;
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => ReadyToStartScreen(
-            carpool: {
-              ...c,
-              'carpoolId': _carpoolId,
-              'roundId': startedRoundId,
-            },
-          ),
-        ),
-      );
+      _tripResumeTarget = _TripResumeTarget.readyToStart;
+      await _openReadyToStart({
+        ...payload,
+        'roundId': startedRoundId,
+      });
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result['message'] ?? context.l10n.failedToStartTrip)),

@@ -26,6 +26,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
 
   bool _isLoading = true;
   String? _errorMessage;
+  bool _reachedTripInProgress = false;
   Map<String, dynamic> _carpoolView = {};
   List<Map<String, dynamic>> _children = [];
 
@@ -452,9 +453,38 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
     };
   }
 
+  void _popWithResumeResult() {
+    Navigator.pop(
+      context,
+      _reachedTripInProgress ? 'inProgress' : 'ready',
+    );
+  }
+
+  Future<void> _openTripInProgress() async {
+    setState(() => _reachedTripInProgress = true);
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TripInProgressScreen(
+          carpool: _tripCarpoolPayload(),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (result == 'completed') {
+      Navigator.pop(context, 'completed');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _popWithResumeResult();
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
       appBar: AppBar(
         backgroundColor: const Color(0xFFF9FAFB),
@@ -466,7 +496,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
         leading: Padding(
           padding: EdgeInsets.only(left: 24.w),
           child: GestureDetector(
-            onTap: () => Navigator.pop(context),
+            onTap: _popWithResumeResult,
             child: Container(
               decoration: const BoxDecoration(
                 color: Color(0xFFF3F4F6),
@@ -526,6 +556,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
                     ],
                   ),
                 ),
+      ),
     );
   }
 
@@ -728,14 +759,7 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
                       height: 44.h,
                       onPressed: () {
                         Navigator.pop(context);
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => TripInProgressScreen(
-                              carpool: _tripCarpoolPayload(),
-                            ),
-                          ),
-                        );
+                        _openTripInProgress();
                       },
                     ),
                   ),
