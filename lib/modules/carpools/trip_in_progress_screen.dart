@@ -304,49 +304,52 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
 
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
       ),
       builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 16.h),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40.w,
-                    height: 4.h,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE5E7EB),
-                      borderRadius: BorderRadius.circular(10.r),
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.55,
+          minChildSize: 0.35,
+          maxChildSize: 0.85,
+          builder: (_, scrollController) {
+            return SafeArea(
+              child: ListView(
+                controller: scrollController,
+                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 16.h),
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40.w,
+                      height: 4.h,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE5E7EB),
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
                     ),
                   ),
-                ),
-                SizedBox(height: 16.h),
-                Text(l10n.emergency, style: AppTextStyles.heading),
-                SizedBox(height: 4.h),
-                Text(
-                  l10n.selectContactToCall,
-                  style: AppTextStyles.school.copyWith(
-                    color: const Color(0xFF6A7282),
+                  SizedBox(height: 16.h),
+                  Text(l10n.emergency, style: AppTextStyles.heading),
+                  SizedBox(height: 4.h),
+                  Text(
+                    l10n.selectContactToCall,
+                    style: AppTextStyles.school.copyWith(
+                      color: const Color(0xFF6A7282),
+                    ),
                   ),
-                ),
-                SizedBox(height: 16.h),
-                ConstrainedBox(
-                  constraints: BoxConstraints(maxHeight: 0.5.sh),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: contacts.length,
-                    separatorBuilder: (_, __) => SizedBox(height: 8.h),
-                    itemBuilder: (_, index) {
-                      final contact = contacts[index];
-                      final label = contact.id.label(l10n);
+                  SizedBox(height: 16.h),
+                  ...List.generate(contacts.length, (index) {
+                    final contact = contacts[index];
+                    final label = contact.id.label(l10n);
 
-                      return Material(
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: index < contacts.length - 1 ? 8.h : 0,
+                      ),
+                      child: Material(
                         color: const Color(0xFFF9FAFB),
                         borderRadius: BorderRadius.circular(14.r),
                         child: InkWell(
@@ -411,13 +414,13 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                             ),
                           ),
                         ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            );
+          },
         );
       },
     );
