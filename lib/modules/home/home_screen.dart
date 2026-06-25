@@ -212,6 +212,8 @@ class _HomeScreenState extends State<HomeScreen> {
       'title': item['title']?.toString() ?? 'Carpool',
       'status': item['status']?.toString() ?? '',
       'repeatRule': repeatRule,
+      'rounds': item['rounds'],
+      'activeRound': item['activeRound'],
       'pickup': item['pickup'],
       'dropoff': item['dropoff'] ?? item['destination'],
       'members': item['members'],

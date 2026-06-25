@@ -14,8 +14,10 @@ import '../inbox/chat_detail_screen.dart';
 import '../../widgets/custom_delete_dialog.dart';
 import 'carpool_profile_screen.dart';
 import 'create_carpool_screen.dart';
+import 'helpers/carpool_display_helper.dart';
 import 'helpers/carpool_invite_helper.dart';
 import 'helpers/carpool_l10n_helper.dart';
+import 'helpers/trip_resume_storage.dart';
 import 'widgets/user_avatar.dart';
 
 class CarpoolDetailScreen extends StatefulWidget {
@@ -30,16 +32,6 @@ class CarpoolDetailScreen extends StatefulWidget {
 
   @override
   State<CarpoolDetailScreen> createState() => _CarpoolDetailScreenState();
-}
-
-class _StatusDisplay {
-  final String label;
-  final bool isActiveStyle;
-
-  const _StatusDisplay({
-    required this.label,
-    required this.isActiveStyle,
-  });
 }
 
 enum _TripResumeTarget { none, readyToStart, inProgress }
@@ -59,15 +51,11 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   _TripResumeTarget _tripResumeTarget = _TripResumeTarget.none;
   Map<String, dynamic>? _tripResumePayload;
 
-  static const _months = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-
   String? get _carpoolId =>
       _carpool['id']?.toString() ?? widget.carpool['id']?.toString();
 
-  Map<String, dynamic> get _carpoolView => _buildCarpoolView(_carpool);
+  Map<String, dynamic> _carpoolViewFor(AppLocalizations l10n) =>
+      _buildCarpoolView(_carpool, l10n);
 
   @override
   void initState() {
@@ -81,6 +69,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     super.activate();
     if (_hasLoadedOnce && _carpoolId != null) {
       _loadCarpoolDetails(showLoading: false);
+      _restoreTripResume();
     }
   }
 
@@ -88,6 +77,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     _myUserId = await AppStorage.getUserId();
     if (_carpoolId != null && _carpoolId!.isNotEmpty) {
       await _loadCarpoolDetails();
+      await _restoreTripResume();
     } else {
       setState(() => _isLoading = false);
     }
@@ -251,24 +241,63 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     };
   }
 
+  Future<void> _restoreTripResume() async {
+    if (_carpoolId == null) return;
+
+    final stored = await TripResumeStorage.loadForCarpool(_carpoolId!);
+    if (stored == null || !mounted) return;
+
+    final target = stored['target']?.toString();
+    final payload = stored['payload'];
+    if (payload is! Map<String, dynamic>) return;
+
+    setState(() {
+      _tripResumePayload = Map<String, dynamic>.from(payload);
+      _tripResumeTarget = target == 'inProgress'
+          ? _TripResumeTarget.inProgress
+          : _TripResumeTarget.readyToStart;
+    });
+  }
+
+  Future<void> _persistTripResume() async {
+    if (_carpoolId == null ||
+        _tripResumePayload == null ||
+        _tripResumeTarget == _TripResumeTarget.none) {
+      return;
+    }
+
+    await TripResumeStorage.save(
+      carpoolId: _carpoolId!,
+      target: _tripResumeTarget == _TripResumeTarget.inProgress
+          ? 'inProgress'
+          : 'readyToStart',
+      payload: _tripResumePayload!,
+    );
+  }
+
   void _handleTripFlowResult(String? result) {
     if (result == 'completed') {
       _tripResumeTarget = _TripResumeTarget.none;
       _tripResumePayload = null;
+      TripResumeStorage.clear();
       _loadCarpoolDetails(showLoading: false);
       return;
     }
     if (result == 'inProgress') {
-      _tripResumeTarget = _TripResumeTarget.inProgress;
+      setState(() => _tripResumeTarget = _TripResumeTarget.inProgress);
+      _persistTripResume();
       return;
     }
     if (result == 'ready') {
-      _tripResumeTarget = _TripResumeTarget.readyToStart;
+      setState(() => _tripResumeTarget = _TripResumeTarget.readyToStart);
+      _persistTripResume();
     }
   }
 
   Future<void> _openReadyToStart(Map<String, dynamic> payload) async {
     _tripResumePayload = payload;
+    _tripResumeTarget = _TripResumeTarget.readyToStart;
+    await _persistTripResume();
     final result = await Navigator.push<String>(
       context,
       MaterialPageRoute(
@@ -282,6 +311,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
   Future<void> _openTripInProgress(Map<String, dynamic> payload) async {
     _tripResumePayload = payload;
     _tripResumeTarget = _TripResumeTarget.inProgress;
+    await _persistTripResume();
     final result = await Navigator.push<String>(
       context,
       MaterialPageRoute(
@@ -393,103 +423,10 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     return null;
   }
 
-  String _formatTime12h(String? time) {
-    if (time == null || time.isEmpty) return '';
-    final parts = time.split(':');
-    if (parts.length < 2) return time;
-
-    final hour = int.tryParse(parts[0]) ?? 0;
-    final minute = int.tryParse(parts[1]) ?? 0;
-    final period = hour >= 12 ? 'PM' : 'AM';
-    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
-    final minStr = minute.toString().padLeft(2, '0');
-    return '$hour12:$minStr $period';
-  }
-
-  _StatusDisplay _resolveDisplayStatus(Map<String, dynamic> raw) {
-    final normalized = raw['status']?.toString().toUpperCase();
-    final repeatRule = raw['repeatRule'] as Map<String, dynamic>? ?? {};
-
-    if (normalized == 'COMPLETED') {
-      return const _StatusDisplay(label: 'Completed', isActiveStyle: false);
-    }
-    if (normalized == 'CANCELLED') {
-      return const _StatusDisplay(label: 'Cancelled', isActiveStyle: false);
-    }
-    if (normalized == 'IN_PROGRESS') {
-      return const _StatusDisplay(label: 'Active', isActiveStyle: true);
-    }
-    if (normalized == 'PENDING') {
-      return const _StatusDisplay(label: 'Pending', isActiveStyle: false);
-    }
-
-    var startDateRaw = repeatRule['startDate']?.toString() ?? '';
-    if (startDateRaw.isEmpty) {
-      startDateRaw = raw['date']?.toString() ?? '';
-    }
-
-    final parsed = DateTime.tryParse(startDateRaw)?.toLocal();
-    if (parsed != null) {
-      final now = DateTime.now();
-      final tripDate = DateTime(parsed.year, parsed.month, parsed.day);
-      final today = DateTime(now.year, now.month, now.day);
-
-      if (tripDate.isAfter(today)) {
-        return const _StatusDisplay(label: 'Upcoming', isActiveStyle: false);
-      }
-      if (tripDate.isAtSameMomentAs(today)) {
-        return const _StatusDisplay(label: 'Active', isActiveStyle: true);
-      }
-    }
-
-    if (normalized == 'SCHEDULED') {
-      return const _StatusDisplay(label: 'Upcoming', isActiveStyle: false);
-    }
-
-    return const _StatusDisplay(label: 'Upcoming', isActiveStyle: false);
-  }
-
-  String _formatScheduleHeader(Map<String, dynamic> raw) {
-    final repeatRule = raw['repeatRule'] as Map<String, dynamic>? ?? {};
-    var startDateRaw = repeatRule['startDate']?.toString() ?? '';
-
-    if (startDateRaw.isEmpty) {
-      startDateRaw = raw['date']?.toString() ?? '';
-    }
-
-    var startTime = _formatTime12h(repeatRule['timeOfDay']?.toString());
-    if (startTime.isEmpty && startDateRaw.isNotEmpty) {
-      final parsed = DateTime.tryParse(startDateRaw)?.toLocal();
-      if (parsed != null) {
-        startTime = _formatTime12h(
-          '${parsed.hour.toString().padLeft(2, '0')}:'
-              '${parsed.minute.toString().padLeft(2, '0')}',
-        );
-      }
-    }
-
-    final endTime = _formatTime12h(
-      raw['estimatedArrivalTime']?.toString() ??
-          raw['arrivalTime']?.toString(),
-    );
-
-    String datePart = 'No Date';
-    if (startDateRaw.isNotEmpty) {
-      final parsed = DateTime.tryParse(startDateRaw)?.toLocal();
-      if (parsed != null) {
-        datePart =
-        '${_months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
-      }
-    }
-
-    if (startTime.isNotEmpty && endTime.isNotEmpty) {
-      return '$datePart • $startTime - $endTime';
-    }
-    if (startTime.isNotEmpty) return '$datePart • $startTime';
-    return datePart;
-  }
-
-  Map<String, dynamic> _buildCarpoolView(Map<String, dynamic> raw) {
+  Map<String, dynamic> _buildCarpoolView(
+    Map<String, dynamic> raw,
+    AppLocalizations l10n,
+  ) {
     final pickup = raw['pickup'] as Map<String, dynamic>? ??
         raw['pickupAddress'] as Map<String, dynamic>? ??
         {};
@@ -497,7 +434,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
         raw['dropoffAddress'] as Map<String, dynamic>? ??
         {};
     final driverMember = _findDriverMember();
-    final statusInfo = _resolveDisplayStatus(raw);
+    final statusInfo = CarpoolDisplayHelper.resolveDisplayStatus(raw);
     final roundId = _extractRoundId(raw);
 
     String driver = 'No Driver';
@@ -514,8 +451,8 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
       'roundId': roundId,
       'title': raw['title']?.toString() ?? '',
       'status': statusInfo.label,
-      'statusIsActive': statusInfo.isActiveStyle,
-      'date': _formatScheduleHeader(raw),
+      'statusIsActive': statusInfo.isActive,
+      'date': CarpoolDisplayHelper.formatScheduleHeader(raw, l10n),
       'from': pickup['addressLine1']?.toString() ?? '',
       'to': dropoff['addressLine1']?.toString() ?? '',
       'notes': raw['notes']?.toString() ?? '',
@@ -653,7 +590,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
     await _loadCarpoolDetails(showLoading: false);
     if (!mounted) return;
 
-    final freshView = _carpoolView;
+    final freshView = _carpoolViewFor(context.l10n);
     final roundId = freshView['roundId']?.toString() ?? '';
     if (roundId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -741,7 +678,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 context,
                 MaterialPageRoute(
                   builder: (_) => CreateCarpoolScreen(
-                    carpoolToEdit: _carpoolView,
+                    carpoolToEdit: _carpoolViewFor(context.l10n),
                   ),
                 ),
               );
@@ -839,7 +776,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = _carpoolView;
+    final c = _carpoolViewFor(context.l10n);
     final hasDriver = _hasDriver(c);
 
     return Scaffold(

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../modules/carpools/carpool_detail_screen.dart';
+import '../modules/carpools/helpers/carpool_display_helper.dart';
 import '../modules/carpools/helpers/carpool_invite_helper.dart';
 import '../modules/carpools/helpers/carpool_l10n_helper.dart';
 
@@ -288,22 +289,18 @@ class _CarpoolCardViewData {
     AppLocalizations l10n,
   ) {
     final id = c['id']?.toString() ?? c['carpoolId']?.toString() ?? '';
-    final repeatRule = c['repeatRule'] as Map<String, dynamic>? ?? {};
 
     final hasNestedApiData =
         c['pickup'] is Map || c['dropoff'] is Map || c['members'] is List;
 
     if (!hasNestedApiData) {
-      final status = _resolveDisplayStatus(
-        backendStatus: c['status']?.toString(),
-        repeatRule: repeatRule,
-      );
+      final status = CarpoolDisplayHelper.resolveDisplayStatus(c);
 
       return _CarpoolCardViewData(
         id: id,
         title: c['title']?.toString() ?? 'Carpool',
-        date: _formatDate(
-          repeatRule,
+        date: CarpoolDisplayHelper.formatScheduleLine(
+          c,
           l10n,
           fallback: c['date']?.toString(),
         ),
@@ -326,15 +323,12 @@ class _CarpoolCardViewData {
     final driver = (mappedDriver != null && mappedDriver.isNotEmpty)
         ? mappedDriver
         : _resolveDriver(c, joinedMembers);
-    final status = _resolveDisplayStatus(
-      backendStatus: c['status']?.toString(),
-      repeatRule: repeatRule,
-    );
+    final status = CarpoolDisplayHelper.resolveDisplayStatus(c);
 
     return _CarpoolCardViewData(
       id: id,
       title: c['title']?.toString() ?? 'Carpool',
-      date: _formatDate(repeatRule, l10n),
+      date: CarpoolDisplayHelper.formatScheduleLine(c, l10n),
       from: pickup['addressLine1']?.toString() ?? '',
       to: dropoff['addressLine1']?.toString() ?? '',
       parents: stats.parents,
@@ -346,9 +340,9 @@ class _CarpoolCardViewData {
   }
 
   static String _resolveDriver(
-      Map<String, dynamic> c,
-      List<dynamic> members,
-      ) {
+    Map<String, dynamic> c,
+    List<dynamic> members,
+  ) {
     for (final member in members) {
       final memberMap = member as Map<String, dynamic>;
       final role = memberMap['role']?.toString().toUpperCase();
@@ -388,120 +382,8 @@ class _CarpoolCardViewData {
         'Driver';
   }
 
-  static _StatusInfo _resolveDisplayStatus({
-    required String? backendStatus,
-    required Map<String, dynamic> repeatRule,
-  }) {
-    final normalized = backendStatus?.toUpperCase();
-
-    if (normalized == 'COMPLETED') {
-      return const _StatusInfo(label: 'Completed', isActive: false);
-    }
-    if (normalized == 'CANCELLED') {
-      return const _StatusInfo(label: 'Cancelled', isActive: false);
-    }
-    if (normalized == 'IN_PROGRESS') {
-      return const _StatusInfo(label: 'Active', isActive: true);
-    }
-
-    final startDateRaw = repeatRule['startDate']?.toString() ?? '';
-    final parsed = DateTime.tryParse(startDateRaw)?.toLocal();
-
-    if (parsed != null) {
-      final now = DateTime.now();
-      final tripDate = DateTime(parsed.year, parsed.month, parsed.day);
-      final today = DateTime(now.year, now.month, now.day);
-
-      if (tripDate.isAfter(today)) {
-        return const _StatusInfo(label: 'Upcoming', isActive: false);
-      }
-      if (tripDate.isAtSameMomentAs(today)) {
-        return const _StatusInfo(label: 'Active', isActive: true);
-      }
-    }
-
-    if (normalized == 'SCHEDULED') {
-      return const _StatusInfo(label: 'Upcoming', isActive: false);
-    }
-
-    return const _StatusInfo(label: 'Upcoming', isActive: false);
-  }
-
   static int _toInt(dynamic value) {
     if (value is int) return value;
     return int.tryParse(value?.toString() ?? '') ?? 0;
   }
-
-  static String _formatDate(
-      Map<String, dynamic> repeatRule,
-      AppLocalizations l10n, {
-        String? fallback,
-      }) {
-    final timeOfDay = repeatRule['timeOfDay']?.toString() ?? '';
-    final startDateRaw = repeatRule['startDate']?.toString() ?? '';
-    final formattedTime = _formatTime(timeOfDay);
-
-    if (startDateRaw.isNotEmpty) {
-      final parsed = DateTime.tryParse(startDateRaw)?.toLocal();
-      if (parsed != null) {
-        final dateLabel = CarpoolL10nHelper.formatDateLabel(l10n, parsed);
-        return formattedTime.isNotEmpty
-            ? '$dateLabel • $formattedTime'
-            : dateLabel;
-      }
-    }
-
-    if (fallback != null && fallback.trim().isNotEmpty) {
-      return _formatFallbackDate(fallback, formattedTime, l10n);
-    }
-
-    if (formattedTime.isNotEmpty) return formattedTime;
-    return l10n.dateTbd;
-  }
-
-  static String _formatFallbackDate(
-    String raw,
-    String formattedTime,
-    AppLocalizations l10n,
-  ) {
-    final parts = raw.split('•').map((e) => e.trim()).toList();
-
-    if (parts.isNotEmpty) {
-      final parsed = DateTime.tryParse(parts.first)?.toLocal();
-      if (parsed != null) {
-        final dateLabel = CarpoolL10nHelper.formatDateLabel(l10n, parsed);
-        final time = formattedTime.isNotEmpty
-            ? formattedTime
-            : (parts.length > 1 ? _formatTime(parts[1]) : '');
-        return time.isNotEmpty ? '$dateLabel • $time' : dateLabel;
-      }
-    }
-
-    return raw;
-  }
-
-  static String _formatTime(String timeOfDay) {
-    if (timeOfDay.isEmpty) return '';
-
-    final parts = timeOfDay.split(':');
-    if (parts.length < 2) return timeOfDay;
-
-    final hour = int.tryParse(parts[0]) ?? 0;
-    final minute = int.tryParse(parts[1]) ?? 0;
-
-    final period = hour >= 12 ? 'PM' : 'AM';
-    final hour12 = hour % 12 == 0 ? 12 : hour % 12;
-
-    return '$hour12:${minute.toString().padLeft(2, '0')} $period';
-  }
-}
-
-class _StatusInfo {
-  final String label;
-  final bool isActive;
-
-  const _StatusInfo({
-    required this.label,
-    required this.isActive,
-  });
 }

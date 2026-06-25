@@ -47,11 +47,13 @@ class ProfileModel {
 
   static int? _readJoinedCarpoolCount(Map<String, dynamic> data) {
     final count = data['_count'] as Map<String, dynamic>?;
-    final fromCount = count?['driverCarpools'];
-    if (fromCount != null) {
-      return fromCount is int
-          ? fromCount
-          : int.tryParse(fromCount.toString());
+    for (final key in ['carpoolMembers', 'driverCarpools']) {
+      final fromCount = count?[key];
+      if (fromCount != null) {
+        return fromCount is int
+            ? fromCount
+            : int.tryParse(fromCount.toString());
+      }
     }
 
     final fallback = data['carpoolCount'];

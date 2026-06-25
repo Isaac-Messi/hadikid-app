@@ -30,6 +30,19 @@ class _EditChildScreenState extends State<EditChildScreen> {
   late ChildRelationshipType _selectedRelationship;
   String? _photoPath;
   String? _existingPhotoId;
+  String? _pickedLocalPhotoPath;
+  String? _uploadedPhotoIdForPick;
+  bool _isUploadingPhoto = false;
+  bool _photoUploadFailed = false;
+  bool _isSubmitting = false;
+
+  bool get _canSaveChanges {
+    if (_isUploadingPhoto || _isSubmitting || _photoUploadFailed) return false;
+    if (_pickedLocalPhotoPath != null && _uploadedPhotoIdForPick == null) {
+      return false;
+    }
+    return true;
+  }
 
   @override
   void initState() {
@@ -45,23 +58,69 @@ class _EditChildScreenState extends State<EditChildScreen> {
     );
   }
 
+  Future<void> _uploadPickedPhoto(String path) async {
+    setState(() {
+      _isUploadingPhoto = true;
+      _photoUploadFailed = false;
+    });
+
+    final uploadRes = await ChildService.uploadPhoto(path);
+
+    if (!mounted) return;
+
+    if (uploadRes['success'] == true) {
+      final photoId =
+          (uploadRes['data'] as List?)?.first?['id']?.toString();
+      setState(() {
+        _isUploadingPhoto = false;
+        if (photoId != null && photoId.isNotEmpty) {
+          _existingPhotoId = photoId;
+          _uploadedPhotoIdForPick = photoId;
+        } else {
+          _photoUploadFailed = true;
+        }
+      });
+      if (photoId == null || photoId.isEmpty) {
+        AppSnackBar.show(
+          context: context,
+          message: context.l10n.failedToUpdate,
+          backgroundColor: Colors.red,
+        );
+      }
+    } else {
+      setState(() {
+        _isUploadingPhoto = false;
+        _photoUploadFailed = true;
+      });
+      AppSnackBar.show(
+        context: context,
+        message: uploadRes['message'] ?? context.l10n.failedToUpdate,
+        backgroundColor: Colors.red,
+      );
+    }
+  }
+
   Future<void> _submitEdit() async {
-    if (_nameCtrl.text.trim().isEmpty || _schoolCtrl.text.trim().isEmpty || _gradeCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: context.l10n.validationFillAllFields, backgroundColor: Colors.red);
+    if (!_canSaveChanges) return;
+
+    if (_nameCtrl.text.trim().isEmpty ||
+        _schoolCtrl.text.trim().isEmpty ||
+        _gradeCtrl.text.trim().isEmpty) {
+      AppSnackBar.show(
+        context: context,
+        message: context.l10n.validationFillAllFields,
+        backgroundColor: Colors.red,
+      );
       return;
     }
 
-    showDialog(context: context, barrierDismissible: false, builder: (_) => const Center(child: CircularProgressIndicator()));
+    setState(() => _isSubmitting = true);
 
-    String? photoId = _existingPhotoId;
-    print("Current photoPath: $_photoPath");
-    if (_photoPath != null && !_photoPath!.startsWith('http')) {
-      final uploadRes = await ChildService.uploadPhoto(_photoPath!);
-      if (uploadRes['success'] == true) {
-        photoId = uploadRes['data']?['id'];
-        print("New Photo ID: $photoId");
-      }
-    }
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
 
     final response = await ChildService.updateChild(
       childId: widget.child.id,
@@ -69,30 +128,45 @@ class _EditChildScreenState extends State<EditChildScreen> {
       schoolName: _schoolCtrl.text.trim(),
       grade: _gradeCtrl.text.trim(),
       relationship: _selectedRelationship.displayName,
-      photoId: photoId,
+      photoId: _existingPhotoId,
     );
 
     if (!mounted) return;
     Navigator.pop(context);
+    setState(() => _isSubmitting = false);
 
     if (response['success'] == true) {
-      print("Updated Data: ${response['data']}");
       final updatedChild = ChildModel.fromJson(response['data']);
-      AppSnackBar.show(context: context, message: context.l10n.childUpdatedSuccess, backgroundColor: Colors.green);
+      AppSnackBar.show(
+        context: context,
+        message: context.l10n.childUpdatedSuccess,
+        backgroundColor: Colors.green,
+      );
       Navigator.pop(context, updatedChild);
     } else {
-      AppSnackBar.show(context: context, message: response['message'] ?? context.l10n.failedToUpdate, backgroundColor: Colors.red);
+      AppSnackBar.show(
+        context: context,
+        message: response['message'] ?? context.l10n.failedToUpdate,
+        backgroundColor: Colors.red,
+      );
     }
   }
 
   Future<void> _pickPhoto() async {
+    if (_isUploadingPhoto) return;
+
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() {
-        _photoPath = picked.path;
-      });
-    }
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _photoPath = picked.path;
+      _pickedLocalPhotoPath = picked.path;
+      _uploadedPhotoIdForPick = null;
+      _photoUploadFailed = false;
+    });
+
+    await _uploadPickedPhoto(picked.path);
   }
 
 
@@ -232,7 +306,8 @@ class _EditChildScreenState extends State<EditChildScreen> {
                 Expanded(
                   child: PrimaryButton(
                     text: l10n.saveChanges,
-                    onPressed: _submitEdit,
+                    onPressed: _canSaveChanges ? _submitEdit : null,
+                    isLoading: _isSubmitting,
                   ),
                 ),
               ],
@@ -247,7 +322,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
     return Column(
       children: [
         GestureDetector(
-          onTap: _pickPhoto,
+          onTap: _isUploadingPhoto ? null : _pickPhoto,
           child: Stack(
             alignment: Alignment.bottomRight,
             children: [
@@ -285,6 +360,26 @@ class _EditChildScreenState extends State<EditChildScreen> {
                     )
                         : null,
                   )),
+              if (_isUploadingPhoto)
+                Positioned.fill(
+                  child: Container(
+                    margin: EdgeInsets.all(3.31),
+                    decoration: const BoxDecoration(
+                      color: Color(0x99000000),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 28.w,
+                        height: 28.w,
+                        child: const CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(

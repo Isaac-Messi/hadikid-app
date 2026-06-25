@@ -213,10 +213,14 @@ class CarpoolInviteHelper {
     if (countMeta is! Map) return null;
 
     final countMap = Map<String, dynamic>.from(countMeta);
-    final value = countMap['driverCarpools'];
-    if (value == null) return null;
+    for (final key in ['carpoolMembers', 'driverCarpools']) {
+      final value = countMap[key];
+      if (value != null) {
+        return value is int ? value : int.tryParse(value.toString()) ?? 0;
+      }
+    }
 
-    return value is int ? value : int.tryParse(value.toString());
+    return null;
   }
 
   static Map<String, dynamic>? contactUserById(
@@ -253,17 +257,21 @@ class CarpoolInviteHelper {
     final targetId = targetUserId?.toString();
 
     if (myUserId != null && targetId != null && myUserId == targetId) {
+      final profileCount = parseJoinedCarpoolCount(profileData);
+      if (profileCount != null) return profileCount;
       return countUserJoinedCarpools(myCarpools, myUserId);
     }
+
+    final profileCount = parseJoinedCarpoolCount(profileData);
+    if (profileCount != null) return profileCount;
 
     for (final source in <Map<String, dynamic>?>[
       familyData,
       if (targetUserId != null) contactUserById(contacts, targetUserId),
-      profileData,
     ]) {
       if (source == null) continue;
       final count = parseJoinedCarpoolCount(source);
-      if (count != null && count > 0) return count;
+      if (count != null) return count;
     }
 
     if (targetId != null) {

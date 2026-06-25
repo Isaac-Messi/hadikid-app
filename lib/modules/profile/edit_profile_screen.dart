@@ -43,9 +43,22 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   String? _photoPath;
   String? _photoId;
+  String? _pickedLocalPhotoPath;
+  String? _uploadedPhotoIdForPick;
   double? _latitude;
   double? _longitude;
   bool _isGettingLocation = false;
+  bool _isUploadingPhoto = false;
+  bool _photoUploadFailed = false;
+  bool _isSubmitting = false;
+
+  bool get _canSaveChanges {
+    if (_isUploadingPhoto || _isSubmitting || _photoUploadFailed) return false;
+    if (_pickedLocalPhotoPath != null && _uploadedPhotoIdForPick == null) {
+      return false;
+    }
+    return true;
+  }
 
   @override
   void initState() {
@@ -63,6 +76,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _countryCtrl      = TextEditingController(text: p.location?.country ?? '');
     _zipCtrl          = TextEditingController(text: p.location?.zipCode ?? '');
     _photoPath        = p.profilePictureUrl;
+    _photoId          = p.profilePictureId;
     _latitude  = p.location?.latitude;
     _longitude = p.location?.longitude;
   }
@@ -83,15 +97,62 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     super.dispose();
   }
 
-  Future<void> _pickPhoto() async {
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() => _photoPath = picked.path);
-      final uploadRes = await ChildService.uploadPhoto(picked.path);
-      if (uploadRes['success'] == true) {
-        _photoId = (uploadRes['data'] as List?)?.first?['id'];
+  Future<void> _uploadPickedPhoto(String path) async {
+    setState(() {
+      _isUploadingPhoto = true;
+      _photoUploadFailed = false;
+    });
+
+    final uploadRes = await ChildService.uploadPhoto(path);
+
+    if (!mounted) return;
+
+    if (uploadRes['success'] == true) {
+      final uploadedId =
+          (uploadRes['data'] as List?)?.first?['id']?.toString();
+      setState(() {
+        _isUploadingPhoto = false;
+        if (uploadedId != null && uploadedId.isNotEmpty) {
+          _photoId = uploadedId;
+          _uploadedPhotoIdForPick = uploadedId;
+        } else {
+          _photoUploadFailed = true;
+        }
+      });
+      if (uploadedId == null || uploadedId.isEmpty) {
+        AppSnackBar.show(
+          context: context,
+          message: context.l10n.failedToUpdateProfile,
+          backgroundColor: Colors.red,
+        );
       }
+    } else {
+      setState(() {
+        _isUploadingPhoto = false;
+        _photoUploadFailed = true;
+      });
+      AppSnackBar.show(
+        context: context,
+        message: uploadRes['message'] ?? context.l10n.failedToUpdateProfile,
+        backgroundColor: Colors.red,
+      );
     }
+  }
+
+  Future<void> _pickPhoto() async {
+    if (_isUploadingPhoto) return;
+
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      _photoPath = picked.path;
+      _pickedLocalPhotoPath = picked.path;
+      _uploadedPhotoIdForPick = null;
+      _photoUploadFailed = false;
+    });
+
+    await _uploadPickedPhoto(picked.path);
   }
 
   Future<void> _getCurrentLocation() async {
@@ -179,6 +240,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _save() async {
+    if (!_canSaveChanges) return;
+
+    setState(() => _isSubmitting = true);
+
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -191,7 +256,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       bio: _bioCtrl.text.trim(),
       schoolName: _schoolCtrl.text.trim(),
       emergencyPhone: _emergencyCtrl.text.trim(),
-      profilePicture: _photoId,
+      profilePicture: _pickedLocalPhotoPath != null ? _photoId : null,
       address: {
         if (_addressLine1Ctrl.text.isNotEmpty) 'addressLine1': _addressLine1Ctrl.text.trim(),
         if (_cityCtrl.text.isNotEmpty)         'city':         _cityCtrl.text.trim(),
@@ -205,6 +270,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     if (!mounted) return;
     context.pop();
+    setState(() => _isSubmitting = false);
 
     if (response['success'] == true) {
       AppSnackBar.show(
@@ -314,8 +380,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   AppColors.primary, BlendMode.srcIn))
                               : null,
                         )),
+                    if (_isUploadingPhoto)
+                      Positioned.fill(
+                        child: Container(
+                          margin: const EdgeInsets.all(3.31),
+                          decoration: const BoxDecoration(
+                            color: Color(0x99000000),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: SizedBox(
+                              width: 28.w,
+                              height: 28.w,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     GestureDetector(
-                        onTap: _pickPhoto,
+                        onTap: _isUploadingPhoto ? null : _pickPhoto,
                         child: Container(
                             padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
@@ -465,7 +551,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: PrimaryButton(
                     text: l10n.saveChanges,
                     height: 57.h,
-                    onPressed: _save,
+                    onPressed: _canSaveChanges ? _save : null,
+                    isLoading: _isSubmitting,
                   ),
                 ),
               ],

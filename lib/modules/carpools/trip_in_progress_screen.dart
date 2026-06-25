@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../services/carpool_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/custom_delete_dialog.dart';
+import 'helpers/trip_resume_storage.dart';
 import 'my_carpools_screen.dart';
 
 class TripInProgressScreen extends StatefulWidget {
@@ -44,6 +45,17 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   String? get _carpoolId =>
       _carpoolData['carpoolId']?.toString() ??
       _carpoolData['id']?.toString();
+
+  Future<void> _persistTripResume() async {
+    final carpoolId = _carpoolId;
+    if (carpoolId == null || carpoolId.isEmpty) return;
+
+    await TripResumeStorage.save(
+      carpoolId: carpoolId,
+      target: 'inProgress',
+      payload: _carpoolData,
+    );
+  }
 
   Map<String, double>? get _pickupCoords => _readCoords(_carpoolData['pickup']);
 
@@ -802,7 +814,11 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 GestureDetector(
-                  onTap: () => Navigator.pop(context),
+                  onTap: () async {
+                    await _persistTripResume();
+                    if (!context.mounted) return;
+                    Navigator.pop(context, 'inProgress');
+                  },
                   child: Container(
                     padding: EdgeInsets.all(10.w),
                     decoration: const BoxDecoration(
@@ -1184,6 +1200,8 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
         setState(() => _isSubmitting = false);
 
         if (result['success'] == true) {
+          await TripResumeStorage.clear();
+          if (!context.mounted) return;
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (_) => const MyCarpoolsScreen()),

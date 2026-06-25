@@ -121,6 +121,8 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
       'status': item['status']?.toString() ?? '',
       'displayStatus': displayStatus,
       'repeatRule': repeatRule,
+      'rounds': item['rounds'],
+      'activeRound': item['activeRound'],
       'pickup': item['pickup'],
       'dropoff': item['dropoff'] ?? item['destination'],
       'members': item['members'],

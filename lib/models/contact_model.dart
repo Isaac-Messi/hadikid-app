@@ -80,9 +80,14 @@ class ContactModel {
     final countMeta = user['_count'];
     if (countMeta is! Map) return 0;
 
-    final driver = countMeta['driverCarpools'];
-    if (driver == null) return 0;
-    return driver is int ? driver : int.tryParse(driver.toString()) ?? 0;
+    for (final key in ['carpoolMembers', 'driverCarpools']) {
+      final value = countMeta[key];
+      if (value != null) {
+        return value is int ? value : int.tryParse(value.toString()) ?? 0;
+      }
+    }
+
+    return 0;
   }
 
   String get displayName => alias ?? name ?? 'Unknown';

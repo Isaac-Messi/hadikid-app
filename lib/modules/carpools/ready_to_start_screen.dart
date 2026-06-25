@@ -8,6 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../widgets/app_buttons.dart';
 import 'helpers/carpool_l10n_helper.dart';
+import 'helpers/trip_resume_storage.dart';
 
 class ReadyToStartScreen extends StatefulWidget {
   final Map<String, dynamic> carpool;
@@ -453,7 +454,17 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
     };
   }
 
-  void _popWithResumeResult() {
+  Future<void> _popWithResumeResult() async {
+    final carpoolId = _carpoolId;
+    if (carpoolId != null && carpoolId.isNotEmpty) {
+      await TripResumeStorage.save(
+        carpoolId: carpoolId,
+        target: _reachedTripInProgress ? 'inProgress' : 'readyToStart',
+        payload: _tripCarpoolPayload(),
+      );
+    }
+
+    if (!mounted) return;
     Navigator.pop(
       context,
       _reachedTripInProgress ? 'inProgress' : 'ready',
@@ -462,6 +473,16 @@ class _ReadyToStartScreenState extends State<ReadyToStartScreen> {
 
   Future<void> _openTripInProgress() async {
     setState(() => _reachedTripInProgress = true);
+    final payload = _tripCarpoolPayload();
+    final carpoolId = _carpoolId;
+    if (carpoolId != null && carpoolId.isNotEmpty) {
+      await TripResumeStorage.save(
+        carpoolId: carpoolId,
+        target: 'inProgress',
+        payload: payload,
+      );
+    }
+
     final result = await Navigator.push<String>(
       context,
       MaterialPageRoute(

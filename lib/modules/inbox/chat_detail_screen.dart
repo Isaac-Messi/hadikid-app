@@ -968,82 +968,113 @@ class _FullScreenImagePage extends StatelessWidget {
     return NetworkImage(networkUrl!);
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _saveImage(BuildContext context) async {
     final hasNetwork =
         networkUrl != null && networkUrl!.startsWith('http');
     final hasLocal =
         localPath != null && File(localPath!).existsSync();
 
+    try {
+      if (!await Gal.hasAccess(toAlbum: true)) {
+        await Gal.requestAccess(toAlbum: true);
+      }
+      if (!await Gal.hasAccess(toAlbum: true)) {
+        throw Exception('Gallery permission denied');
+      }
+
+      if (hasLocal) {
+        await Gal.putImage(localPath!);
+      } else if (hasNetwork) {
+        final token = await AppStorage.getAccessToken();
+        final fullUrl = networkUrl!.startsWith('http')
+            ? networkUrl!
+            : '${AppCredentials.domain}$networkUrl';
+
+        final response = await http.get(
+          Uri.parse(fullUrl),
+          headers: {
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
+        );
+
+        if (response.statusCode != 200) {
+          throw Exception('Download failed: HTTP ${response.statusCode}');
+        }
+
+        await Gal.putImageBytes(response.bodyBytes);
+      } else {
+        throw Exception('No image found');
+      }
+
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.imageSavedToGallery)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.failedWithError(e.toString()))),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.download_outlined),
-            onPressed: () async {
-              try {
-                // Permission
-                if (!await Gal.hasAccess(toAlbum: true)) {
-                  await Gal.requestAccess(toAlbum: true);
-                }
-                if (!await Gal.hasAccess(toAlbum: true)) {
-                  throw Exception('Gallery permission denied');
-                }
-
-                if (hasLocal) {
-                  await Gal.putImage(localPath!);
-                } else if (hasNetwork) {
-                  final token = await AppStorage.getAccessToken();
-                  final fullUrl = networkUrl!.startsWith('http')
-                      ? networkUrl!
-                      : '${AppCredentials.domain}$networkUrl';
-
-                  final response = await http.get(
-                    Uri.parse(fullUrl),
-                    headers: {
-                      if (token != null) 'Authorization': 'Bearer $token',
-                    },
-                  );
-
-                  if (response.statusCode != 200) {
-                    throw Exception('Download failed: HTTP ${response.statusCode}');
-                  }
-
-                  await Gal.putImageBytes(response.bodyBytes);
-                } else {
-                  throw Exception('No image found');
-                }
-
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.l10n.imageSavedToGallery)),
-                  );
-                }
-              } catch (e) {
-                print('SAVE IMAGE ERROR: $e'); // debug
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.l10n.failedWithError(e.toString()))),
-                  );
-                }
-              }
+      backgroundColor: Colors.black,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          LayoutBuilder(
+            builder: (context, constraints) {
+              return InteractiveViewer(
+                minScale: 1.0,
+                maxScale: 4.0,
+                boundaryMargin: const EdgeInsets.all(double.infinity),
+                clipBehavior: Clip.none,
+                child: SizedBox(
+                  width: constraints.maxWidth,
+                  height: constraints.maxHeight,
+                  child: Image(
+                    image: _imageProvider,
+                    fit: BoxFit.contain,
+                    width: constraints.maxWidth,
+                    height: constraints.maxHeight,
+                  ),
+                ),
+              );
             },
           ),
-        ],
-      ),
-      body: Center(
-        child: InteractiveViewer(
-          minScale: 0.5,
-          maxScale: 4.0,
-          child: Image(
-            image: _imageProvider,
-            fit: BoxFit.contain,
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8.w),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      icon: const Icon(
+                        Icons.download_outlined,
+                        color: Colors.white,
+                      ),
+                      onPressed: () => _saveImage(context),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

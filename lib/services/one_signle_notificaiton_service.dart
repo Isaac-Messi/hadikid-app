@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import 'package:onesignal_flutter/onesignal_flutter.dart';
 
-import '../data/app_constants.dart';
+import '../core/app_credentials.dart';
+
+
 
 class OneSignalHelper {
 
@@ -14,7 +16,7 @@ class OneSignalHelper {
 
     OneSignal.Debug.setAlertLevel(OSLogLevel.none);
 
-    OneSignal.initialize(AppConstants.onesignalAppId);
+    OneSignal.initialize(AppCredentials.onesignalAppId);
 
     OneSignal.LiveActivities.setupDefault();
 
@@ -75,7 +77,7 @@ class OneSignalHelper {
       }
 
       for (var attempt = 0; attempt < 5; attempt++) {
-        final playerId = await OneSignal.User.getOnesignalId();
+        final playerId = OneSignal.User.pushSubscription.id;
         if (playerId != null && playerId.isNotEmpty) {
           debugPrint('OneSignal player ID (pushToken): $playerId');
           return playerId;
