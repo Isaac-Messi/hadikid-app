@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/l10n_extension.dart';
+import 'package:carpooling/core/system_emergency_contacts.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -9,10 +10,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../services/carpool_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/custom_delete_dialog.dart';
-import 'helpers/carpool_l10n_helper.dart';
 import 'my_carpools_screen.dart';
 
 class TripInProgressScreen extends StatefulWidget {
@@ -272,6 +273,153 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _dialPhone(String phone) async {
+    final l10n = context.l10n;
+    final cleaned = phone.replaceAll(RegExp(r'[^\d+]'), '');
+    if (cleaned.isEmpty) {
+      _showSnack(l10n.couldNotOpenPhoneDialer);
+      return;
+    }
+
+    final uri = Uri(scheme: 'tel', path: cleaned);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri);
+      return;
+    }
+
+    if (!mounted) return;
+    _showSnack(l10n.couldNotOpenPhoneDialer);
+  }
+
+  void _onEmergencyTap() {
+    _showEmergencyContactsSheet();
+  }
+
+  void _showEmergencyContactsSheet() {
+    final l10n = context.l10n;
+    final contacts = SystemEmergencyContacts.numbers;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 16.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40.w,
+                    height: 4.h,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Text(l10n.emergency, style: AppTextStyles.heading),
+                SizedBox(height: 4.h),
+                Text(
+                  l10n.selectContactToCall,
+                  style: AppTextStyles.school.copyWith(
+                    color: const Color(0xFF6A7282),
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: 0.5.sh),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: contacts.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 8.h),
+                    itemBuilder: (_, index) {
+                      final contact = contacts[index];
+                      final label = contact.id.label(l10n);
+
+                      return Material(
+                        color: const Color(0xFFF9FAFB),
+                        borderRadius: BorderRadius.circular(14.r),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14.r),
+                          onTap: () async {
+                            Navigator.pop(sheetContext);
+                            await _dialPhone(contact.phone);
+                          },
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 16.w,
+                              vertical: 14.h,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40.w,
+                                  height: 40.w,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFFEE2E2),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: SvgPicture.asset(
+                                    'assets/icons/phone_outlined.svg',
+                                    width: 20.sp,
+                                    height: 20.sp,
+                                    colorFilter: const ColorFilter.mode(
+                                      Color(0xFFDC2626),
+                                      BlendMode.srcIn,
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(width: 12.w),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        label,
+                                        style: AppTextStyles.name.copyWith(
+                                          color: const Color(0xFF101828),
+                                        ),
+                                      ),
+                                      SizedBox(height: 2.h),
+                                      Text(
+                                        contact.phone,
+                                        style: AppTextStyles.medium.copyWith(
+                                          color: const Color(0xFFDC2626),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right,
+                                  size: 20.sp,
+                                  color: const Color(0xFF99A1AF),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -765,7 +913,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
           colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
         ),
         label: Text(context.l10n.emergency, style: AppTextStyles.cs),
-        onPressed: () {},
+        onPressed: _onEmergencyTap,
       ),
     );
   }

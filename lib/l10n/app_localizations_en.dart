@@ -213,6 +213,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emergency => 'Emergency';
 
   @override
+  String get noEmergencyContactsAvailable => 'No emergency contacts available';
+
+  @override
+  String get selectContactToCall => 'Select a contact to call';
+
+  @override
+  String get emergencyUniversal => 'Emergency Services';
+
+  @override
+  String get emergencyPolice => 'Police';
+
+  @override
+  String get emergencyFire => 'Fire Department';
+
+  @override
+  String get emergencyAmbulance => 'Ambulance';
+
+  @override
+  String get emergencyAdmin => 'Admin Support';
+
+  @override
   String get language => 'Language';
 
   @override

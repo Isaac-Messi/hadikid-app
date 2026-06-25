@@ -506,6 +506,48 @@ abstract class AppLocalizations {
   /// **'Emergency'**
   String get emergency;
 
+  /// No description provided for @noEmergencyContactsAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No emergency contacts available'**
+  String get noEmergencyContactsAvailable;
+
+  /// No description provided for @selectContactToCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a contact to call'**
+  String get selectContactToCall;
+
+  /// No description provided for @emergencyUniversal.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency Services'**
+  String get emergencyUniversal;
+
+  /// No description provided for @emergencyPolice.
+  ///
+  /// In en, this message translates to:
+  /// **'Police'**
+  String get emergencyPolice;
+
+  /// No description provided for @emergencyFire.
+  ///
+  /// In en, this message translates to:
+  /// **'Fire Department'**
+  String get emergencyFire;
+
+  /// No description provided for @emergencyAmbulance.
+  ///
+  /// In en, this message translates to:
+  /// **'Ambulance'**
+  String get emergencyAmbulance;
+
+  /// No description provided for @emergencyAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin Support'**
+  String get emergencyAdmin;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:

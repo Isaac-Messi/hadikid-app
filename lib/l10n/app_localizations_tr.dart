@@ -213,6 +213,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get emergency => 'Acil Durum';
 
   @override
+  String get noEmergencyContactsAvailable =>
+      'Acil durum iletişim bilgisi bulunamadı';
+
+  @override
+  String get selectContactToCall => 'Aramak için bir kişi seçin';
+
+  @override
+  String get emergencyUniversal => 'Acil Servis';
+
+  @override
+  String get emergencyPolice => 'Polis';
+
+  @override
+  String get emergencyFire => 'İtfaiye';
+
+  @override
+  String get emergencyAmbulance => 'Ambulans';
+
+  @override
+  String get emergencyAdmin => 'Yönetici Desteği';
+
+  @override
   String get language => 'Dil';
 
   @override
