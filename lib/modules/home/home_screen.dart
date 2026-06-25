@@ -20,6 +20,7 @@ import '../../widgets/carpool_card.dart';
 import '../carpools/carpool_profile_screen.dart';
 import '../carpools/create_carpool_screen.dart';
 import '../carpools/helpers/carpool_invite_helper.dart';
+import '../carpools/helpers/carpool_l10n_helper.dart';
 import '../carpools/my_carpools_screen.dart';
 import '../carpools/nearby_families_screen.dart';
 import '../carpools/widgets/user_avatar.dart';
