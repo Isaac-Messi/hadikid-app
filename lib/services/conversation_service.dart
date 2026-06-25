@@ -101,4 +101,25 @@ class ConversationService {
     return await CustomHttp.get('/conversations/support', withAuth: true);
   }
 
+  static Future<String?> findDirectConversationWithUser(int userId) async {
+    final result = await getConversations();
+    if (result['success'] != true) return null;
+
+    final List data = result['data'] ?? [];
+    final targetId = userId.toString();
+
+    for (final conv in data) {
+      if (conv is! Map) continue;
+      if (conv['type']?.toString().toUpperCase() == 'GROUP') continue;
+
+      final participants = conv['participants'] as List? ?? [];
+      final hasTarget = participants.any(
+        (p) => p is Map && p['id']?.toString() == targetId,
+      );
+      if (hasTarget) return conv['id']?.toString();
+    }
+
+    return null;
+  }
+
 }

@@ -8,6 +8,7 @@ import 'package:flutter_svg/svg.dart';
 import '../../core/app_storage.dart';
 import '../../services/carpool_service.dart';
 import '../../services/contact_service.dart';
+import '../../services/conversation_service.dart';
 import '../../services/profile_service.dart';
 import '../inbox/chat_detail_screen.dart';
 import 'helpers/carpool_l10n_helper.dart';
@@ -537,6 +538,53 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
     );
   }
 
+  Future<void> _openChat() async {
+    final targetUserId = widget.userId;
+    if (targetUserId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.chatNotAvailable)),
+      );
+      return;
+    }
+
+    final chatName = _profileData['name']?.toString() ??
+        widget.familyData['name']?.toString() ??
+        context.l10n.chat;
+    final imageUrl = _profileData['image']?.toString().isNotEmpty == true
+        ? _profileData['image'].toString()
+        : widget.familyData['image']?.toString() ?? '';
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final myUserId = await AppStorage.getUserId();
+    final conversationId =
+        await ConversationService.findDirectConversationWithUser(targetUserId);
+
+    if (!mounted) return;
+    Navigator.pop(context);
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChatDetailScreen(
+          chatName: chatName,
+          conversationId: conversationId,
+          recipientId: conversationId == null ? targetUserId : null,
+          myUserId: myUserId,
+          chatData: {
+            'name': chatName,
+            'image': imageUrl,
+            if (conversationId != null) 'id': conversationId,
+          },
+        ),
+      ),
+    );
+  }
+
   Widget _buildInviteButton() {
     if (widget.isReadOnly) return const SizedBox.shrink();
 
@@ -611,16 +659,7 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
         SizedBox(width: 17.w),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ChatDetailScreen(
-                  chatName: _profileData['name'] ?? widget.familyData['name'] ?? '',
-                ),
-              ),
-            );
-          },
+          onTap: _openChat,
           child: Container(
             height: 48.h,
             width: 48.h,

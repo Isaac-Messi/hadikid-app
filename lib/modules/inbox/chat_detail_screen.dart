@@ -21,6 +21,7 @@ class ChatDetailScreen extends StatefulWidget {
   final String? chatName;
   final Map<String, dynamic>? chatData;
   final String? conversationId;
+  final int? recipientId;
   final String? myUserId;
 
   const ChatDetailScreen({
@@ -28,6 +29,7 @@ class ChatDetailScreen extends StatefulWidget {
     this.chatName,
     this.chatData,
     this.conversationId,
+    this.recipientId,
     this.myUserId,
   });
 
@@ -42,6 +44,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   bool _isInitialLoading = true;
   bool _showEmojiPicker = false;
   List<Map<String, dynamic>> _messages = [];
+  String? _activeConversationId;
+
+  String? get _conversationId =>
+      _activeConversationId ?? widget.conversationId;
 
   final ConversationSocketService _socketService =
       ConversationSocketService.instance;
@@ -59,14 +65,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.conversationId != null) {
+    _activeConversationId = widget.conversationId;
+    if (_conversationId != null) {
       _initializeChat();
+    } else {
+      _isInitialLoading = false;
     }
   }
 
   Future<void> _initializeChat() async {
     await _fetchMessages(showFullLoader: true);
-    final conversationId = widget.conversationId;
+    final conversationId = _conversationId;
     if (conversationId == null) return;
 
     await ConversationService.markDelivered(conversationId);
@@ -75,7 +84,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   Future<void> _initSocket() async {
-    final conversationId = widget.conversationId;
+    final conversationId = _conversationId;
     if (conversationId == null) return;
 
     _onSocketNewMessage = (data) {
@@ -121,7 +130,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   Future<void> _acknowledgeIncomingMessage() async {
-    final conversationId = widget.conversationId;
+    final conversationId = _conversationId;
     if (conversationId == null) return;
 
     await ConversationService.markDelivered(conversationId);
@@ -144,7 +153,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   void _handleMessagesSeen(Map<String, dynamic> data) {
-    if (data['conversationId']?.toString() != widget.conversationId) return;
+    if (data['conversationId']?.toString() != _conversationId) return;
 
     final seenBy = data['seenByUserId']?.toString();
     if (seenBy == null || seenBy == widget.myUserId) return;
@@ -156,7 +165,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   void _handleMessagesDelivered(Map<String, dynamic> data) {
-    if (data['conversationId']?.toString() != widget.conversationId) return;
+    if (data['conversationId']?.toString() != _conversationId) return;
 
     final deliveredTo = data['deliveredToUserId']?.toString();
     if (deliveredTo == null || deliveredTo == widget.myUserId) return;
@@ -241,7 +250,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   Future<void> _fetchMessages({bool showFullLoader = false}) async {
     if (showFullLoader) setState(() => _isInitialLoading = true);
     final result =
-    await ConversationService.getMessages(widget.conversationId!);
+    await ConversationService.getMessages(_conversationId!);
     if (result['success'] == true) {
       final List data = result['data'] ?? [];
       if (!mounted) return;
@@ -274,7 +283,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     });
     _scrollToBottom();
 
-    if (widget.conversationId == null) return;
+    if (_conversationId == null && widget.recipientId == null) return;
 
     final uploadRes = await ChildService.uploadPhoto(filePath);
     if (uploadRes['success'] != true) {
@@ -292,13 +301,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     if (attachmentId == null) return;
 
     final result = await ConversationService.sendMessage(
-      conversationId: widget.conversationId,
+      conversationId: _conversationId,
+      recipientId: _conversationId == null ? widget.recipientId : null,
       content: '',
       attachmentIds: [attachmentId],
     );
 
     if (result['success'] == true) {
-      await _fetchMessages(showFullLoader: false);
+      await _handleSendMessageSuccess(result);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(result['message'] ?? context.l10n.failedToSendImage)),
@@ -330,7 +340,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   void _openMembersPage() {
-    final conversationId = widget.conversationId;
+    final conversationId = _conversationId;
     if (conversationId == null || conversationId.isEmpty) return;
 
     Navigator.push(
@@ -345,7 +355,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   @override
   void dispose() {
-    final conversationId = widget.conversationId;
+    final conversationId = _conversationId;
     if (conversationId != null &&
         _onSocketNewMessage != null &&
         _onSocketDeliverAck != null) {
@@ -382,14 +392,33 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     });
     _scrollToBottom();
 
-    if (widget.conversationId != null) {
-      final result = await ConversationService.sendMessage(
-        conversationId: widget.conversationId,
-        content: content,
-      );
-      if (result['success'] == true) {
-        await _fetchMessages(showFullLoader: false);
+    final result = await ConversationService.sendMessage(
+      conversationId: _conversationId,
+      recipientId: _conversationId == null ? widget.recipientId : null,
+      content: content,
+    );
+    if (result['success'] == true) {
+      await _handleSendMessageSuccess(result);
+    }
+  }
+
+  Future<void> _handleSendMessageSuccess(Map<String, dynamic> result) async {
+    final data = result['data'];
+    if (_conversationId == null && data is Map) {
+      final newConversationId = (data['conversationId'] ??
+              data['conversation']?['id'] ??
+              data['id'])
+          ?.toString();
+      if (newConversationId != null && newConversationId.isNotEmpty) {
+        setState(() => _activeConversationId = newConversationId);
+        await _initSocket();
       }
+    }
+
+    if (_conversationId != null) {
+      await ConversationService.markDelivered(_conversationId!);
+      await ConversationService.markAsRead(_conversationId!);
+      await _fetchMessages(showFullLoader: false);
     }
   }
 
