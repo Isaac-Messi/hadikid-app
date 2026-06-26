@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../theme/app_colors.dart';
 
-// ── Primary Button ─────────────────────────     //
+// ── Primary Button ─────────────────────────
 class PrimaryButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -75,7 +75,7 @@ class PrimaryButton extends StatelessWidget {
   }
 }
 
-// ── Outline Button ─────────────────────────        //
+// ── Outline Button ─────────────────────────
 class OutlineButton2 extends StatelessWidget {
   final String text;
   final Color? textColor;
@@ -127,7 +127,7 @@ class OutlineButton2 extends StatelessWidget {
 }
 
 
-// ── UploadButton ─────────────────────────        //
+// ── UploadButton ─────────────────────────
 
 class UploadButton extends StatelessWidget {
   final String text;
@@ -166,7 +166,7 @@ class UploadButton extends StatelessWidget {
   }
 }
 
-// ── Social Button (Google / Phone) ─────────    //
+// ── Social Button (Google / Phone) ─────────
 class SocialButton extends StatelessWidget {
   final Widget icon;
   final String text;

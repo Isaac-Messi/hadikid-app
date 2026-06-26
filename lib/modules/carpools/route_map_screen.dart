@@ -121,9 +121,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       final icon = await MapMarkerHelper.vehicleMarkerFromCarSvg();
       if (!mounted) return;
       setState(() => _vehicleMarkerIcon = icon);
-    } catch (e) {
-      print('VEHICLE MARKER ICON ERROR => $e');
-    }
+    } catch (_) {}
   }
 
 
@@ -138,23 +136,16 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
   Future<void> _initTracking() async {
     if (!AppSettings.instance.childPickupDropoff) {
-      print('ROUTE MAP: live tracking disabled in settings');
       return;
     }
 
     if (_carpoolId.isEmpty) {
-      print('ROUTE MAP: carpoolId missing');
       return;
     }
-
-    print('ROUTE MAP: carpoolId=$_carpoolId');
-    print('ROUTE MAP: pickup=$_pickupLatLng dropoff=$_dropoffLatLng');
 
     await _socketService.connectAndListen(
       carpoolId: _carpoolId,
       onLocationUpdated: (data) {
-        print('SOCKET LOCATION: $data');
-
         final lat = (data['latitude'] as num?)?.toDouble();
         final lng = (data['longitude'] as num?)?.toDouble();
         if (lat == null || lng == null) return;
@@ -185,7 +176,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     final permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
-      print('ROUTE MAP: location permission denied');
       return;
     }
 
@@ -211,17 +201,14 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         setState(() => _vehiclePosition = latLng);
       }
 
-      final result = await CarpoolService.updateVehicleLocation(
+      await CarpoolService.updateVehicleLocation(
         carpoolId: _carpoolId,
         latitude: pos.latitude,
         longitude: pos.longitude,
       );
 
-      print('UPDATE VEHICLE LOCATION => $result');
       _schedulePolylineRefresh();
-    } catch (e) {
-      print('UPDATE VEHICLE LOCATION ERROR => $e');
-    }
+    } catch (_) {}
   }
 
   void _schedulePolylineRefresh() {
@@ -236,12 +223,10 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     final pickup = _pickupLatLng;
     final dropoff = _dropoffLatLng;
     if (pickup == null || dropoff == null) {
-      print('ROUTE MAP: pickup or dropoff missing');
       return;
     }
 
     final points = await DirectionsService.getRoutePoints(pickup, dropoff);
-    print('ROUTE MAP: pickup→dropoff points=${points.length}');
 
     if (!mounted) return;
 
@@ -290,7 +275,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         if (!_hasReachedPickup) {
           final driverToPickup =
           await DirectionsService.getRoutePoints(vehicle, pickup);
-          print('ROUTE MAP: driver→pickup points=${driverToPickup.length}');
 
           _addPolylineIfValid(
             polylines: polylines,
@@ -301,7 +285,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         } else {
           final driverToDropoff =
           await DirectionsService.getRoutePoints(vehicle, dropoff);
-          print('ROUTE MAP: driver→dropoff points=${driverToDropoff.length}');
 
           _addPolylineIfValid(
             polylines: polylines,

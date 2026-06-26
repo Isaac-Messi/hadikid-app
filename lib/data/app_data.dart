@@ -51,14 +51,6 @@ class AppData {
     receivedRatingStats.value = await RatingService.fetchReceivedStats();
   }
 
-  // Card data
-  final ValueNotifier<Map<String, String>> cardData = ValueNotifier({
-    'holder': '',
-    'number': '',
-    'expiry': '',
-    'cvv': '',
-  });
-
   static Map<String, dynamic> getNotificationStyle(
     String type, {
     String title = '',

@@ -155,14 +155,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       return;
     }
 
-    // API না থাকা পর্যন্ত আপাতত একটি মেসেজ দেখান
-    print("Submitting text: ${_reportCtrl.text}");
     AppSnackBar.show(
       context: context,
       message: "Report submitted successfully!",
       backgroundColor: Colors.green,
     );
-    _reportCtrl.clear(); // ইনপুট খালি করে দিন
+    _reportCtrl.clear();
   }
 
   // ─── Upload with Image ──────────────────────────────────────────
@@ -176,16 +174,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       return;
     }
 
-    // এখানে পরে API ইন্টিগ্রেশন করবেন
-    print("Submitting text: ${_reportCtrl.text} with image: ${image.path}");
-
     AppSnackBar.show(
       context: context,
       message: "Report with screenshot submitted!",
       backgroundColor: Colors.green,
     );
 
-    // কাজ শেষ হলে স্টেট রিসেট করুন
     setState(() {
       _selectedImage = null;
       _reportCtrl.clear();

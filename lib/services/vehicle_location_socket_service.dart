@@ -28,7 +28,7 @@ class VehicleLocationSocketService {
     final eventName = '$carpoolId:vehicle-location';
 
     _socket!
-      ..onConnect((_) => print('SOCKET CONNECTED'))
+      ..onConnect((_) {})
       ..on(eventName, (data) {
         if (data is Map) {
           onLocationUpdated(Map<String, dynamic>.from(data));

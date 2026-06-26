@@ -28,7 +28,6 @@ class ChildService {
       }
       return body;
     } catch (e) {
-      print('Error uploading photo: $e');
       return {'success': false, 'message': 'Failed to upload photo.'};
     }
   }

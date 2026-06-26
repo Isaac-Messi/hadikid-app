@@ -52,17 +52,10 @@ class _SignInScreenState extends State<SignInScreen> {
 
     final phone =
         '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}';
-    print('Trying login with phone: $phone');
 
     final pushToken = await OneSignalHelper.getPushToken();
-    if (pushToken != null) {
-      print('Login OneSignal player ID: $pushToken');
-    }
 
     final address = await CurrentLocationHelper.getCurrentAddress();
-    if (address != null) {
-      print('Login address: lat=${address['latitude']}, lng=${address['longitude']}');
-    }
 
     final response = await AuthService.login(
       phone: phone,
@@ -72,15 +65,11 @@ class _SignInScreenState extends State<SignInScreen> {
     );
 
 
-    print('Login result: $response');
-
     if (!mounted) return;
     context.pop();
 
     if (response['success'] == true) {
       final user = UserModel.fromLoginJson(response);
-
-      print('ACCESS TOKEN: ${user.tokens?.accessToken}');
 
       await AppStorage.saveLoginData(
         accessToken: user.tokens?.accessToken ?? '',

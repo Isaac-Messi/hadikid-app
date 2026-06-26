@@ -1,11 +1,14 @@
 import 'package:carpooling/core/l10n_extension.dart';
-import 'package:carpooling/modules/profile/payment_screen.dart';
+import 'package:carpooling/modules/profile/helpers/subscription_config.dart';
+import 'package:carpooling/services/subscription_service.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../widgets/app_buttons.dart';
+import '../../widgets/app_snackbar.dart';
 
 class SubscriptionScreen extends StatefulWidget {
   const SubscriptionScreen({super.key});
@@ -17,18 +20,72 @@ class SubscriptionScreen extends StatefulWidget {
 class _SubscriptionScreenState extends State<SubscriptionScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  bool _isYearly = true;
+  final List<bool> _isYearlyByPlan = [true, true];
+  SubscriptionPlan _currentPlan = SubscriptionPlan.free;
+  bool _isLoadingPlan = true;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 2, vsync: this);
+    _loadCurrentPlan();
+  }
+
+  Future<void> _loadCurrentPlan() async {
+    final plan = await SubscriptionService.getCurrentPlan();
+    if (!mounted) return;
+    setState(() {
+      _currentPlan = plan;
+      _isLoadingPlan = false;
+    });
   }
 
   @override
   void dispose() {
     _tabController.dispose();
     super.dispose();
+  }
+
+  Future<void> _launchPackageDetailPage() async {
+    final uri = Uri.parse(SubscriptionConfig.packageDetailUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    if (!mounted) return;
+    AppSnackBar.show(
+      context: context,
+      message: context.l10n.couldNotOpenLink,
+      backgroundColor: Colors.red,
+    );
+  }
+
+  Future<void> _onUpgradePressed({
+    required SubscriptionPlanType plan,
+    required int planIndex,
+  }) async {
+    final period = _isYearlyByPlan[planIndex]
+        ? SubscriptionBillingPeriod.yearly
+        : SubscriptionBillingPeriod.monthly;
+
+    final purchased = await SubscriptionService.purchase(
+      plan: plan,
+      period: period,
+    );
+
+    if (!mounted) return;
+
+    if (purchased) {
+      await _loadCurrentPlan();
+      return;
+    }
+
+    AppSnackBar.show(
+      context: context,
+      message: context.l10n.subscriptionPurchaseComingSoon,
+      backgroundColor: AppColors.primary,
+    );
   }
 
   @override
@@ -45,14 +102,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         leadingWidth: 72.w,
         titleSpacing: 8.w,
         leading: Padding(
-            padding: EdgeInsets.only(left: 24.w),
-            child: GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                    decoration: const BoxDecoration(
-                        color: Color(0xFFF3F4F6), shape: BoxShape.circle),
-                    child: Icon(Icons.arrow_back, size: 22.sp,
-                        color: const Color(0xFF364153))))),
+          padding: EdgeInsets.only(left: 24.w),
+          child: GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Color(0xFFF3F4F6),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.arrow_back,
+                size: 22.sp,
+                color: const Color(0xFF364153),
+              ),
+            ),
+          ),
+        ),
         title: Text(l10n.subscription, style: AppTextStyles.heading),
         bottom: TabBar(
           isScrollable: true,
@@ -74,6 +139,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         controller: _tabController,
         children: [
           _buildPlanTab(
+            planIndex: 0,
+            plan: SubscriptionPlanType.noAds,
             features: [
               l10n.subscriptionFeatureInvitationSystem,
               l10n.subscriptionFeatureEventCreation,
@@ -81,18 +148,21 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               l10n.subscriptionFeatureStandardNotifications,
               l10n.subscriptionFeatureAdFree,
             ],
-            yearlyPrice: '249.99₺ / yıl',
-            monthlyPrice: '24.99₺ / ay',
-            buttonLabel: l10n.upgradeToNoAds),
+            yearlyPrice: l10n.subscriptionNoAdsYearlyPrice,
+            monthlyPrice: l10n.subscriptionNoAdsMonthlyPrice,
+            buttonLabel: l10n.upgradeToNoAds,
+          ),
           _buildPlanTab(
+            planIndex: 1,
+            plan: SubscriptionPlanType.premium,
             features: [
               l10n.hadikidNoAds,
               l10n.liveTracking,
               l10n.subscriptionFeatureAddedNotification,
               l10n.subscriptionFeatureAddedMessaging,
             ],
-            yearlyPrice: '799.99₺ / yıl',
-            monthlyPrice: '74.99₺ / ay',
+            yearlyPrice: l10n.subscriptionPremiumYearlyPrice,
+            monthlyPrice: l10n.subscriptionPremiumMonthlyPrice,
             buttonLabel: l10n.upgradeToPremium,
           ),
         ],
@@ -101,12 +171,18 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   }
 
   Widget _buildPlanTab({
+    required int planIndex,
+    required SubscriptionPlanType plan,
     required List<String> features,
     required String yearlyPrice,
     required String monthlyPrice,
     required String buttonLabel,
   }) {
     final l10n = context.l10n;
+    final isYearly = _isYearlyByPlan[planIndex];
+    final currentPlanLabel = _isLoadingPlan
+        ? '--'
+        : SubscriptionService.currentPlanLabel(l10n, _currentPlan);
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(20.w),
@@ -114,95 +190,57 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(height: 4.h),
-          ...features.map((f) => Padding(
-            padding: EdgeInsets.only(bottom: 20.h),
-            child: Row(
-              children: [
-                SvgPicture.asset(
-                    'assets/icons/tick.svg', width: 24.sp, height: 24.sp,
-                    colorFilter: const ColorFilter.mode(Color(0xFF3B8677), BlendMode.srcIn)),
-                SizedBox(width: 12.w),
-                Text(f, style: AppTextStyles.social.copyWith(color:const Color(0xFF0C0C0C))),
-              ],
+          ...features.map(
+            (feature) => Padding(
+              padding: EdgeInsets.only(bottom: 20.h),
+              child: Row(
+                children: [
+                  SvgPicture.asset(
+                    'assets/icons/tick.svg',
+                    width: 24.sp,
+                    height: 24.sp,
+                    colorFilter: const ColorFilter.mode(
+                      Color(0xFF3B8677),
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: Text(
+                      feature,
+                      style: AppTextStyles.social.copyWith(
+                        color: const Color(0xFF0C0C0C),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          )),
+          ),
           SizedBox(height: 20.h),
-          Text(l10n.subscriptionBillingDescription,
-            style: AppTextStyles.social.copyWith(color:const Color(0xFF424242))),
+          Text(
+            l10n.subscriptionBillingDescription,
+            style: AppTextStyles.social.copyWith(
+              color: const Color(0xFF424242),
+            ),
+          ),
           SizedBox(height: 32.h),
           Row(
             children: [
-              // ── Yearly Container ──
               Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => _isYearly = true),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 32.h),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFCFCFC),
-                      borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(
-                        color: _isYearly ? AppColors.primary : const Color(0xFFE0E0E0),
-                        width: _isYearly ? 2 : 1,
-                      ),
-                      boxShadow: _isYearly ? [
-                        BoxShadow(
-                          color: const Color(0xFF3E9987).withValues(alpha: 0.15),
-                          offset: const Offset(2, 4),
-                          blurRadius: 20,
-                          spreadRadius: 0,
-                        )
-                      ] : [],
-                    ),
-                    child: Center(
-                      child: Text(
-                        yearlyPrice,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.social.copyWith(
-                          color: const Color(0xFF0C0C0C),
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                  ),
+                child: _billingOption(
+                  price: yearlyPrice,
+                  selected: isYearly,
+                  onTap: () => setState(() => _isYearlyByPlan[planIndex] = true),
                 ),
               ),
-
               SizedBox(width: 16.w),
-
-              // ── Monthly Container ──
               Expanded(
-                child: GestureDetector(
-                  onTap: () => setState(() => _isYearly = false),
-                  child: Container(
-                    padding: EdgeInsets.symmetric(vertical: 32.h),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFCFCFC),
-                      borderRadius: BorderRadius.circular(8.r),
-                      border: Border.all(
-                        color: !_isYearly ? AppColors.primary : const Color(0xFFE0E0E0),
-                        width: !_isYearly ? 2 : 1,
-                      ),
-                      boxShadow: !_isYearly ? [
-                        BoxShadow(
-                          color: const Color(0xFF3E9987).withValues(alpha: 0.15),
-                          offset: const Offset(2, 4),
-                          blurRadius: 20,
-                          spreadRadius: 0,
-                        )
-                      ] : [],
-                    ),
-                    child: Center(
-                      child: Text(
-                        monthlyPrice,
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.social.copyWith(
-                          color: const Color(0xFF0C0C0C),
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ),
-                  ),
+                child: _billingOption(
+                  price: monthlyPrice,
+                  selected: !isYearly,
+                  onTap: () =>
+                      setState(() => _isYearlyByPlan[planIndex] = false),
                 ),
               ),
             ],
@@ -210,30 +248,72 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           SizedBox(height: 40.h),
           PrimaryButton(
             text: buttonLabel,
-            textColor:const Color(0xFFFCFCFC),
+            textColor: const Color(0xFFFCFCFC),
             height: 56.h,
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const PaymentScreen()),
+            onPressed: () => _onUpgradePressed(
+              plan: plan,
+              planIndex: planIndex,
             ),
           ),
           SizedBox(height: 20.h),
           Center(
             child: Text(
-              l10n.currentlyUsingFree,
+              currentPlanLabel,
               textAlign: TextAlign.center,
-              style: AppTextStyles.title.copyWith(color: const Color(0xFF424242)),
+              style: AppTextStyles.title.copyWith(
+                color: const Color(0xFF424242),
+              ),
             ),
           ),
           SizedBox(height: 20.h),
           PrimaryButton(
             text: l10n.packageDetailPage,
-            textColor:const Color(0xFFFCFCFC),
+            textColor: const Color(0xFFFCFCFC),
             isUnderlined: true,
             height: 56.h,
-            onPressed: () {},
+            onPressed: _launchPackageDetailPage,
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _billingOption({
+    required String price,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.symmetric(vertical: 32.h, horizontal: 8.w),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFCFCFC),
+          borderRadius: BorderRadius.circular(8.r),
+          border: Border.all(
+            color: selected ? AppColors.primary : const Color(0xFFE0E0E0),
+            width: selected ? 2 : 1,
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFF3E9987).withValues(alpha: 0.15),
+                    offset: const Offset(2, 4),
+                    blurRadius: 20,
+                  ),
+                ]
+              : [],
+        ),
+        child: Center(
+          child: Text(
+            price,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.social.copyWith(
+              color: const Color(0xFF0C0C0C),
+              fontWeight: FontWeight.w400,
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -8,7 +8,6 @@ import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
-import '../../core/app_storage.dart';
 import '../../data/app_data.dart';
 import '../../models/child_model.dart';
 import '../../services/child_service.dart';
@@ -47,106 +46,107 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
     if (picked != null) setState(() => _photoPath = picked.path);
   }
 
-  void _addChild() async {
-    final token = await AppStorage.getAccessToken();
-    print('TOKEN: $token');
+  Future<void> _addChild() async {
+    final l10n = context.l10n;
+
     if (_nameCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: context.l10n.validationEnterChildName, backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: l10n.validationEnterChildName, backgroundColor: Colors.red);
       return;
     }
     if (_schoolCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: context.l10n.validationEnterSchoolName, backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: l10n.validationEnterSchoolName, backgroundColor: Colors.red);
       return;
     }
     if (_gradeCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: context.l10n.validationEnterChildGrade, backgroundColor: Colors.red);
+      AppSnackBar.show(context: context, message: l10n.validationEnterChildGrade, backgroundColor: Colors.red);
       return;
     }
 
+    if (!mounted) return;
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => const Center(child: CircularProgressIndicator()),
+      builder: (_) => const Center(child: CircularProgressIndicator()),
     );
 
-    // ১. photo থাকলে আগে upload
-    String? photoId;
-    if (_photoPath != null) {
-      final uploadRes = await ChildService.uploadPhoto(_photoPath!);
-      if (uploadRes['success'] == true) {
-        photoId = (uploadRes['data'] as List?)?.first?['id'];
-      }
-    }
-
-    // ২. create বা update
-    Map<String, dynamic> response;
-
-    print('SENDING: name=${_nameCtrl.text.trim()}, school=${_schoolCtrl.text.trim()}, grade=${_gradeCtrl.text.trim()}, relationship=${_selectedRelationship.displayName.toUpperCase().replaceAll(' ', '_')}');
-
-    if (_isEditMode && _editingChildId != null) {
-      response = await ChildService.updateChild(
-        childId: _editingChildId!,
-        name: _nameCtrl.text.trim(),
-        schoolName: _schoolCtrl.text.trim(),
-        grade: _gradeCtrl.text.trim(),
-        relationship: _selectedRelationship.displayName,
-        photoId: photoId,
-      );
-    } else {
-      response = await ChildService.createChild(
-        name: _nameCtrl.text.trim(),
-        schoolName: _schoolCtrl.text.trim(),
-        grade: _gradeCtrl.text.trim(),
-        relationship: _selectedRelationship.displayName,
-        photoId: photoId,
-      );
-    }
-
-    if (!mounted) return;
-    context.pop();
-
-    print('RESPONSE: $response');
-
-    if (response['success'] == true) {
-      final childData = response['data'] as Map<String, dynamic>;
-      final newChild = ChildModel.fromJson(childData);
-
-      setState(() {
-        if (_isEditMode && _editingChildId != null) {
-          final index = _children.indexWhere((c) => c.id == _editingChildId);
-          if (index != -1) _children[index] = newChild;
-          final currentList = List<ChildModel>.from(AppData().children.value);
-          final appIndex = currentList.indexWhere((c) => c.id == _editingChildId);
-          if (appIndex != -1) currentList[appIndex] = newChild;
-          AppData().children.value = currentList;
-
-        } else {
-          _children.add(newChild);
-          final currentList = List<ChildModel>.from(AppData().children.value);
-          currentList.add(newChild);
-          AppData().children.value = currentList;
+    try {
+      String? photoId;
+      if (_photoPath != null) {
+        final uploadRes = await ChildService.uploadPhoto(_photoPath!);
+        if (!mounted) return;
+        if (uploadRes['success'] == true) {
+          photoId = (uploadRes['data'] as List?)?.first?['id'];
         }
-        _showForm = false;
-        _isEditMode = false;
-        _editingChildId = null;
-        _nameCtrl.clear();
-        _schoolCtrl.clear();
-        _gradeCtrl.clear();
-        _photoPath = null;
-        _selectedRelationship = ChildRelationshipType.mother;
-      });
+      }
 
-      AppSnackBar.show(
-        context: context,
-        message: _isEditMode ? context.l10n.childUpdatedSuccess : context.l10n.childAddedSuccess,
-        backgroundColor: Colors.green,
-      );
-    } else {
-      AppSnackBar.show(
-        context: context,
-        message: response['message'] ?? context.l10n.operationFailed,
-        backgroundColor: Colors.red,
-      );
+      final Map<String, dynamic> response;
+
+      if (_isEditMode && _editingChildId != null) {
+        response = await ChildService.updateChild(
+          childId: _editingChildId!,
+          name: _nameCtrl.text.trim(),
+          schoolName: _schoolCtrl.text.trim(),
+          grade: _gradeCtrl.text.trim(),
+          relationship: _selectedRelationship.displayName,
+          photoId: photoId,
+        );
+      } else {
+        response = await ChildService.createChild(
+          name: _nameCtrl.text.trim(),
+          schoolName: _schoolCtrl.text.trim(),
+          grade: _gradeCtrl.text.trim(),
+          relationship: _selectedRelationship.displayName,
+          photoId: photoId,
+        );
+      }
+
+      if (!mounted) return;
+
+      if (response['success'] == true) {
+        final childData = response['data'] as Map<String, dynamic>;
+        final newChild = ChildModel.fromJson(childData);
+        final wasEditMode = _isEditMode;
+
+        setState(() {
+          if (_isEditMode && _editingChildId != null) {
+            final index = _children.indexWhere((c) => c.id == _editingChildId);
+            if (index != -1) _children[index] = newChild;
+            final currentList = List<ChildModel>.from(AppData().children.value);
+            final appIndex = currentList.indexWhere((c) => c.id == _editingChildId);
+            if (appIndex != -1) currentList[appIndex] = newChild;
+            AppData().children.value = currentList;
+          } else {
+            _children.add(newChild);
+            final currentList = List<ChildModel>.from(AppData().children.value);
+            currentList.add(newChild);
+            AppData().children.value = currentList;
+          }
+          _showForm = false;
+          _isEditMode = false;
+          _editingChildId = null;
+          _nameCtrl.clear();
+          _schoolCtrl.clear();
+          _gradeCtrl.clear();
+          _photoPath = null;
+          _selectedRelationship = ChildRelationshipType.mother;
+        });
+
+        AppSnackBar.show(
+          context: context,
+          message: wasEditMode ? l10n.childUpdatedSuccess : l10n.childAddedSuccess,
+          backgroundColor: Colors.green,
+        );
+      } else {
+        AppSnackBar.show(
+          context: context,
+          message: response['message'] ?? l10n.operationFailed,
+          backgroundColor: Colors.red,
+        );
+      }
+    } finally {
+      if (mounted) {
+        Navigator.of(context, rootNavigator: true).pop();
+      }
     }
   }
 
@@ -274,22 +274,25 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
     return ListView.separated(
       itemCount: _children.length,
       separatorBuilder: (_, __) => SizedBox(height: 12.h),
-      itemBuilder: (context, i) {
+      itemBuilder: (_, i) {
         return ChildCard(
           child: _children[i],
           onDelete: () async {
+            final l10n = context.l10n;
             final response = await ChildService.deleteChild(_children[i].id);
+            if (!mounted) return;
+
             if (response['success'] == true) {
               setState(() => _children.removeAt(i));
               AppSnackBar.show(
                 context: context,
-                message: context.l10n.childRemoved,
+                message: l10n.childRemoved,
                 backgroundColor: Colors.green,
               );
             } else {
               AppSnackBar.show(
                 context: context,
-                message: response['message'] ?? context.l10n.failedToDelete,
+                message: response['message'] ?? l10n.failedToDelete,
                 backgroundColor: Colors.red,
               );
             }

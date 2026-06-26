@@ -1127,9 +1127,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get subscription => 'Abonelik';
 
   @override
-  String get payments => 'Ödemeler';
-
-  @override
   String get frequentlyAskedQuestions => 'Sıkça Sorulan Sorular';
 
   @override
@@ -1546,21 +1543,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get currentlyUsingFree =>
       'Şu anda HadiKid Ücretsiz sürümünü kullanıyorsunuz';
-
-  @override
-  String get cardHolder => 'Kart Sahibi';
-
-  @override
-  String get cardNumber => 'Kart Numarası';
-
-  @override
-  String get cardExpiry => 'AA/YY';
-
-  @override
-  String get cardCvv => 'CVV';
-
-  @override
-  String get cardSavedSuccess => 'Kart başarıyla kaydedildi';
 
   @override
   String get validationEnterChildName => 'Lütfen çocuğun adını girin';
@@ -2010,6 +1992,25 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get packageDetailPage => 'Paket Detay Sayfası';
+
+  @override
+  String get subscriptionNoAdsYearlyPrice => '249.99₺ / yıl';
+
+  @override
+  String get subscriptionNoAdsMonthlyPrice => '24.99₺ / ay';
+
+  @override
+  String get subscriptionPremiumYearlyPrice => '799.99₺ / yıl';
+
+  @override
+  String get subscriptionPremiumMonthlyPrice => '74.99₺ / ay';
+
+  @override
+  String get subscriptionPurchaseComingSoon =>
+      'Uygulama içi abonelik satın alma yakında App Store ve Google Play üzerinden kullanılabilir olacak.';
+
+  @override
+  String get couldNotOpenLink => 'Bağlantı açılamadı';
 
   @override
   String reviewsReceivedCount(int count) {

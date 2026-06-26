@@ -11,9 +11,7 @@ class NearbyFamiliesService {
     if (search != null && search.isNotEmpty) {
       endpoint += '&search=${Uri.encodeComponent(search)}';
     }
-    print('>>> CALLING: $endpoint');
     final result = await CustomHttp.get(endpoint, withAuth: true);
-    print('>>> RESPONSE: $result');
     return result;
   }
 

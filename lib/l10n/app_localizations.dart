@@ -2216,12 +2216,6 @@ abstract class AppLocalizations {
   /// **'Subscription'**
   String get subscription;
 
-  /// No description provided for @payments.
-  ///
-  /// In en, this message translates to:
-  /// **'Payments'**
-  String get payments;
-
   /// No description provided for @frequentlyAskedQuestions.
   ///
   /// In en, this message translates to:
@@ -2977,36 +2971,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'re currently using HadiKid Free'**
   String get currentlyUsingFree;
-
-  /// No description provided for @cardHolder.
-  ///
-  /// In en, this message translates to:
-  /// **'Card Holder'**
-  String get cardHolder;
-
-  /// No description provided for @cardNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Card Number'**
-  String get cardNumber;
-
-  /// No description provided for @cardExpiry.
-  ///
-  /// In en, this message translates to:
-  /// **'MM/YY'**
-  String get cardExpiry;
-
-  /// No description provided for @cardCvv.
-  ///
-  /// In en, this message translates to:
-  /// **'CVV'**
-  String get cardCvv;
-
-  /// No description provided for @cardSavedSuccess.
-  ///
-  /// In en, this message translates to:
-  /// **'Card saved successfully'**
-  String get cardSavedSuccess;
 
   /// No description provided for @validationEnterChildName.
   ///
@@ -3817,6 +3781,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Package Detail Page'**
   String get packageDetailPage;
+
+  /// No description provided for @subscriptionNoAdsYearlyPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'249.99₺ / year'**
+  String get subscriptionNoAdsYearlyPrice;
+
+  /// No description provided for @subscriptionNoAdsMonthlyPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'24.99₺ / month'**
+  String get subscriptionNoAdsMonthlyPrice;
+
+  /// No description provided for @subscriptionPremiumYearlyPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'799.99₺ / year'**
+  String get subscriptionPremiumYearlyPrice;
+
+  /// No description provided for @subscriptionPremiumMonthlyPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'74.99₺ / month'**
+  String get subscriptionPremiumMonthlyPrice;
+
+  /// No description provided for @subscriptionPurchaseComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app subscription purchase will be available soon through the App Store and Google Play.'**
+  String get subscriptionPurchaseComingSoon;
+
+  /// No description provided for @couldNotOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open link'**
+  String get couldNotOpenLink;
 
   /// No description provided for @reviewsReceivedCount.
   ///

@@ -50,7 +50,6 @@ class PlacesService {
       final status = data['status']?.toString() ?? '';
 
       if (status != 'OK' && status != 'ZERO_RESULTS') {
-        print('Places autocomplete error: $status → ${data['error_message']}');
         return [];
       }
 
@@ -63,8 +62,7 @@ class PlacesService {
       )
           .where((p) => p.placeId.isNotEmpty && p.description.isNotEmpty)
           .toList();
-    } catch (e) {
-      print('Places autocomplete exception: $e');
+    } catch (_) {
       return [];
     }
   }
@@ -85,7 +83,6 @@ class PlacesService {
       final status = data['status']?.toString() ?? '';
 
       if (status != 'OK') {
-        print('Place details error: $status → ${data['error_message']}');
         return null;
       }
 
@@ -150,8 +147,7 @@ class PlacesService {
         country: country,
         zipCode: zipCode,
       );
-    } catch (e) {
-      print('Place details exception: $e');
+    } catch (_) {
       return null;
     }
   }

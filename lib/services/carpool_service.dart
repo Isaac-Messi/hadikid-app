@@ -69,17 +69,12 @@ class CarpoolService {
       body['inviteId'] = inviteId;
     }
 
-    print('>>> CarpoolService.acceptInvite');
-    print('  POST /carpools/invites/$carpoolId/accept');
-    print('  body: $body');
-
     final result = await CustomHttp.post(
       '/carpools/invites/$carpoolId/accept',
       body: body,
       withAuth: true,
     );
 
-    print('>>> CarpoolService.acceptInvite response: $result');
     return result;
   }
 

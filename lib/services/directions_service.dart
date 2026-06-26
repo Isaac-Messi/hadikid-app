@@ -45,10 +45,7 @@ class DirectionsService {
         }),
       );
 
-      print('Routes API status: ${response.statusCode}');
-
       if (response.statusCode != 200) {
-        print('Routes API error: ${response.body}');
         return [];
       }
 
@@ -60,7 +57,6 @@ class DirectionsService {
 
       final detailedPoints = _extractDetailedRoute(route);
       if (detailedPoints.isNotEmpty) {
-        print('Routes API detailed points: ${detailedPoints.length}');
         return detailedPoints;
       }
 
@@ -69,10 +65,8 @@ class DirectionsService {
       if (encoded.isEmpty) return [];
 
       final points = _decodePolyline(encoded);
-      print('Routes API overview points: ${points.length}');
       return points;
-    } catch (e) {
-      print('Routes API exception: $e');
+    } catch (_) {
       return [];
     }
   }

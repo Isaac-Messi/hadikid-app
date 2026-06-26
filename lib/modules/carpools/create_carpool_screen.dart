@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/place_picker_map_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
@@ -267,12 +266,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
   }
 
   Future<void> _submitCarpool() async {
-    print('========== SUBMIT CARPOOL START ==========');
-    print('IS EDITING: $_isEditing');
-    print('CARPOOL ID: $_carpoolId');
-
     if (_titleCtrl.text.trim().isEmpty) {
-      print('BLOCKED: title empty');
       AppSnackBar.show(
         context: context,
         message: context.l10n.pleaseEnterCarpoolTitle,
@@ -286,9 +280,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       data: _pickupData,
       fieldLabel: context.l10n.pickupLocationLower,
     )) {
-      print('BLOCKED: pickup validation failed');
-      print('PICKUP TEXT: ${_pickupCtrl.text}');
-      print('PICKUP DATA: $_pickupData');
       return;
     }
 
@@ -297,9 +288,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       data: _dropoffData,
       fieldLabel: context.l10n.destination,
     )) {
-      print('BLOCKED: destination validation failed');
-      print('DEST TEXT: ${_destCtrl.text}');
-      print('DROPOFF DATA: $_dropoffData');
       return;
     }
 
@@ -307,10 +295,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       if (_selectedDate.isEmpty ||
           _selectedStartTime.isEmpty ||
           _selectedArrivalTime.isEmpty) {
-        print('BLOCKED: date/time missing');
-        print(
-          'DATE: $_selectedDate | START: $_selectedStartTime | ARRIVAL: $_selectedArrivalTime',
-        );
         AppSnackBar.show(
           context: context,
           message: context.l10n.pleaseSelectDateAndTimes,
@@ -319,7 +303,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         return;
       }
       if (_selectedSchedule.isEmpty) {
-        print('BLOCKED: schedule empty');
         AppSnackBar.show(
           context: context,
           message: context.l10n.pleaseSelectSchedule,
@@ -328,7 +311,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         return;
       }
       if (_selectedChildren.isEmpty) {
-        print('BLOCKED: no child selected');
         AppSnackBar.show(
           context: context,
           message: context.l10n.pleaseSelectAtLeastOneChild,
@@ -337,7 +319,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         return;
       }
       if (_selectedSchedule == 'Custom' && _selectedDays.isEmpty) {
-        print('BLOCKED: custom schedule but no days');
         AppSnackBar.show(
           context: context,
           message: context.l10n.pleaseSelectCustomDays,
@@ -348,7 +329,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     }
 
     if (_isEditing && (_carpoolId == null || _carpoolId!.isEmpty)) {
-      print('BLOCKED: carpool id missing in edit mode');
       AppSnackBar.show(
         context: context,
         message: context.l10n.carpoolIdNotFound,
@@ -392,16 +372,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       invitedParents: _invitedParents,
     );
 
-    print('========== REQUEST BODY ==========');
-    print('PICKUP DATA: $_pickupData');
-    print('DROPOFF DATA: $_dropoffData');
-    print('SELECTED CHILDREN: $_selectedChildren');
-    print('INITIAL INVITED IDS: $_initialInvitedUserIds');
-    print('NEW MEMBER IDS: $newMemberIds');
-    print('INVITED PARENTS: ${_invitedParents.map((p) => p.userId).toList()}');
-    print('BODY JSON:\n${const JsonEncoder.withIndent('  ').convert(body)}');
-    print('==================================');
-
     final result = _isEditing
         ? await CarpoolService.updateCarpool(
       carpoolId: _carpoolId!,
@@ -411,13 +381,6 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
 
     if (!mounted) return;
     setState(() => _isSubmitting = false);
-
-    print('========== API RESPONSE ==========');
-    print('SUCCESS: ${result['success']}');
-    print('MESSAGE: ${result['message']}');
-    print('ERRORS: ${result['errors']}');
-    print('FULL RESULT: $result');
-    print('==================================');
 
     if (result['success'] == true) {
       AppSnackBar.show(
