@@ -46,16 +46,24 @@ final appRouter = GoRouter(
     final bool loggedIn = token != null && token.isNotEmpty;
 
     final bool isSplash = state.uri.toString() == AppRoutes.splash;
-    final bool isAuthRoute = state.uri.toString() == AppRoutes.signIn ||
+    final bool isPublicRoute = state.uri.toString() == AppRoutes.signIn ||
+        state.uri.toString() == AppRoutes.signUp ||
+        state.uri.toString() == AppRoutes.welcome ||
+        state.uri.toString() == AppRoutes.explore ||
+        state.uri.toString() == AppRoutes.howItWorks ||
+        state.uri.toString() == AppRoutes.otp ||
+        state.uri.toString() == AppRoutes.forgotPassword;
+
+    final bool isLoggedOutEntryRoute = state.uri.toString() == AppRoutes.signIn ||
         state.uri.toString() == AppRoutes.signUp ||
         state.uri.toString() == AppRoutes.welcome;
 
-    if (loggedIn && (isSplash || isAuthRoute)) {
+    if (loggedIn && (isSplash || isLoggedOutEntryRoute)) {
       AppData().fetchInitialCount();
       return AppRoutes.home;
     }
 
-    if (!loggedIn && !isSplash && !isAuthRoute && state.uri.toString() != AppRoutes.otp && state.uri.toString() != AppRoutes.forgotPassword) {
+    if (!loggedIn && !isSplash && !isPublicRoute) {
       return AppRoutes.welcome;
     }
 

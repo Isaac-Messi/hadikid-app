@@ -4,12 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
 
 class ExploreScreen extends StatelessWidget {
   const ExploreScreen({super.key});
+
+  static const String _supportDestekUrl = 'https://hadikid.com/destek.html';
+
+  Future<void> _launchSupportUrl() async {
+    final uri = Uri.parse(_supportDestekUrl);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+  }
 
   List<(String, String)> _menuItems(BuildContext context) => [
     (context.l10n.exploreMenuHomeTitle, context.l10n.exploreMenuHomeDesc),
@@ -47,12 +57,22 @@ class ExploreScreen extends StatelessWidget {
                       SizedBox(height: 12.h),
                       RichText(
                         text: TextSpan(
-                          style:AppTextStyles.medium,
+                          style: AppTextStyles.medium,
                           children: [
                             TextSpan(text: context.l10n.exploreSupportPrefix),
-                            TextSpan(
-                              text: context.l10n.support,
-                              style:AppTextStyles.medium.copyWith(color: AppColors.primary,decoration: TextDecoration.underline),
+                            WidgetSpan(
+                              alignment: PlaceholderAlignment.baseline,
+                              baseline: TextBaseline.alphabetic,
+                              child: GestureDetector(
+                                onTap: _launchSupportUrl,
+                                child: Text(
+                                  context.l10n.hadikidSupport,
+                                  style: AppTextStyles.medium.copyWith(
+                                    color: AppColors.primary,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
                             ),
                             TextSpan(text: context.l10n.exploreSupportSuffix),
                           ],

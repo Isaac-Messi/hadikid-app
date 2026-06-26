@@ -521,7 +521,7 @@ abstract class AppLocalizations {
   /// No description provided for @emergencyUniversal.
   ///
   /// In en, this message translates to:
-  /// **'Emergency Services'**
+  /// **'112 Emergency Hotline'**
   String get emergencyUniversal;
 
   /// No description provided for @emergencyPolice.
@@ -1706,6 +1706,12 @@ abstract class AppLocalizations {
   /// **'Driver phone number not available'**
   String get driverPhoneNotAvailable;
 
+  /// No description provided for @phoneNumberNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone number not available'**
+  String get phoneNumberNotAvailable;
+
   /// No description provided for @couldNotOpenPhoneDialer.
   ///
   /// In en, this message translates to:
@@ -2869,6 +2875,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call Support'**
   String get callSupport;
+
+  /// No description provided for @additionalSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Additional Support'**
+  String get additionalSupport;
+
+  /// No description provided for @hadikidSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'HadiKid Support'**
+  String get hadikidSupport;
 
   /// No description provided for @legalInformation.
   ///

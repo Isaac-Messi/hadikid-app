@@ -1,8 +1,6 @@
 import 'dart:async';
-
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/l10n_extension.dart';
-import 'package:carpooling/core/system_emergency_contacts.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -160,6 +158,8 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
           ..._carpoolData,
           'pickup': data['pickup'] ?? _carpoolData['pickup'],
           'dropoff': data['dropoff'] ?? _carpoolData['dropoff'],
+          'members': members,
+          'driverId': data['driverId'],
         };
         if (apiChildren.isNotEmpty) {
           _children = apiChildren;
@@ -307,135 +307,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   }
 
   void _onEmergencyTap() {
-    _showEmergencyContactsSheet();
-  }
-
-  void _showEmergencyContactsSheet() {
-    final l10n = context.l10n;
-    final contacts = SystemEmergencyContacts.numbers;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (sheetContext) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.55,
-          minChildSize: 0.35,
-          maxChildSize: 0.85,
-          builder: (_, scrollController) {
-            return SafeArea(
-              child: ListView(
-                controller: scrollController,
-                padding: EdgeInsets.fromLTRB(24.w, 16.h, 24.w, 16.h),
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40.w,
-                      height: 4.h,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE5E7EB),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  Text(l10n.emergency, style: AppTextStyles.heading),
-                  SizedBox(height: 4.h),
-                  Text(
-                    l10n.selectContactToCall,
-                    style: AppTextStyles.school.copyWith(
-                      color: const Color(0xFF6A7282),
-                    ),
-                  ),
-                  SizedBox(height: 16.h),
-                  ...List.generate(contacts.length, (index) {
-                    final contact = contacts[index];
-                    final label = contact.id.label(l10n);
-
-                    return Padding(
-                      padding: EdgeInsets.only(
-                        bottom: index < contacts.length - 1 ? 8.h : 0,
-                      ),
-                      child: Material(
-                        color: const Color(0xFFF9FAFB),
-                        borderRadius: BorderRadius.circular(14.r),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(14.r),
-                          onTap: () async {
-                            Navigator.pop(sheetContext);
-                            await _dialPhone(contact.phone);
-                          },
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.w,
-                              vertical: 14.h,
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 40.w,
-                                  height: 40.w,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFFEE2E2),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: SvgPicture.asset(
-                                    'assets/icons/phone_outlined.svg',
-                                    width: 20.sp,
-                                    height: 20.sp,
-                                    colorFilter: const ColorFilter.mode(
-                                      Color(0xFFDC2626),
-                                      BlendMode.srcIn,
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(width: 12.w),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        label,
-                                        style: AppTextStyles.name.copyWith(
-                                          color: const Color(0xFF101828),
-                                        ),
-                                      ),
-                                      SizedBox(height: 2.h),
-                                      Text(
-                                        contact.phone,
-                                        style: AppTextStyles.medium.copyWith(
-                                          color: const Color(0xFFDC2626),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.chevron_right,
-                                  size: 20.sp,
-                                  color: const Color(0xFF99A1AF),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
+    _dialPhone('112');
   }
 
   Map<String, double>? _readCoords(dynamic location) {

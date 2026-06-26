@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/app_storage.dart';
 import '../../services/conversation_service.dart';
@@ -22,10 +23,12 @@ class HelpSupportScreen extends StatefulWidget {
 class _HelpSupportScreenState extends State<HelpSupportScreen> {
   final _reportCtrl = TextEditingController();
   int? _expandedFaq;
+  final Future<String> _appVersionFuture = _loadAppVersionLabel();
 
-
-  static const String _supportPhone = '112';
   static const String _supportEmail = 'hey@hadikid.com';
+  static const String _supportDestekUrl = 'https://hadikid.com/destek.html';
+  static const String _privacyPolicyUrl = 'https://hadikid.com/gizlilik-politikasi.html';
+  static const String _termsUrl = 'https://hadikid.com/hizmet-sartlari.html';
 
   List<Map<String, String>> _faqs(BuildContext context) {
     final l10n = context.l10n;
@@ -35,6 +38,15 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       {'q': l10n.faqDriverAssignmentQuestion, 'a': l10n.faqDriverAssignmentAnswer},
       {'q': l10n.faqTrackingQuestion, 'a': l10n.faqTrackingAnswer},
     ];
+  }
+
+  static Future<String> _loadAppVersionLabel() async {
+    try {
+      final info = await PackageInfo.fromPlatform();
+      final version = info.version.trim();
+      if (version.isNotEmpty) return version;
+    } catch (_) {}
+    return '--';
   }
 
   @override
@@ -106,23 +118,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     );
   }
 
-
-  Future<void> _callSupport() async {
-    final cleaned = _supportPhone.replaceAll(RegExp(r'[^\d+]'), '');
-    final uri = Uri(scheme: 'tel', path: cleaned);
-
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-      return;
-    }
-
-    if (!mounted) return;
-    AppSnackBar.show(
-      context: context,
-      message: context.l10n.couldNotOpenPhoneDialer,
-      backgroundColor: Colors.red,
-    );
-  }
 
   Future<void> _emailSupport() async {
     final uri = Uri(
@@ -338,9 +333,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         if (i == 3) ...[
                           SizedBox(height: 6.h),
                           GestureDetector(
-                            onTap: () => _launchUrl('https://hadikid.com/destek.html'),
+                            onTap: () => _launchUrl(_supportDestekUrl),
                             child: Text(
-                              'https://hadikid.com/destek.html',
+                              l10n.hadikidSupport,
                               style: AppTextStyles.medium.copyWith(
                                 color: AppColors.primary,
                                 decoration: TextDecoration.underline,
@@ -424,12 +419,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           SizedBox(height: 12.19.h),
 
           _contactCard(
-            svgPath: 'assets/icons/phone_outlined.svg',
+            svgPath: 'assets/icons/description_outlined.svg',
             iconColor: const Color(0xFF009966),
             bgColor: const Color(0xFFECFDF5),
-            title: l10n.callSupport,
-            sub: _supportPhone,
-            onTap: _callSupport,
+            title: l10n.additionalSupport,
+            sub: l10n.hadikidSupport,
+            onTap: () => _launchUrl(_supportDestekUrl),
           ),
         ],
       ),
@@ -479,9 +474,20 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   Widget _buildLegal() {
     final l10n = context.l10n;
     final items = [
-      {'svg': 'assets/icons/privacy.svg', 'id': LegalDocumentScreen.privacyPolicyId, 'label': l10n.privacyPolicy},
-      {'svg': 'assets/icons/description_outlined.svg', 'id': LegalDocumentScreen.termsOfServiceId, 'label': l10n.termsOfService},
-      {'svg': 'assets/icons/carpool_outlined.svg', 'id': LegalDocumentScreen.communityGuidelinesId, 'label': l10n.communityGuidelines},
+      {
+        'svg': 'assets/icons/privacy.svg',
+        'label': l10n.privacyPolicy,
+        'url': _privacyPolicyUrl,
+      },
+      {
+        'svg': 'assets/icons/description_outlined.svg',
+        'label': l10n.termsOfService,
+        'url': _termsUrl,
+      },
+      {
+        'svg': 'assets/icons/carpool_outlined.svg',
+        'label': l10n.communityGuidelines,
+      },
     ];
 
     return Container(
@@ -526,14 +532,19 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               children: [
                 InkWell(
                   borderRadius: BorderRadius.circular(8.r),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => LegalDocumentScreen(
-                        documentId: item['id'] as String,
+                  onTap: () {
+                    final url = item['url'] as String?;
+                    if (url != null) {
+                      _launchUrl(url);
+                      return;
+                    }
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const LegalDocumentScreen(),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 12,vertical: 12.h),
                     child: Row(
@@ -689,16 +700,18 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             ],
           ),
           SizedBox(height: 16.25.h),
-
-          //  App Version row
-          _infoRow(l10n.appVersion, '2.4.1'),
+          FutureBuilder<String>(
+            future: _appVersionFuture,
+            builder: (context, snapshot) {
+              return _infoRow(
+                l10n.appVersion,
+                snapshot.data ?? '--',
+              );
+            },
+          ),
           SizedBox(height: 12.19.h),
-
-          //  Last Updated row
           _infoRow(l10n.lastUpdated, 'May 10, 2026'),
           SizedBox(height: 12.19.h),
-
-          //  Up to date button
           InkWell(
             onTap: () {
               AppSnackBar.show(
@@ -720,14 +733,21 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SvgPicture.asset(
-                      'assets/icons/up_to_date.svg',
-                      width: 10.sp,
-                      height: 10.sp,
-                      colorFilter: const ColorFilter.mode(Color(0xFF007A55), BlendMode.srcIn)),
+                    'assets/icons/up_to_date.svg',
+                    width: 10.sp,
+                    height: 10.sp,
+                    colorFilter: const ColorFilter.mode(
+                      Color(0xFF007A55),
+                      BlendMode.srcIn,
+                    ),
+                  ),
                   SizedBox(width: 6.w),
                   Text(
-                      l10n.upToDate,
-                      style: AppTextStyles.cs.copyWith(color: const Color(0xFF007A55))),
+                    l10n.upToDate,
+                    style: AppTextStyles.cs.copyWith(
+                      color: const Color(0xFF007A55),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -754,4 +774,4 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       ),
     );
   }
-  }
+}

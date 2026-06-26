@@ -219,7 +219,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectContactToCall => 'Select a contact to call';
 
   @override
-  String get emergencyUniversal => 'Emergency Services';
+  String get emergencyUniversal => '112 Emergency Hotline';
 
   @override
   String get emergencyPolice => 'Police';
@@ -829,6 +829,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get driverPhoneNotAvailable => 'Driver phone number not available';
+
+  @override
+  String get phoneNumberNotAvailable => 'Phone number not available';
 
   @override
   String get couldNotOpenPhoneDialer => 'Could not open phone dialer';
@@ -1477,6 +1480,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callSupport => 'Call Support';
+
+  @override
+  String get additionalSupport => 'Additional Support';
+
+  @override
+  String get hadikidSupport => 'HadiKid Support';
 
   @override
   String get legalInformation => 'Legal Information';

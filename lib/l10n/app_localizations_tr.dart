@@ -220,7 +220,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get selectContactToCall => 'Aramak için bir kişi seçin';
 
   @override
-  String get emergencyUniversal => 'Acil Servis';
+  String get emergencyUniversal => '112 Acil Çağrı Hattı';
 
   @override
   String get emergencyPolice => 'Polis';
@@ -836,6 +836,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get driverPhoneNotAvailable => 'Sürücü telefon numarası mevcut değil';
+
+  @override
+  String get phoneNumberNotAvailable => 'Telefon numarası mevcut değil';
 
   @override
   String get couldNotOpenPhoneDialer => 'Telefon arayıcısı açılamadı';
@@ -1491,6 +1494,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get callSupport => 'Telefon Desteği';
+
+  @override
+  String get additionalSupport => 'Ek Destek';
+
+  @override
+  String get hadikidSupport => 'HadiKid Destek';
 
   @override
   String get legalInformation => 'Yasal Bilgiler';

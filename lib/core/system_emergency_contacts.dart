@@ -18,29 +18,12 @@ class SystemEmergencyContact {
   });
 }
 
-/// Hardcoded system emergency numbers.
 /// Update phone values here when the client provides final numbers.
 abstract final class SystemEmergencyContacts {
   static const List<SystemEmergencyContact> numbers = [
     SystemEmergencyContact(
       id: SystemEmergencyContactId.universal,
       phone: '112',
-    ),
-    SystemEmergencyContact(
-      id: SystemEmergencyContactId.police,
-      phone: '997',
-    ),
-    SystemEmergencyContact(
-      id: SystemEmergencyContactId.fire,
-      phone: '998',
-    ),
-    SystemEmergencyContact(
-      id: SystemEmergencyContactId.ambulance,
-      phone: '999',
-    ),
-    SystemEmergencyContact(
-      id: SystemEmergencyContactId.admin,
-      phone: '+48111222333',
     ),
   ];
 }
