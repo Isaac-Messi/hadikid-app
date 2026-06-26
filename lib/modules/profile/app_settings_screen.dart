@@ -346,12 +346,45 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
     );
   }
 
+  Future<void> _performDeleteAccount({
+    required BuildContext screenContext,
+    required BuildContext dialogContext,
+    required void Function(void Function()) setDialogState,
+    required String deleteFailedMessage,
+  }) async {
+    setDialogState(() => _isDeletingAccount = true);
+
+    final result = await AuthService.deleteAccount();
+
+    if (!screenContext.mounted) return;
+
+    if (result['success'] == true) {
+      await AppStorage.clearAll();
+      if (!screenContext.mounted) return;
+      if (dialogContext.mounted) Navigator.pop(dialogContext);
+      screenContext.go(AppRoutes.welcome);
+      return;
+    }
+
+    setDialogState(() => _isDeletingAccount = false);
+    if (dialogContext.mounted) Navigator.pop(dialogContext);
+    if (!screenContext.mounted) return;
+
+    ScaffoldMessenger.of(screenContext).showSnackBar(
+      SnackBar(
+        content: Text(result['message'] ?? deleteFailedMessage),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
   void _confirmDeleteAccount() {
     final l10n = context.l10n;
+    final screenContext = context;
 
     showDialog(
-      context: context,
-      builder: (_) => Dialog(
+      context: screenContext,
+      builder: (dialogContext) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
         child: Padding(
           padding: EdgeInsets.all(20.w),
@@ -381,7 +414,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8.r)),
                       ),
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: () => Navigator.pop(dialogContext),
                       child: Text(
                         l10n.cancel,
                         textAlign: TextAlign.center,
@@ -392,7 +425,7 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                   SizedBox(width: 12.w),
                   Expanded(
                     child: StatefulBuilder(
-                      builder: (context, setDialogState) {
+                      builder: (_, setDialogState) {
                         return ElevatedButton(
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.red,
@@ -401,29 +434,12 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                           ),
                           onPressed: _isDeletingAccount
                               ? null
-                              : () async {
-                            setDialogState(() => _isDeletingAccount = true);
-
-                            final result = await AuthService.deleteAccount();
-
-                            if (!mounted) return;
-
-                            if (result['success'] == true) {
-                              await AppStorage.clearAll();
-                              if (!mounted) return;
-                              context.pop();
-                              context.go(AppRoutes.welcome);
-                            } else {
-                              setDialogState(() => _isDeletingAccount = false);
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(result['message'] ?? l10n.deleteFailed),
-                                  backgroundColor: Colors.red,
-                                ),
-                              );
-                            }
-                          },
+                              : () => _performDeleteAccount(
+                                    screenContext: screenContext,
+                                    dialogContext: dialogContext,
+                                    setDialogState: setDialogState,
+                                    deleteFailedMessage: l10n.deleteFailed,
+                                  ),
                           child: _isDeletingAccount
                               ? const SizedBox(
                             height: 18,

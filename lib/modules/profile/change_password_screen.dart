@@ -31,6 +31,88 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     super.dispose();
   }
 
+  Future<void> _savePassword() async {
+    final l10n = context.l10n;
+
+    if (_oldPassCtrl.text.isEmpty ||
+        _passCtrl.text.isEmpty ||
+        _confirmCtrl.text.isEmpty) {
+      AppSnackBar.show(
+        context: context,
+        message: l10n.validationFillAllFields,
+        backgroundColor: Colors.red,
+      );
+      return;
+    }
+
+    if (_passCtrl.text != _confirmCtrl.text) {
+      AppSnackBar.show(
+        context: context,
+        message: l10n.newPasswordsDoNotMatch,
+        backgroundColor: Colors.red,
+      );
+      return;
+    }
+
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final response = await AuthService.changePassword(
+      currentPassword: _oldPassCtrl.text.trim(),
+      newPassword: _passCtrl.text.trim(),
+    );
+
+    if (!mounted) return;
+    navigator.pop();
+
+    if (response['success'] == true) {
+      _oldPassCtrl.clear();
+      _passCtrl.clear();
+      _confirmCtrl.clear();
+
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.passwordChangedSuccess,
+            style: AppTextStyles.medium.copyWith(color: Colors.white),
+            textAlign: TextAlign.center,
+          ),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.only(bottom: 16.h, left: 16.w, right: 16.w),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+        ),
+      );
+
+      if (!mounted) return;
+      navigator.pop();
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            response['message'] ?? l10n.failedToChangePassword,
+            style: AppTextStyles.medium.copyWith(color: Colors.white),
+            textAlign: TextAlign.center,
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.only(bottom: 16.h, left: 16.w, right: 16.w),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10.r),
+          ),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -149,51 +231,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             // Save Button
             PrimaryButton(
               text: l10n.savePassword,
-              onPressed: () async {
-                if (_oldPassCtrl.text.isEmpty || _passCtrl.text.isEmpty || _confirmCtrl.text.isEmpty) {
-                  AppSnackBar.show(context: context, message: l10n.validationFillAllFields, backgroundColor: Colors.red);
-                  return;
-                }
-
-                if (_passCtrl.text != _confirmCtrl.text) {
-                  AppSnackBar.show(context: context, message: l10n.newPasswordsDoNotMatch, backgroundColor: Colors.red);
-                  return;
-                }
-
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (context) => const Center(child: CircularProgressIndicator()),
-                );
-
-                final response = await AuthService.changePassword(
-                  currentPassword: _oldPassCtrl.text.trim(),
-                  newPassword: _passCtrl.text.trim(),
-                );
-
-                if (!mounted) return;
-                Navigator.pop(context);
-
-                if (response['success'] == true) {
-                  _oldPassCtrl.clear();
-                  _passCtrl.clear();
-                  _confirmCtrl.clear();
-
-                  AppSnackBar.show(
-                    context: context,
-                    message: l10n.passwordChangedSuccess,
-                    backgroundColor: Colors.green,
-                  );
-
-                  Navigator.pop(context);
-                } else {
-                  AppSnackBar.show(
-                    context: context,
-                    message: response['message'] ?? l10n.failedToChangePassword,
-                    backgroundColor: Colors.red,
-                  );
-                }
-              },
+              onPressed: _savePassword,
             ),
           ],
         ),

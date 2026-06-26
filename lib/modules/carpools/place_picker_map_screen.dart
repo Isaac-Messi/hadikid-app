@@ -60,7 +60,6 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
   void dispose() {
     _debounce?.cancel();
     _searchCtrl.dispose();
-    _mapController?.dispose();
     super.dispose();
   }
 
@@ -215,22 +214,24 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
       ),
       body: Stack(
         children: [
-          GoogleMap(
-            initialCameraPosition: initialCamera,
-            mapType: AppSettings.instance.googleMapType,
-            onMapCreated: (controller) => _mapController = controller,
-            onTap: _onMapTap,
-            myLocationEnabled: true,
-            myLocationButtonEnabled: true,
-            zoomControlsEnabled: false,
-            markers: _markerPosition == null
-                ? {}
-                : {
-              Marker(
-                markerId: const MarkerId('selected'),
-                position: _markerPosition!,
-              ),
-            },
+          Positioned.fill(
+            child: GoogleMap(
+              initialCameraPosition: initialCamera,
+              mapType: AppSettings.instance.googleMapType,
+              onMapCreated: (controller) => _mapController = controller,
+              onTap: _onMapTap,
+              myLocationEnabled: true,
+              myLocationButtonEnabled: true,
+              zoomControlsEnabled: false,
+              markers: _markerPosition == null
+                  ? {}
+                  : {
+                      Marker(
+                        markerId: const MarkerId('selected'),
+                        position: _markerPosition!,
+                      ),
+                    },
+            ),
           ),
 
           // Search bar
@@ -310,7 +311,7 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
                       borderRadius: BorderRadius.circular(12.r),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.08),
+                          color: Colors.black.withValues(alpha: 0.08),
                           blurRadius: 8,
                         ),
                       ],
@@ -332,7 +333,7 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
 
           if (_loading)
             Container(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               child: const Center(child: CircularProgressIndicator()),
             ),
         ],

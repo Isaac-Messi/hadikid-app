@@ -363,7 +363,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
               if (_isUploadingPhoto)
                 Positioned.fill(
                   child: Container(
-                    margin: EdgeInsets.all(3.31),
+                    margin: const EdgeInsets.all(3.31),
                     decoration: const BoxDecoration(
                       color: Color(0x99000000),
                       shape: BoxShape.circle,

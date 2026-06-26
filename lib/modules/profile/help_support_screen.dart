@@ -519,15 +519,13 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           ),
           SizedBox(height: 16.25.h),
 
-          ...items.asMap().entries.map((e) {
-            final i = e.key;
-            final item = e.value;
+          ...items.map((item) {
             return Column(
               children: [
                 InkWell(
                   borderRadius: BorderRadius.circular(8.r),
                   onTap: () {
-                    final url = item['url'] as String?;
+                    final url = item['url'];
                     if (url != null) {
                       _launchUrl(url);
                       return;
@@ -544,13 +542,13 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     child: Row(
                       children: [
                         SvgPicture.asset(
-                          item['svg'] as String,
+                          item['svg']!,
                           width: 20.sp,
                           height: 20.sp,
                           colorFilter: const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn)),
                         SizedBox(width: 12.w),
                         Expanded(
-                          child: Text(item['label'] as String,
+                          child: Text(item['label']!,
                               style: AppTextStyles.display.copyWith(color: const Color(0xFF101828))),
                         ),
                         Icon(Icons.arrow_forward_ios, size: 14.sp, color: const Color(0xFF99A1AF)),

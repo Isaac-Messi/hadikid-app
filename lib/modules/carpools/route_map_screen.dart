@@ -1,8 +1,8 @@
 import 'dart:async';
-
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/core/app_storage.dart';
+import 'package:carpooling/modules/carpools/helpers/trip_location_helper.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
 import 'package:carpooling/modules/carpools/widgets/user_avatar.dart';
 import 'package:carpooling/services/carpool_service.dart';
@@ -34,12 +34,14 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
   GoogleMapController? _mapController;
   LatLng? _vehiclePosition;
+  Map<String, dynamic> _carpoolData = {};
+  bool _mapReady = false;
 
   Timer? _driverLocationTimer;
   Timer? _polylineRefreshTimer;
 
   final VehicleLocationSocketService _socketService =
-  VehicleLocationSocketService();
+      VehicleLocationSocketService();
   BitmapDescriptor? _vehicleMarkerIcon;
 
   Set<Polyline> _polylines = {};
@@ -47,12 +49,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   bool _isLoadingRoutes = false;
 
   String get _carpoolId =>
-      widget.carpool?['carpoolId']?.toString() ??
-          widget.carpool?['id']?.toString() ??
-          '';
+      _carpoolData['carpoolId']?.toString() ??
+      _carpoolData['id']?.toString() ??
+      '';
 
-  LatLng? get _pickupLatLng => _readLatLng(widget.carpool?['pickup']);
-  LatLng? get _dropoffLatLng => _readLatLng(widget.carpool?['dropoff']);
+  LatLng? get _pickupLatLng => TripLocationHelper.readLatLng(_carpoolData['pickup']);
+  LatLng? get _dropoffLatLng =>
+      TripLocationHelper.readLatLng(_carpoolData['dropoff']);
 
   LatLng get _initialCameraTarget =>
       _pickupLatLng ?? _dropoffLatLng ?? _defaultPosition;
@@ -70,7 +73,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     return meters <= _pickupReachedMeters;
   }
 
-  /// উপরের ETA card — pickup → destination
   double? get _pickupToDestinationKm =>
       _distanceKmBetween(_pickupLatLng, _dropoffLatLng);
 
@@ -81,7 +83,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     return (km / _avgSpeedKmh * 60).ceil();
   }
 
-  /// driver → pickup (শুধু driver card-এর জন্য)
   double? get _driverToPickupKm {
     if (_vehiclePosition == null || _pickupLatLng == null) return null;
     return _distanceKmBetween(_vehiclePosition, _pickupLatLng);
@@ -94,14 +95,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     return (km / _avgSpeedKmh * 60).ceil();
   }
 
-  /// নিচের driver card — driver → pickup + pickup → destination
-  double? get _driverTotalRemainingKm {
-    final toPickup = _driverToPickupKm;
-    final toDestination = _pickupToDestinationKm;
-    if (toPickup == null || toDestination == null) return null;
-    return toPickup + toDestination;
-  }
-
   int? get _driverTotalEtaMinutes {
     final pickupLeg = _driverToPickupEtaMinutes;
     final destinationLeg = _pickupToDestinationEtaMinutes;
@@ -112,10 +105,106 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   @override
   void initState() {
     super.initState();
-    _loadVehicleMarkerIcon();
-    _initTracking();
-    _loadPickupToDropoffRoute();
+    _carpoolData = widget.carpool != null
+        ? Map<String, dynamic>.from(widget.carpool!)
+        : {};
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _initializeMapData();
+    });
   }
+
+  Future<void> _initializeMapData() async {
+    await _ensureCarpoolData();
+    if (!mounted) return;
+
+    unawaited(_loadVehicleMarkerIcon());
+    unawaited(_loadPickupToDropoffRoute());
+    unawaited(_initTracking());
+  }
+
+  Future<void> _ensureCarpoolData() async {
+    final hasCoords = _pickupLatLng != null && _dropoffLatLng != null;
+    if (hasCoords) return;
+
+    final carpoolId = _carpoolId;
+    if (carpoolId.isEmpty) return;
+
+    final result = await CarpoolService.getCarpoolDetails(carpoolId);
+    if (!mounted || result['success'] != true) return;
+
+    final data = result['data'] as Map<String, dynamic>? ?? {};
+    final driverMember = _findDriverMember(data['members'] as List<dynamic>? ?? []);
+
+    setState(() {
+      _carpoolData = {
+        ..._carpoolData,
+        ...data,
+        'carpoolId': carpoolId,
+        'id': data['id']?.toString() ?? carpoolId,
+        'pickup': data['pickup'] ?? _carpoolData['pickup'],
+        'dropoff': data['dropoff'] ?? _carpoolData['dropoff'],
+        'title': data['title']?.toString() ?? _carpoolData['title'],
+        if (driverMember != null) ...{
+          'driver': driverMember['name'] ?? _carpoolData['driver'],
+          'driver_avatar':
+              driverMember['avatar'] ?? _carpoolData['driver_avatar'],
+          'driver_user_id':
+              driverMember['userId'] ?? _carpoolData['driver_user_id'],
+          'driver_raw_name':
+              driverMember['rawName'] ?? _carpoolData['driver_raw_name'],
+        },
+      };
+    });
+
+    _scheduleFitCameraToRoute();
+    await _loadPickupToDropoffRoute();
+  }
+
+  Map<String, dynamic>? _findDriverMember(List<dynamic> members) {
+    final driverId = _carpoolData['driverId']?.toString();
+
+    for (final member in members) {
+      if (member is! Map<String, dynamic>) continue;
+      final user = member['user'] as Map<String, dynamic>? ?? {};
+      final userId =
+          member['userId']?.toString() ?? user['id']?.toString() ?? '';
+      final role = member['role']?.toString().toUpperCase() ?? '';
+
+      if (driverId != null && driverId.isNotEmpty && userId == driverId) {
+        return {
+          'userId': userId,
+          'name': user['name']?.toString() ?? 'Driver',
+          'rawName': user['name']?.toString() ?? 'Driver',
+          'avatar': _extractAvatarUrl(user),
+        };
+      }
+
+      if (role == 'DRIVER') {
+        return {
+          'userId': userId,
+          'name': user['name']?.toString() ?? 'Driver',
+          'rawName': user['name']?.toString() ?? 'Driver',
+          'avatar': _extractAvatarUrl(user),
+        };
+      }
+    }
+
+    return null;
+  }
+
+  String? _extractAvatarUrl(Map<String, dynamic> source) {
+    final profilePicture = source['profilePicture'];
+    if (profilePicture is Map<String, dynamic>) {
+      return profilePicture['url']?.toString();
+    }
+    if (profilePicture is String && profilePicture.isNotEmpty) {
+      return profilePicture;
+    }
+    return source['avatar']?.toString() ?? source['image']?.toString();
+  }
+
   Future<void> _loadVehicleMarkerIcon() async {
     try {
       final icon = await MapMarkerHelper.vehicleMarkerFromCarSvg();
@@ -124,37 +213,28 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     } catch (_) {}
   }
 
-
   @override
   void dispose() {
     _driverLocationTimer?.cancel();
     _polylineRefreshTimer?.cancel();
     _socketService.disconnect();
-    _mapController?.dispose();
     super.dispose();
   }
 
   Future<void> _initTracking() async {
-    if (!AppSettings.instance.childPickupDropoff) {
-      return;
-    }
-
-    if (_carpoolId.isEmpty) {
-      return;
-    }
+    if (!AppSettings.instance.childPickupDropoff) return;
+    if (_carpoolId.isEmpty) return;
 
     await _socketService.connectAndListen(
       carpoolId: _carpoolId,
       onLocationUpdated: (data) {
-        final lat = (data['latitude'] as num?)?.toDouble();
-        final lng = (data['longitude'] as num?)?.toDouble();
-        if (lat == null || lng == null) return;
+        final coords = TripLocationHelper.readCoords(data);
+        if (coords == null) return;
 
-        final next = LatLng(lat, lng);
+        final next = LatLng(coords['lat']!, coords['lng']!);
         if (!mounted) return;
 
         setState(() => _vehiclePosition = next);
-        _mapController?.animateCamera(CameraUpdate.newLatLng(next));
         _schedulePolylineRefresh();
       },
     );
@@ -164,7 +244,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
   Future<void> _startDriverLocationUpdatesIfNeeded() async {
     final myUserId = await AppStorage.getUserId();
-    final driverUserId = widget.carpool?['driver_user_id']?.toString();
+    final driverUserId = _carpoolData['driver_user_id']?.toString();
 
     if (driverUserId != null &&
         driverUserId.isNotEmpty &&
@@ -182,7 +262,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     _driverLocationTimer?.cancel();
     _driverLocationTimer = Timer.periodic(
       const Duration(seconds: 5),
-          (_) => _sendCurrentLocation(),
+      (_) => _sendCurrentLocation(),
     );
 
     await _sendCurrentLocation();
@@ -222,9 +302,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   Future<void> _loadPickupToDropoffRoute() async {
     final pickup = _pickupLatLng;
     final dropoff = _dropoffLatLng;
-    if (pickup == null || dropoff == null) {
-      return;
-    }
+    if (pickup == null || dropoff == null) return;
 
     final points = await DirectionsService.getRoutePoints(pickup, dropoff);
 
@@ -232,6 +310,16 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
     setState(() => _pickupToDropoffPoints = points);
     await _refreshPolylines();
+    _scheduleFitCameraToRoute();
+  }
+
+  void _scheduleFitCameraToRoute() {
+    if (!_mapReady) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _fitCameraToRoute();
+    });
   }
 
   void _addPolylineIfValid({
@@ -274,7 +362,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       if (vehicle != null && pickup != null && dropoff != null) {
         if (!_hasReachedPickup) {
           final driverToPickup =
-          await DirectionsService.getRoutePoints(vehicle, pickup);
+              await DirectionsService.getRoutePoints(vehicle, pickup);
 
           _addPolylineIfValid(
             polylines: polylines,
@@ -284,7 +372,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
           );
         } else {
           final driverToDropoff =
-          await DirectionsService.getRoutePoints(vehicle, dropoff);
+              await DirectionsService.getRoutePoints(vehicle, dropoff);
 
           _addPolylineIfValid(
             polylines: polylines,
@@ -302,16 +390,8 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     }
   }
 
-  LatLng? _readLatLng(dynamic location) {
-    if (location is! Map) return null;
-    final lat = (location['latitude'] as num?)?.toDouble();
-    final lng = (location['longitude'] as num?)?.toDouble();
-    if (lat == null || lng == null) return null;
-    return LatLng(lat, lng);
-  }
-
   int? _driverUserId() {
-    return int.tryParse(widget.carpool?['driver_user_id']?.toString() ?? '');
+    return int.tryParse(_carpoolData['driver_user_id']?.toString() ?? '');
   }
 
   double? _distanceKmBetween(LatLng? from, LatLng? to) {
@@ -349,7 +429,73 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     return context.l10n.arrivesInMinutes(minutes);
   }
 
-  Set<Marker> _buildMarkers() {
+  Future<void> _fitCameraToRoute() async {
+    final controller = _mapController;
+    if (controller == null || !_mapReady) return;
+
+    final points = <LatLng>[
+      if (_pickupLatLng != null) _pickupLatLng!,
+      if (_dropoffLatLng != null) _dropoffLatLng!,
+      if (_vehiclePosition != null) _vehiclePosition!,
+      ..._pickupToDropoffPoints,
+    ];
+
+    if (points.isEmpty) return;
+
+    if (points.length == 1) {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(points.first, 14),
+      );
+      return;
+    }
+
+    var minLat = points.first.latitude;
+    var maxLat = points.first.latitude;
+    var minLng = points.first.longitude;
+    var maxLng = points.first.longitude;
+
+    for (final point in points) {
+      minLat = minLat < point.latitude ? minLat : point.latitude;
+      maxLat = maxLat > point.latitude ? maxLat : point.latitude;
+      minLng = minLng < point.longitude ? minLng : point.longitude;
+      maxLng = maxLng > point.longitude ? maxLng : point.longitude;
+    }
+
+    final bounds = LatLngBounds(
+      southwest: LatLng(minLat, minLng),
+      northeast: LatLng(maxLat, maxLng),
+    );
+
+    try {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngBounds(bounds, 80),
+      );
+    } catch (_) {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(
+          LatLng((minLat + maxLat) / 2, (minLng + maxLng) / 2),
+          13,
+        ),
+      );
+    }
+  }
+
+  void _onMapCreated(GoogleMapController controller) {
+    _mapController = controller;
+    _mapReady = true;
+    _scheduleFitCameraToRoute();
+  }
+
+  EdgeInsets _mapPadding(BuildContext context) {
+    return EdgeInsets.only(
+      top: 120.h,
+      bottom: 280.h,
+      left: 16.w,
+      right: 72.w,
+    );
+  }
+
+  Set<Marker> _buildMarkers(BuildContext context) {
     final markers = <Marker>{};
 
     if (_pickupLatLng != null) {
@@ -385,7 +531,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
           position: _vehiclePosition!,
           anchor: const Offset(0.5, 0.5),
           flat: true,
-          zIndex: 3,
+          zIndexInt: 3,
           icon: _vehicleMarkerIcon ??
               BitmapDescriptor.defaultMarkerWithHue(
                 BitmapDescriptor.hueAzure,
@@ -436,20 +582,23 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         backgroundColor: const Color(0xFFF9FAFB),
         body: Stack(
           children: [
-            GoogleMap(
-              initialCameraPosition: CameraPosition(
-                target: _initialCameraTarget,
-                zoom: 13,
+            Positioned.fill(
+              child: GoogleMap(
+                initialCameraPosition: CameraPosition(
+                  target: _initialCameraTarget,
+                  zoom: 13,
+                ),
+                mapType: AppSettings.instance.googleMapType,
+                padding: _mapPadding(context),
+                onMapCreated: _onMapCreated,
+                markers: _buildMarkers(context),
+                polylines: _polylines,
+                myLocationEnabled: false,
+                myLocationButtonEnabled: false,
+                zoomControlsEnabled: false,
+                compassEnabled: false,
+                mapToolbarEnabled: false,
               ),
-              mapType: AppSettings.instance.googleMapType,
-              onMapCreated: (controller) => _mapController = controller,
-              markers: _buildMarkers(),
-              polylines: _polylines,
-              myLocationEnabled: false,
-              myLocationButtonEnabled: false,
-              zoomControlsEnabled: false,
-              compassEnabled: false,
-              mapToolbarEnabled: false,
             ),
             Positioned(
               top: 50.h,
@@ -524,7 +673,8 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                 padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 32.h),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+                  borderRadius:
+                      BorderRadius.vertical(top: Radius.circular(24.r)),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.04),
@@ -541,10 +691,11 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                       children: [
                         UserAvatar(
                           userId: _driverUserId(),
-                          imageUrl: widget.carpool?['driver_avatar']?.toString(),
+                          imageUrl:
+                              _carpoolData['driver_avatar']?.toString(),
                           fallbackName:
-                          widget.carpool?['driver_raw_name']?.toString() ??
-                              widget.carpool?['driver']?.toString(),
+                              _carpoolData['driver_raw_name']?.toString() ??
+                                  _carpoolData['driver']?.toString(),
                           radius: 32.r,
                         ),
                         SizedBox(width: 16.w),
@@ -553,13 +704,14 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                widget.carpool?['title'] ?? context.l10n.morningSchoolRunDefault,
+                                _carpoolData['title']?.toString() ??
+                                    context.l10n.morningSchoolRunDefault,
                                 style: AppTextStyles.name,
                               ),
                               SizedBox(height: 4.h),
                               Text(
                                 context.l10n.driverLabel(
-                                  widget.carpool?['driver']?.toString() ??
+                                  _carpoolData['driver']?.toString() ??
                                       context.l10n.unknownDriver,
                                 ),
                                 style: AppTextStyles.school.copyWith(
@@ -581,7 +733,10 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                                   SizedBox(width: 6.w),
                                   Flexible(
                                     child: Text(
-                                      _arrivesInText(context, _driverTotalEtaMinutes),
+                                      _arrivesInText(
+                                        context,
+                                        _driverTotalEtaMinutes,
+                                      ),
                                       style: AppTextStyles.action.copyWith(
                                         color: const Color(0xFF009966),
                                       ),
@@ -598,7 +753,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 24.w),
                       child: CarpoolActionButtons(
-                        carpool: widget.carpool ?? {},
+                        carpool: _carpoolData,
                         mode: CarpoolActionButtonMode.routeMap,
                       ),
                     ),

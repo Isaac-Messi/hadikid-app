@@ -2969,7 +2969,7 @@ abstract class AppLocalizations {
   /// No description provided for @currentlyUsingFree.
   ///
   /// In en, this message translates to:
-  /// **'You\'re currently using HadiKid Free'**
+  /// **'You\'re currently using HadiKid Standard'**
   String get currentlyUsingFree;
 
   /// No description provided for @validationEnterChildName.

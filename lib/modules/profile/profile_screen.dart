@@ -35,7 +35,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  bool _isNotificationOn = true;
   ProfileModel? _profile;
   int _joinedCarpoolCount = 0;
   bool _isLoading = true;
@@ -182,13 +181,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             SizedBox(height: 12.h),
             _buildSection(l10n.preferencesSection, [
-
-           /*   _menuItem( 'assets/icons/notification_outlined.svg', l10n.notifications,
-                trailing: _toggle( _isNotificationOn,
-                      (v) => setState(() => _isNotificationOn = v))),
-
-            */
-
               _menuItem('assets/icons/setting_outlined.svg', l10n.appSettings,
                   onTap: () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const AppSettingsScreen()))),
@@ -665,36 +657,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         style: AppTextStyles.status.copyWith(color: AppColors.primary)),
   );
 
-
-  Widget _toggle(bool value, ValueChanged<bool> onChanged) {
-    return GestureDetector(
-      onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: 44.w,
-        height: 24.h,
-        padding: EdgeInsets.symmetric(horizontal: 3.w),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: value ? AppColors.primary : const Color(0xFF8A8A8A),
-            width: .5,
-          ),
-          borderRadius: BorderRadius.circular(20.r),
-          color: value ? AppColors.primary : Colors.white,
-        ),
-        alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          width: 17.w,
-          height: 17.w,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: value ? Colors.white : const Color(0xFFB0B0B0),
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _ratingBadge() => ValueListenableBuilder<ReceivedRatingStats>(
         valueListenable: AppData().receivedRatingStats,

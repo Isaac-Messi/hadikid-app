@@ -79,6 +79,11 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
   Future<void> _sendInvites() async {
     if (_selectedIds.isEmpty || _isSending) return;
 
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final failedToSendInvitation = l10n.failedToSendInvitation;
+
     setState(() => _isSending = true);
 
     var successCount = 0;
@@ -93,7 +98,7 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
       if (result['success'] == true) {
         successCount++;
       } else {
-        lastError = result['message']?.toString() ?? context.l10n.failedToSendInvitation;
+        lastError = result['message']?.toString() ?? failedToSendInvitation;
       }
     }
 
@@ -102,21 +107,21 @@ class _InviteToCarpoolScreenState extends State<InviteToCarpoolScreen> {
     setState(() => _isSending = false);
 
     if (successCount > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text(
             successCount == 1
-                ? context.l10n.invitationSent
-                : context.l10n.invitationsSentCount(successCount),
+                ? l10n.invitationSent
+                : l10n.invitationsSentCount(successCount),
           ),
         ),
       );
-      Navigator.pop(context, true);
+      navigator.pop(true);
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(lastError ?? context.l10n.failedToSendInvitation)),
+    messenger.showSnackBar(
+      SnackBar(content: Text(lastError ?? failedToSendInvitation)),
     );
   }
 

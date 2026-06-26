@@ -1,5 +1,4 @@
 import 'package:carpooling/core/l10n_extension.dart';
-
 import '../helpers/carpool_l10n_helper.dart';
 class InvitedParentItem {
   final dynamic userId;
