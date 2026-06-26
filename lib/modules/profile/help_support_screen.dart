@@ -24,8 +24,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   int? _expandedFaq;
 
 
-  static const String _supportPhone = '+880 1712-345678';
-  static const String _supportEmail = 'support@carpool.com';
+  static const String _supportPhone = '112';
+  static const String _supportEmail = 'hey@hadikid.com';
 
   List<Map<String, String>> _faqs(BuildContext context) {
     final l10n = context.l10n;
@@ -338,9 +338,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         if (i == 3) ...[
                           SizedBox(height: 6.h),
                           GestureDetector(
-                            onTap: () => _launchUrl('https://hadikid.com/details.html'),
+                            onTap: () => _launchUrl('https://hadikid.com/destek.html'),
                             child: Text(
-                              'https://hadikid.com/details.html',
+                              'https://hadikid.com/destek.html',
                               style: AppTextStyles.medium.copyWith(
                                 color: AppColors.primary,
                                 decoration: TextDecoration.underline,
