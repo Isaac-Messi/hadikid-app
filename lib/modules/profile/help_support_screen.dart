@@ -701,6 +701,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               );
             },
           ),
+
+ /*
           SizedBox(height: 12.19.h),
           _infoRow(l10n.lastUpdated, 'May 10, 2026'),
           SizedBox(height: 12.19.h),
@@ -744,6 +746,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               ),
             ),
           ),
+
+          */
+
         ],
       ),
     );

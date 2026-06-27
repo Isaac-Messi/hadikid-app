@@ -8,7 +8,7 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GMSServices.provideAPIKey("AIzaSyDzKtNnHFi7Ncf_pE4fFhb0Y2yz4j-N_XM")
+    GMSServices.provideAPIKey("AIzaSyDkALL28JElXpKksCStEbTIV2cxAIgLyYg")
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

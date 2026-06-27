@@ -2945,7 +2945,7 @@ abstract class AppLocalizations {
   /// No description provided for @hadikidNoAds.
   ///
   /// In en, this message translates to:
-  /// **'HadiKid No Ads'**
+  /// **'HadiKid Reklamsız'**
   String get hadikidNoAds;
 
   /// No description provided for @hadikidPremium.
@@ -2969,7 +2969,7 @@ abstract class AppLocalizations {
   /// No description provided for @currentlyUsingFree.
   ///
   /// In en, this message translates to:
-  /// **'You\'re currently using HadiKid Standard'**
+  /// **'You\'re currently using HadiKid Standart'**
   String get currentlyUsingFree;
 
   /// No description provided for @validationEnterChildName.

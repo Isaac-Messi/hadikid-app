@@ -1,5 +1,4 @@
 import 'package:carpooling/core/app_settings.dart';
-import 'package:carpooling/core/google_maps_bootstrap.dart';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/routes/app_routes.dart';
 import 'package:carpooling/services/one_signle_notificaiton_service.dart';
@@ -12,7 +11,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await configureGoogleMaps();
   await AppSettings.instance.load();
 
   await OneSignalHelper.initialize();
