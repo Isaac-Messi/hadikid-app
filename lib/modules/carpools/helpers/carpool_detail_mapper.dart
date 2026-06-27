@@ -173,6 +173,24 @@ abstract final class CarpoolDetailMapper {
     return null;
   }
 
+  static String resolveDriverName(
+    Map<String, dynamic> source, {
+    String fallback = 'Driver',
+  }) {
+    final rawName = source['driver_raw_name']?.toString();
+    if (rawName != null && rawName.isNotEmpty) return rawName;
+
+    final driver = source['driver'];
+    if (driver is Map) {
+      final name = driver['name']?.toString();
+      if (name != null && name.isNotEmpty) return name;
+    } else if (driver is String && driver.isNotEmpty) {
+      if (!driver.startsWith('{')) return driver;
+    }
+
+    return fallback;
+  }
+
   static List<Map<String, dynamic>> parseMembers({
     required List<dynamic> members,
     required String? myUserId,

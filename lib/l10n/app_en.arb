@@ -386,6 +386,14 @@
     }
   },
   "arrivesInOneMinute": "Arrives in 1 minute",
+  "arrivesInTime": "Arrives in {time}",
+  "@arrivesInTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "arrivesInMinutes": "Arrives in {minutes} minutes",
   "@arrivesInMinutes": {
     "placeholders": {
@@ -866,6 +874,12 @@
   "subscriptionPremiumYearlyPrice": "799.99₺ / year",
   "subscriptionPremiumMonthlyPrice": "74.99₺ / month",
   "subscriptionPurchaseComingSoon": "In-app subscription purchase will be available soon through the App Store and Google Play.",
+  "subscriptionPurchaseSuccess": "Subscription activated successfully.",
+  "subscriptionPurchaseFailed": "Purchase failed. Please try again.",
+  "subscriptionProductsUnavailable": "Subscription products are not available right now.",
+  "restorePurchases": "Restore purchases",
+  "subscriptionRestoreSuccess": "Purchases restored successfully.",
+  "subscriptionRestoreFailed": "No active subscription found to restore.",
   "couldNotOpenLink": "Could not open link",
   "reviewsReceivedCount": "{count} Reviews Received",
   "@reviewsReceivedCount": {
@@ -916,32 +930,5 @@
   "addChildPlus": "+ Add Child",
   "userLabel": "User",
   "relationshipMother": "Mother",
-  "relationshipFather": "Father",
-  "relationshipGrandmother": "Grandmother",
-  "relationshipGrandfather": "Grandfather",
-  "relationshipAunt": "Aunt",
-  "relationshipUncle": "Uncle",
-  "relationshipLegalGuardian": "Legal Guardian",
-  "relationshipFosterParent": "Foster Parent",
-  "relationshipStepmother": "Stepmother",
-  "relationshipStepfather": "Stepfather",
-  "relationshipGodmother": "Godmother",
-  "relationshipGodfather": "Godfather",
-  "relationshipSibling": "Sibling",
-  "relationshipCousin": "Cousin",
-  "relationshipGreatGrandmother": "Great Grandmother",
-  "relationshipGreatGrandfather": "Great Grandfather",
-  "relationshipGreatAunt": "Great Aunt",
-  "relationshipGreatUncle": "Great Uncle",
-  "relationshipHalfSibling": "Half Sibling",
-  "relationshipStepSibling": "Step Sibling",
-  "relationshipNanny": "Nanny",
-  "relationshipBabysitter": "Babysitter",
-  "relationshipFamilyFriend": "Family Friend",
-  "relationshipMentor": "Mentor",
-  "relationshipNeighbor": "Neighbor",
-  "relationshipTeacher": "Teacher",
-  "relationshipCoach": "Coach",
-  "relationshipCaseworker": "Caseworker",
-  "relationshipOther": "Other"
+  "relationshipFather": "Father"
 }

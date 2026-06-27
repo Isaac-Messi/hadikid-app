@@ -386,6 +386,14 @@
     }
   },
   "arrivesInOneMinute": "1 dakika içinde varır",
+  "arrivesInTime": "{time} içinde varır",
+  "@arrivesInTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "arrivesInMinutes": "{minutes} dakika içinde varır",
   "@arrivesInMinutes": {
     "placeholders": {
@@ -761,6 +769,12 @@
   "subscriptionPremiumYearlyPrice": "799.99₺ / yıl",
   "subscriptionPremiumMonthlyPrice": "74.99₺ / ay",
   "subscriptionPurchaseComingSoon": "Uygulama içi abonelik satın alma yakında App Store ve Google Play üzerinden kullanılabilir olacak.",
+  "subscriptionPurchaseSuccess": "Abonelik başarıyla etkinleştirildi.",
+  "subscriptionPurchaseFailed": "Satın alma başarısız oldu. Lütfen tekrar deneyin.",
+  "subscriptionProductsUnavailable": "Abonelik ürünleri şu anda kullanılamıyor.",
+  "restorePurchases": "Satın alımları geri yükle",
+  "subscriptionRestoreSuccess": "Satın alımlar başarıyla geri yüklendi.",
+  "subscriptionRestoreFailed": "Geri yüklenecek aktif abonelik bulunamadı.",
   "couldNotOpenLink": "Bağlantı açılamadı",
   "reviewsReceivedCount": "{count} Değerlendirme Alındı",
   "@reviewsReceivedCount": {
@@ -916,32 +930,5 @@
   "monthDec": "Ara",
   "vehicleMarker": "Araç",
   "relationshipMother": "Anne",
-  "relationshipFather": "Baba",
-  "relationshipGrandmother": "Büyükanne",
-  "relationshipGrandfather": "Büyükbaba",
-  "relationshipAunt": "Teyze/Hala",
-  "relationshipUncle": "Amca/Dayı",
-  "relationshipLegalGuardian": "Yasal Vasi",
-  "relationshipFosterParent": "Evlat Edinen Ebeveyn",
-  "relationshipStepmother": "Üvey Anne",
-  "relationshipStepfather": "Üvey Baba",
-  "relationshipGodmother": "Vaftiz Annesi",
-  "relationshipGodfather": "Vaftiz Babası",
-  "relationshipSibling": "Kardeş",
-  "relationshipCousin": "Kuzen",
-  "relationshipGreatGrandmother": "Büyük Büyükanne",
-  "relationshipGreatGrandfather": "Büyük Büyükbaba",
-  "relationshipGreatAunt": "Büyük Teyze/Hala",
-  "relationshipGreatUncle": "Büyük Amca/Dayı",
-  "relationshipHalfSibling": "Üvey Kardeş",
-  "relationshipStepSibling": "Övey Kardeş",
-  "relationshipNanny": "Dadı",
-  "relationshipBabysitter": "Bebek Bakıcısı",
-  "relationshipFamilyFriend": "Aile Arkadaşı",
-  "relationshipMentor": "Rehber",
-  "relationshipNeighbor": "Komşu",
-  "relationshipTeacher": "Öğretmen",
-  "relationshipCoach": "Antrenör",
-  "relationshipCaseworker": "Sosyal Hizmet Uzmanı",
-  "relationshipOther": "Diğer"
+  "relationshipFather": "Baba"
 }

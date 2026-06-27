@@ -12,6 +12,7 @@ import '../../models/user_model.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
 import '../../services/one_signle_notificaiton_service.dart';
+import '../../services/revenue_cat_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_buttons.dart';
@@ -71,18 +72,26 @@ class _SignInScreenState extends State<SignInScreen> {
     if (response['success'] == true) {
       final user = UserModel.fromLoginJson(response);
 
+      final userId = user.id?.toString() ?? '';
+
       await AppStorage.saveLoginData(
         accessToken: user.tokens?.accessToken ?? '',
         refreshToken: user.tokens?.refreshToken ?? '',
-        userId: user.id?.toString() ?? '',
+        userId: userId,
         userName: user.name ?? '',
         hasChildren: user.hasChildren ?? false,
       );
 
+      await RevenueCatService.identifyUser(userId);
+
       AppData().fetchInitialCount();
 
       if (!mounted) return;
-      if (user.hasChildren == true) {
+
+      final pendingCarpoolId = await AppStorage.takePendingCarpoolId();
+      if (pendingCarpoolId != null && pendingCarpoolId.isNotEmpty) {
+        context.go(AppRoutes.carpoolDetailPath(pendingCarpoolId));
+      } else if (user.hasChildren == true) {
         context.go(AppRoutes.home);
       } else {
         context.go(AppRoutes.addChild);

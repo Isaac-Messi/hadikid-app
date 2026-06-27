@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:go_router/go_router.dart';
 import '../core/app_storage.dart';
 import '../data/app_data.dart';
+import '../modules/carpools/carpool_detail_screen.dart';
 import '../modules/carpools/my_carpools_screen.dart';
 import '../modules/carpools/nearby_families_screen.dart';
 import '../modules/carpools/route_map_screen.dart';
@@ -36,6 +37,9 @@ class AppRoutes {
   static const notifications  = '/notifications';
   static const profile        = '/profile';
   static const routeMap       = '/route-map';
+  static const carpoolDetail  = '/carpool/:carpoolId';
+
+  static String carpoolDetailPath(String carpoolId) => '/carpool/$carpoolId';
 }
 
 final appRouter = GoRouter(
@@ -44,6 +48,11 @@ final appRouter = GoRouter(
   redirect: (BuildContext context, GoRouterState state) async {
     final token = await AppStorage.getAccessToken();
     final bool loggedIn = token != null && token.isNotEmpty;
+
+    final path = state.uri.path;
+    final carpoolId = state.pathParameters['carpoolId'];
+    final bool isCarpoolDetailRoute =
+        carpoolId != null && path.startsWith('/carpool/');
 
     final bool isSplash = state.uri.toString() == AppRoutes.splash;
     final bool isPublicRoute = state.uri.toString() == AppRoutes.signIn ||
@@ -57,6 +66,11 @@ final appRouter = GoRouter(
     final bool isLoggedOutEntryRoute = state.uri.toString() == AppRoutes.signIn ||
         state.uri.toString() == AppRoutes.signUp ||
         state.uri.toString() == AppRoutes.welcome;
+
+    if (!loggedIn && isCarpoolDetailRoute) {
+      await AppStorage.savePendingCarpoolId(carpoolId);
+      return AppRoutes.welcome;
+    }
 
     if (loggedIn && (isSplash || isLoggedOutEntryRoute)) {
       AppData().fetchInitialCount();
@@ -89,6 +103,15 @@ final appRouter = GoRouter(
       final carpool = s.extra as Map<String, dynamic>?;
       return RouteMapScreen(carpool: carpool);
     }),
+    GoRoute(
+      path: AppRoutes.carpoolDetail,
+      builder: (c, s) {
+        final carpoolId = s.pathParameters['carpoolId'] ?? '';
+        return CarpoolDetailScreen(
+          carpool: {'id': carpoolId},
+        );
+      },
+    ),
     GoRoute(path: AppRoutes.otp,            builder: (c, s) {
       final extra = s.extra as Map<String, dynamic>? ?? {};
       return OtpScreen(phone: extra['phone'] ?? '', isSignUp: extra['isSignUp'] ?? true);

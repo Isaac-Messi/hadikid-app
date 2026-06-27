@@ -6,6 +6,7 @@ class AppStorage {
   static const _userId = 'user_id';
   static const _userName = 'user_name';
   static const _hasChildren = 'has_children';
+  static const _pendingCarpoolId = 'pending_carpool_id';
 
   static Future<void> saveLoginData({
     required String accessToken,
@@ -50,6 +51,19 @@ class AppStorage {
   static Future<bool> getHasChildren() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_hasChildren) ?? false;
+  }
+
+  static Future<void> savePendingCarpoolId(String carpoolId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pendingCarpoolId, carpoolId);
+  }
+
+  static Future<String?> takePendingCarpoolId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final id = prefs.getString(_pendingCarpoolId);
+    if (id == null || id.isEmpty) return null;
+    await prefs.remove(_pendingCarpoolId);
+    return id;
   }
 
 }

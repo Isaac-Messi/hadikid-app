@@ -1036,6 +1036,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get arrivesInOneMinute => '1 dakika içinde varır';
 
   @override
+  String arrivesInTime(String time) {
+    return '$time içinde varır';
+  }
+
+  @override
   String arrivesInMinutes(int minutes) {
     return '$minutes dakika içinde varır';
   }
@@ -2010,6 +2015,29 @@ class AppLocalizationsTr extends AppLocalizations {
       'Uygulama içi abonelik satın alma yakında App Store ve Google Play üzerinden kullanılabilir olacak.';
 
   @override
+  String get subscriptionPurchaseSuccess =>
+      'Abonelik başarıyla etkinleştirildi.';
+
+  @override
+  String get subscriptionPurchaseFailed =>
+      'Satın alma başarısız oldu. Lütfen tekrar deneyin.';
+
+  @override
+  String get subscriptionProductsUnavailable =>
+      'Abonelik ürünleri şu anda kullanılamıyor.';
+
+  @override
+  String get restorePurchases => 'Satın alımları geri yükle';
+
+  @override
+  String get subscriptionRestoreSuccess =>
+      'Satın alımlar başarıyla geri yüklendi.';
+
+  @override
+  String get subscriptionRestoreFailed =>
+      'Geri yüklenecek aktif abonelik bulunamadı.';
+
+  @override
   String get couldNotOpenLink => 'Bağlantı açılamadı';
 
   @override
@@ -2068,85 +2096,4 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get relationshipFather => 'Baba';
-
-  @override
-  String get relationshipGrandmother => 'Büyükanne';
-
-  @override
-  String get relationshipGrandfather => 'Büyükbaba';
-
-  @override
-  String get relationshipAunt => 'Teyze/Hala';
-
-  @override
-  String get relationshipUncle => 'Amca/Dayı';
-
-  @override
-  String get relationshipLegalGuardian => 'Yasal Vasi';
-
-  @override
-  String get relationshipFosterParent => 'Evlat Edinen Ebeveyn';
-
-  @override
-  String get relationshipStepmother => 'Üvey Anne';
-
-  @override
-  String get relationshipStepfather => 'Üvey Baba';
-
-  @override
-  String get relationshipGodmother => 'Vaftiz Annesi';
-
-  @override
-  String get relationshipGodfather => 'Vaftiz Babası';
-
-  @override
-  String get relationshipSibling => 'Kardeş';
-
-  @override
-  String get relationshipCousin => 'Kuzen';
-
-  @override
-  String get relationshipGreatGrandmother => 'Büyük Büyükanne';
-
-  @override
-  String get relationshipGreatGrandfather => 'Büyük Büyükbaba';
-
-  @override
-  String get relationshipGreatAunt => 'Büyük Teyze/Hala';
-
-  @override
-  String get relationshipGreatUncle => 'Büyük Amca/Dayı';
-
-  @override
-  String get relationshipHalfSibling => 'Üvey Kardeş';
-
-  @override
-  String get relationshipStepSibling => 'Övey Kardeş';
-
-  @override
-  String get relationshipNanny => 'Dadı';
-
-  @override
-  String get relationshipBabysitter => 'Bebek Bakıcısı';
-
-  @override
-  String get relationshipFamilyFriend => 'Aile Arkadaşı';
-
-  @override
-  String get relationshipMentor => 'Rehber';
-
-  @override
-  String get relationshipNeighbor => 'Komşu';
-
-  @override
-  String get relationshipTeacher => 'Öğretmen';
-
-  @override
-  String get relationshipCoach => 'Antrenör';
-
-  @override
-  String get relationshipCaseworker => 'Sosyal Hizmet Uzmanı';
-
-  @override
-  String get relationshipOther => 'Diğer';
 }

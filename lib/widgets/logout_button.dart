@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/app_storage.dart';
 import '../routes/app_routes.dart';
 import '../services/auth_service.dart';
+import '../services/revenue_cat_service.dart';
 import '../theme/app_text_styles.dart';
 import 'custom_delete_dialog.dart';
 
@@ -24,6 +25,7 @@ class LogoutButton extends StatelessWidget {
     );
 
     await AuthService.logout(); // fail হলেও proceed করব
+    await RevenueCatService.logoutUser();
     await AppStorage.clearAll();
 
     if (!context.mounted) return;

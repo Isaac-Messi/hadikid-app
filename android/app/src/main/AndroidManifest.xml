@@ -16,6 +16,10 @@
         android:icon="@mipmap/ic_launcher">
 
         <meta-data
+            android:name="flutter_deeplinking_enabled"
+            android:value="false" />
+
+        <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="AIzaSyDkALL28JElXpKksCStEbTIV2cxAIgLyYg" />
 
@@ -34,6 +38,33 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="hadikid"
+                    android:host="carpool"
+                    android:pathPrefix="/"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="hadikid.com"
+                    android:pathPrefix="/carpool"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data
+                    android:scheme="https"
+                    android:host="api.hadikid.com"
+                    android:pathPrefix="/api/v1/carpools"/>
             </intent-filter>
         </activity>
 

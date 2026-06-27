@@ -1,7 +1,9 @@
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/routes/app_routes.dart';
+import 'package:carpooling/services/deep_link_service.dart';
 import 'package:carpooling/services/one_signle_notificaiton_service.dart';
+import 'package:carpooling/services/revenue_cat_service.dart';
 import 'package:carpooling/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +16,8 @@ void main() async {
   await AppSettings.instance.load();
 
   await OneSignalHelper.initialize();
+
+  await RevenueCatService.initialize();
 
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
@@ -35,6 +39,7 @@ class _HadiKidAppState extends State<HadiKidApp> {
   void initState() {
     super.initState();
     AppSettings.instance.addListener(_onSettingsChanged);
+    DeepLinkService.instance.init(appRouter);
   }
 
   @override

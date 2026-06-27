@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/core/app_storage.dart';
+import 'package:carpooling/modules/carpools/helpers/carpool_detail_mapper.dart';
 import 'package:carpooling/modules/carpools/helpers/trip_location_helper.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
 import 'package:carpooling/modules/carpools/widgets/user_avatar.dart';
@@ -29,7 +30,6 @@ class RouteMapScreen extends StatefulWidget {
 
 class _RouteMapScreenState extends State<RouteMapScreen> {
   static const _defaultPosition = LatLng(23.8103, 90.4125);
-  static const _avgSpeedKmh = 30.0;
   static const _pickupReachedMeters = 150.0;
 
   GoogleMapController? _mapController;
@@ -46,6 +46,8 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
   Set<Polyline> _polylines = {};
   List<LatLng> _pickupToDropoffPoints = [];
+  DirectionsRoute? _pickupToDropoffRoute;
+  DirectionsRoute? _driverActiveLegRoute;
   bool _isLoadingRoutes = false;
 
   String get _carpoolId =>
@@ -73,33 +75,25 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     return meters <= _pickupReachedMeters;
   }
 
-  double? get _pickupToDestinationKm =>
-      _distanceKmBetween(_pickupLatLng, _dropoffLatLng);
+  double? get _pickupToDestinationKm => _pickupToDropoffRoute?.distanceKm;
 
-  int? get _pickupToDestinationEtaMinutes {
-    final km = _pickupToDestinationKm;
-    if (km == null) return null;
-    if (km <= 0) return 0;
-    return (km / _avgSpeedKmh * 60).ceil();
-  }
+  int? get _pickupToDestinationEtaMinutes =>
+      _pickupToDropoffRoute?.durationMinutes;
 
-  double? get _driverToPickupKm {
-    if (_vehiclePosition == null || _pickupLatLng == null) return null;
-    return _distanceKmBetween(_vehiclePosition, _pickupLatLng);
-  }
+  int? get _driverArrivalEtaMinutes {
+    if (_vehiclePosition == null) return null;
 
-  int? get _driverToPickupEtaMinutes {
-    final km = _driverToPickupKm;
-    if (km == null) return null;
-    if (km <= 0) return 0;
-    return (km / _avgSpeedKmh * 60).ceil();
-  }
+    final driverLegMinutes = _driverActiveLegRoute?.durationMinutes;
 
-  int? get _driverTotalEtaMinutes {
-    final pickupLeg = _driverToPickupEtaMinutes;
-    final destinationLeg = _pickupToDestinationEtaMinutes;
-    if (pickupLeg == null || destinationLeg == null) return null;
-    return pickupLeg + destinationLeg;
+    if (!_hasReachedPickup) {
+      final destinationLegMinutes = _pickupToDropoffRoute?.durationMinutes;
+      if (driverLegMinutes == null || destinationLegMinutes == null) {
+        return null;
+      }
+      return driverLegMinutes + destinationLegMinutes;
+    }
+
+    return driverLegMinutes;
   }
 
   @override
@@ -120,14 +114,10 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     if (!mounted) return;
 
     unawaited(_loadVehicleMarkerIcon());
-    unawaited(_loadPickupToDropoffRoute());
-    unawaited(_initTracking());
+    await _initTracking();
   }
 
   Future<void> _ensureCarpoolData() async {
-    final hasCoords = _pickupLatLng != null && _dropoffLatLng != null;
-    if (hasCoords) return;
-
     final carpoolId = _carpoolId;
     if (carpoolId.isEmpty) return;
 
@@ -135,7 +125,16 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     if (!mounted || result['success'] != true) return;
 
     final data = result['data'] as Map<String, dynamic>? ?? {};
-    final driverMember = _findDriverMember(data['members'] as List<dynamic>? ?? []);
+    final myUserId = await AppStorage.getUserId();
+    final members = CarpoolDetailMapper.parseMembers(
+      members: data['members'] as List<dynamic>? ?? [],
+      myUserId: myUserId,
+    );
+    final driverMember = CarpoolDetailMapper.findDriverMember(
+      rawCarpool: data,
+      members: members,
+      myUserId: myUserId,
+    );
 
     setState(() {
       _carpoolData = {
@@ -146,15 +145,19 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         'pickup': data['pickup'] ?? _carpoolData['pickup'],
         'dropoff': data['dropoff'] ?? _carpoolData['dropoff'],
         'title': data['title']?.toString() ?? _carpoolData['title'],
-        if (driverMember != null) ...{
-          'driver': driverMember['name'] ?? _carpoolData['driver'],
-          'driver_avatar':
-              driverMember['avatar'] ?? _carpoolData['driver_avatar'],
-          'driver_user_id':
-              driverMember['userId'] ?? _carpoolData['driver_user_id'],
-          'driver_raw_name':
-              driverMember['rawName'] ?? _carpoolData['driver_raw_name'],
-        },
+        'driver': driverMember?['name']?.toString() ??
+            CarpoolDetailMapper.resolveDriverName(data),
+        'driver_avatar': driverMember?['avatar']?.toString() ??
+            (data['driver'] is Map<String, dynamic>
+                ? CarpoolDetailMapper.extractAvatarUrl(
+                    data['driver'] as Map<String, dynamic>,
+                  )
+                : _carpoolData['driver_avatar']),
+        'driver_user_id': driverMember?['userId'] ??
+            data['driverId'] ??
+            _carpoolData['driver_user_id'],
+        'driver_raw_name': driverMember?['rawName']?.toString() ??
+            CarpoolDetailMapper.resolveDriverName(data),
       };
     });
 
@@ -162,52 +165,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     await _loadPickupToDropoffRoute();
   }
 
-  Map<String, dynamic>? _findDriverMember(List<dynamic> members) {
-    final driverId = _carpoolData['driverId']?.toString();
-
-    for (final member in members) {
-      if (member is! Map<String, dynamic>) continue;
-      final user = member['user'] as Map<String, dynamic>? ?? {};
-      final userId =
-          member['userId']?.toString() ?? user['id']?.toString() ?? '';
-      final role = member['role']?.toString().toUpperCase() ?? '';
-
-      if (driverId != null && driverId.isNotEmpty && userId == driverId) {
-        return {
-          'userId': userId,
-          'name': user['name']?.toString() ?? 'Driver',
-          'rawName': user['name']?.toString() ?? 'Driver',
-          'avatar': _extractAvatarUrl(user),
-        };
-      }
-
-      if (role == 'DRIVER') {
-        return {
-          'userId': userId,
-          'name': user['name']?.toString() ?? 'Driver',
-          'rawName': user['name']?.toString() ?? 'Driver',
-          'avatar': _extractAvatarUrl(user),
-        };
-      }
-    }
-
-    return null;
-  }
-
-  String? _extractAvatarUrl(Map<String, dynamic> source) {
-    final profilePicture = source['profilePicture'];
-    if (profilePicture is Map<String, dynamic>) {
-      return profilePicture['url']?.toString();
-    }
-    if (profilePicture is String && profilePicture.isNotEmpty) {
-      return profilePicture;
-    }
-    return source['avatar']?.toString() ?? source['image']?.toString();
-  }
-
   Future<void> _loadVehicleMarkerIcon() async {
     try {
-      final icon = await MapMarkerHelper.vehicleMarkerFromCarSvg();
+      final icon = await MapMarkerHelper.vehicleMarkerFromCarPng();
       if (!mounted) return;
       setState(() => _vehicleMarkerIcon = icon);
     } catch (_) {}
@@ -222,7 +182,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   }
 
   Future<void> _initTracking() async {
-    if (!AppSettings.instance.childPickupDropoff) return;
     if (_carpoolId.isEmpty) return;
 
     await _socketService.connectAndListen(
@@ -239,21 +198,25 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       },
     );
 
-    await _startDriverLocationUpdatesIfNeeded();
+    final myUserId = await AppStorage.getUserId();
+    final isDriver = CarpoolDetailMapper.resolveIsCurrentUserDriver(
+      data: _carpoolData,
+      myUserId: myUserId,
+    );
+
+    if (isDriver) {
+      await _startDriverLocationUpdatesIfNeeded();
+    }
   }
 
   Future<void> _startDriverLocationUpdatesIfNeeded() async {
-    final myUserId = await AppStorage.getUserId();
-    final driverUserId = _carpoolData['driver_user_id']?.toString();
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) return;
 
-    if (driverUserId != null &&
-        driverUserId.isNotEmpty &&
-        myUserId != null &&
-        driverUserId != myUserId) {
-      return;
+    var permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
     }
-
-    final permission = await Geolocator.requestPermission();
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
       return;
@@ -268,27 +231,36 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     await _sendCurrentLocation();
   }
 
+  Future<Position?> _readDevicePosition() async {
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: LocationSettings(
+          accuracy: AppSettings.instance.locationAccuracy,
+          timeLimit: const Duration(seconds: 12),
+        ),
+      );
+    } catch (_) {
+      return Geolocator.getLastKnownPosition();
+    }
+  }
+
   Future<void> _sendCurrentLocation() async {
     if (_carpoolId.isEmpty) return;
 
-    try {
-      final pos = await Geolocator.getCurrentPosition(
-        locationSettings: AppSettings.instance.locationSettings,
-      );
-      final latLng = LatLng(pos.latitude, pos.longitude);
+    final pos = await _readDevicePosition();
+    if (pos == null || !mounted) return;
 
-      if (mounted) {
-        setState(() => _vehiclePosition = latLng);
-      }
+    final latLng = LatLng(pos.latitude, pos.longitude);
 
-      await CarpoolService.updateVehicleLocation(
-        carpoolId: _carpoolId,
-        latitude: pos.latitude,
-        longitude: pos.longitude,
-      );
+    setState(() => _vehiclePosition = latLng);
 
-      _schedulePolylineRefresh();
-    } catch (_) {}
+    await CarpoolService.updateVehicleLocation(
+      carpoolId: _carpoolId,
+      latitude: pos.latitude,
+      longitude: pos.longitude,
+    );
+
+    _schedulePolylineRefresh();
   }
 
   void _schedulePolylineRefresh() {
@@ -304,11 +276,17 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     final dropoff = _dropoffLatLng;
     if (pickup == null || dropoff == null) return;
 
-    final points = await DirectionsService.getRoutePoints(pickup, dropoff);
+    final route = await DirectionsService.getRoute(pickup, dropoff);
 
     if (!mounted) return;
 
-    setState(() => _pickupToDropoffPoints = points);
+    setState(() {
+      _pickupToDropoffRoute = route;
+      final points = route?.points ?? [];
+      _pickupToDropoffPoints = points.length >= 2
+          ? DirectionsService.anchorRouteEndpoints(points, pickup, dropoff)
+          : points;
+    });
     await _refreshPolylines();
     _scheduleFitCameraToRoute();
   }
@@ -345,6 +323,8 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     if (_isLoadingRoutes) return;
     _isLoadingRoutes = true;
 
+    DirectionsRoute? driverLegRoute;
+
     try {
       final polylines = <Polyline>{};
 
@@ -361,30 +341,45 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
       if (vehicle != null && pickup != null && dropoff != null) {
         if (!_hasReachedPickup) {
-          final driverToPickup =
-              await DirectionsService.getRoutePoints(vehicle, pickup);
+          driverLegRoute = await DirectionsService.getRoute(vehicle, pickup);
+          final legPoints = driverLegRoute?.points ?? [];
 
           _addPolylineIfValid(
             polylines: polylines,
             id: 'driver_to_pickup',
-            points: driverToPickup,
+            points: legPoints.length >= 2
+                ? DirectionsService.anchorRouteEndpoints(
+                    legPoints,
+                    vehicle,
+                    pickup,
+                  )
+                : legPoints,
             color: const Color(0xFF009966),
           );
         } else {
-          final driverToDropoff =
-              await DirectionsService.getRoutePoints(vehicle, dropoff);
+          driverLegRoute = await DirectionsService.getRoute(vehicle, dropoff);
+          final legPoints = driverLegRoute?.points ?? [];
 
           _addPolylineIfValid(
             polylines: polylines,
             id: 'driver_to_dropoff',
-            points: driverToDropoff,
+            points: legPoints.length >= 2
+                ? DirectionsService.anchorRouteEndpoints(
+                    legPoints,
+                    vehicle,
+                    dropoff,
+                  )
+                : legPoints,
             color: const Color(0xFF3B82F6),
           );
         }
       }
 
       if (!mounted) return;
-      setState(() => _polylines = polylines);
+      setState(() {
+        _polylines = polylines;
+        _driverActiveLegRoute = driverLegRoute;
+      });
     } finally {
       _isLoadingRoutes = false;
     }
@@ -425,8 +420,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   String _arrivesInText(BuildContext context, int? minutes) {
     if (minutes == null) return context.l10n.calculatingArrival;
     if (minutes <= 0) return context.l10n.arrived;
-    if (minutes == 1) return context.l10n.arrivesInOneMinute;
-    return context.l10n.arrivesInMinutes(minutes);
+    return context.l10n.arrivesInTime(_formatTravelTime(minutes));
   }
 
   Future<void> _fitCameraToRoute() async {
@@ -693,9 +687,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                           userId: _driverUserId(),
                           imageUrl:
                               _carpoolData['driver_avatar']?.toString(),
-                          fallbackName:
-                              _carpoolData['driver_raw_name']?.toString() ??
-                                  _carpoolData['driver']?.toString(),
+                          fallbackName: CarpoolDetailMapper.resolveDriverName(
+                            _carpoolData,
+                          ),
                           radius: 32.r,
                         ),
                         SizedBox(width: 16.w),
@@ -711,8 +705,10 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                               SizedBox(height: 4.h),
                               Text(
                                 context.l10n.driverLabel(
-                                  _carpoolData['driver']?.toString() ??
-                                      context.l10n.unknownDriver,
+                                  CarpoolDetailMapper.resolveDriverName(
+                                    _carpoolData,
+                                    fallback: context.l10n.unknownDriver,
+                                  ),
                                 ),
                                 style: AppTextStyles.school.copyWith(
                                   color: const Color(0xFF4A5565),
@@ -735,7 +731,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                                     child: Text(
                                       _arrivesInText(
                                         context,
-                                        _driverTotalEtaMinutes,
+                                        _driverArrivalEtaMinutes,
                                       ),
                                       style: AppTextStyles.action.copyWith(
                                         color: const Color(0xFF009966),

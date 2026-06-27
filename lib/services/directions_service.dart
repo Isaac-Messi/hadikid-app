@@ -6,6 +6,25 @@ import 'package:http/http.dart' as http;
 
 import '../core/app_credentials.dart';
 
+class DirectionsRoute {
+  const DirectionsRoute({
+    required this.points,
+    required this.durationSeconds,
+    required this.distanceMeters,
+  });
+
+  final List<LatLng> points;
+  final int durationSeconds;
+  final int distanceMeters;
+
+  int get durationMinutes {
+    if (durationSeconds <= 0) return 0;
+    return (durationSeconds / 60).ceil();
+  }
+
+  double get distanceKm => distanceMeters / 1000;
+}
+
 class DirectionsService {
   static const _routesUrl =
       'https://routes.googleapis.com/directions/v2:computeRoutes';
@@ -14,17 +33,36 @@ class DirectionsService {
     LatLng origin,
     LatLng destination,
   ) async {
-    final routesApiPoints = await _getRoutesApiPoints(origin, destination);
-    if (routesApiPoints.length >= 2) {
-      return _anchorEndpoints(routesApiPoints, origin, destination);
-    }
+    final route = await getRoute(origin, destination);
+    if (route == null || route.points.length < 2) return [];
 
-    final legacyPoints = await _getLegacyDirectionsPoints(origin, destination);
-    if (legacyPoints.length >= 2) {
-      return _anchorEndpoints(legacyPoints, origin, destination);
-    }
+    return _anchorEndpoints(route.points, origin, destination);
+  }
 
-    return [];
+  static List<LatLng> anchorRouteEndpoints(
+    List<LatLng> points,
+    LatLng origin,
+    LatLng destination,
+  ) =>
+      _anchorEndpoints(points, origin, destination);
+
+  static Future<DirectionsRoute?> getRoute(
+    LatLng origin,
+    LatLng destination,
+  ) async {
+    final routesApiRoute = await _getRoutesApiRoute(origin, destination);
+    final validRoutesApi = _validRoute(routesApiRoute);
+    if (validRoutesApi != null) return validRoutesApi;
+
+    final legacyRoute = await _getLegacyDirectionsRoute(origin, destination);
+    return _validRoute(legacyRoute);
+  }
+
+  static DirectionsRoute? _validRoute(DirectionsRoute? route) {
+    if (route == null) return null;
+    if (route.points.length < 2) return null;
+    if (route.durationSeconds <= 0 || route.distanceMeters <= 0) return null;
+    return route;
   }
 
   static List<LatLng> _anchorEndpoints(
@@ -42,7 +80,7 @@ class DirectionsService {
     return anchored;
   }
 
-  static Future<List<LatLng>> _getRoutesApiPoints(
+  static Future<DirectionsRoute?> _getRoutesApiRoute(
     LatLng origin,
     LatLng destination,
   ) async {
@@ -52,7 +90,8 @@ class DirectionsService {
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': AppCredentials.googleMapsApiKey,
-          'X-Goog-FieldMask': 'routes.polyline.encodedPolyline',
+          'X-Goog-FieldMask':
+              'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline',
         },
         body: jsonEncode({
           'origin': {
@@ -72,36 +111,45 @@ class DirectionsService {
             },
           },
           'travelMode': 'DRIVE',
-          'routingPreference': 'TRAFFIC_UNAWARE',
+          'routingPreference': 'TRAFFIC_AWARE',
           'computeAlternativeRoutes': false,
         }),
       );
 
       if (response.statusCode != 200) {
         _logRouteFailure('Routes API', response.statusCode, response.body);
-        return [];
+        return null;
       }
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final routes = data['routes'] as List<dynamic>? ?? [];
       if (routes.isEmpty) {
         _logRouteFailure('Routes API', response.statusCode, response.body);
-        return [];
+        return null;
       }
 
       final route = routes.first as Map<String, dynamic>;
       final encoded =
           route['polyline']?['encodedPolyline']?.toString() ?? '';
-      if (encoded.isEmpty) return [];
+      final durationSeconds = _parseDurationSeconds(route['duration']);
+      final distanceMeters = _parseDistanceMeters(route['distanceMeters']);
 
-      return _decodePolyline(encoded);
+      if (durationSeconds == null || distanceMeters == null) return null;
+
+      final points = encoded.isEmpty ? <LatLng>[] : _decodePolyline(encoded);
+
+      return DirectionsRoute(
+        points: points,
+        durationSeconds: durationSeconds,
+        distanceMeters: distanceMeters,
+      );
     } catch (error) {
       _logRouteFailure('Routes API', null, error.toString());
-      return [];
+      return null;
     }
   }
 
-  static Future<List<LatLng>> _getLegacyDirectionsPoints(
+  static Future<DirectionsRoute?> _getLegacyDirectionsRoute(
     LatLng origin,
     LatLng destination,
   ) async {
@@ -111,36 +159,78 @@ class DirectionsService {
         '?origin=${origin.latitude},${origin.longitude}'
         '&destination=${destination.latitude},${destination.longitude}'
         '&mode=driving'
+        '&departure_time=now'
         '&key=${AppCredentials.googleMapsApiKey}',
       );
 
       final response = await http.get(uri);
       if (response.statusCode != 200) {
         _logRouteFailure('Directions API', response.statusCode, response.body);
-        return [];
+        return null;
       }
 
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final status = data['status']?.toString() ?? '';
       if (status != 'OK') {
         _logRouteFailure('Directions API', response.statusCode, response.body);
-        return [];
+        return null;
       }
 
       final routes = data['routes'] as List<dynamic>? ?? [];
-      if (routes.isEmpty) return [];
+      if (routes.isEmpty) return null;
 
-      final encoded = (routes.first as Map<String, dynamic>)['overview_polyline']
-              ?['points']
-          ?.toString() ??
-          '';
-      if (encoded.isEmpty) return [];
+      final route = routes.first as Map<String, dynamic>;
+      final legs = route['legs'] as List<dynamic>? ?? [];
 
-      return _decodePolyline(encoded);
+      var durationSeconds = 0;
+      var distanceMeters = 0;
+      for (final leg in legs) {
+        if (leg is! Map<String, dynamic>) continue;
+        final duration = leg['duration_in_traffic'] ?? leg['duration'];
+        durationSeconds += _parseDurationSeconds(duration) ?? 0;
+        distanceMeters += _parseDistanceMeters(leg['distance']?['value']) ?? 0;
+      }
+
+      if (durationSeconds <= 0 || distanceMeters <= 0) return null;
+
+      final encoded = route['overview_polyline']?['points']?.toString() ?? '';
+      final points = encoded.isEmpty ? <LatLng>[] : _decodePolyline(encoded);
+
+      return DirectionsRoute(
+        points: points,
+        durationSeconds: durationSeconds,
+        distanceMeters: distanceMeters,
+      );
     } catch (error) {
       _logRouteFailure('Directions API', null, error.toString());
-      return [];
+      return null;
     }
+  }
+
+  static int? _parseDurationSeconds(dynamic value) {
+    if (value == null) return null;
+
+    if (value is Map) {
+      final seconds = value['value'];
+      if (seconds is num) return seconds.round();
+    }
+
+    final text = value.toString().trim();
+    if (text.endsWith('s')) {
+      return int.tryParse(text.substring(0, text.length - 1));
+    }
+
+    return int.tryParse(text);
+  }
+
+  static int? _parseDistanceMeters(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return value.round();
+    if (value is Map) {
+      final nested = value['value'];
+      if (nested is num) return nested.round();
+    }
+    return int.tryParse(value.toString());
   }
 
   static void _logRouteFailure(String api, int? statusCode, String body) {

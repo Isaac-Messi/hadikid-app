@@ -2060,6 +2060,12 @@ abstract class AppLocalizations {
   /// **'Arrives in 1 minute'**
   String get arrivesInOneMinute;
 
+  /// No description provided for @arrivesInTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives in {time}'**
+  String arrivesInTime(String time);
+
   /// No description provided for @arrivesInMinutes.
   ///
   /// In en, this message translates to:
@@ -3812,6 +3818,42 @@ abstract class AppLocalizations {
   /// **'In-app subscription purchase will be available soon through the App Store and Google Play.'**
   String get subscriptionPurchaseComingSoon;
 
+  /// No description provided for @subscriptionPurchaseSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription activated successfully.'**
+  String get subscriptionPurchaseSuccess;
+
+  /// No description provided for @subscriptionPurchaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase failed. Please try again.'**
+  String get subscriptionPurchaseFailed;
+
+  /// No description provided for @subscriptionProductsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription products are not available right now.'**
+  String get subscriptionProductsUnavailable;
+
+  /// No description provided for @restorePurchases.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore purchases'**
+  String get restorePurchases;
+
+  /// No description provided for @subscriptionRestoreSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchases restored successfully.'**
+  String get subscriptionRestoreSuccess;
+
+  /// No description provided for @subscriptionRestoreFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'No active subscription found to restore.'**
+  String get subscriptionRestoreFailed;
+
   /// No description provided for @couldNotOpenLink.
   ///
   /// In en, this message translates to:
@@ -3907,168 +3949,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Father'**
   String get relationshipFather;
-
-  /// No description provided for @relationshipGrandmother.
-  ///
-  /// In en, this message translates to:
-  /// **'Grandmother'**
-  String get relationshipGrandmother;
-
-  /// No description provided for @relationshipGrandfather.
-  ///
-  /// In en, this message translates to:
-  /// **'Grandfather'**
-  String get relationshipGrandfather;
-
-  /// No description provided for @relationshipAunt.
-  ///
-  /// In en, this message translates to:
-  /// **'Aunt'**
-  String get relationshipAunt;
-
-  /// No description provided for @relationshipUncle.
-  ///
-  /// In en, this message translates to:
-  /// **'Uncle'**
-  String get relationshipUncle;
-
-  /// No description provided for @relationshipLegalGuardian.
-  ///
-  /// In en, this message translates to:
-  /// **'Legal Guardian'**
-  String get relationshipLegalGuardian;
-
-  /// No description provided for @relationshipFosterParent.
-  ///
-  /// In en, this message translates to:
-  /// **'Foster Parent'**
-  String get relationshipFosterParent;
-
-  /// No description provided for @relationshipStepmother.
-  ///
-  /// In en, this message translates to:
-  /// **'Stepmother'**
-  String get relationshipStepmother;
-
-  /// No description provided for @relationshipStepfather.
-  ///
-  /// In en, this message translates to:
-  /// **'Stepfather'**
-  String get relationshipStepfather;
-
-  /// No description provided for @relationshipGodmother.
-  ///
-  /// In en, this message translates to:
-  /// **'Godmother'**
-  String get relationshipGodmother;
-
-  /// No description provided for @relationshipGodfather.
-  ///
-  /// In en, this message translates to:
-  /// **'Godfather'**
-  String get relationshipGodfather;
-
-  /// No description provided for @relationshipSibling.
-  ///
-  /// In en, this message translates to:
-  /// **'Sibling'**
-  String get relationshipSibling;
-
-  /// No description provided for @relationshipCousin.
-  ///
-  /// In en, this message translates to:
-  /// **'Cousin'**
-  String get relationshipCousin;
-
-  /// No description provided for @relationshipGreatGrandmother.
-  ///
-  /// In en, this message translates to:
-  /// **'Great Grandmother'**
-  String get relationshipGreatGrandmother;
-
-  /// No description provided for @relationshipGreatGrandfather.
-  ///
-  /// In en, this message translates to:
-  /// **'Great Grandfather'**
-  String get relationshipGreatGrandfather;
-
-  /// No description provided for @relationshipGreatAunt.
-  ///
-  /// In en, this message translates to:
-  /// **'Great Aunt'**
-  String get relationshipGreatAunt;
-
-  /// No description provided for @relationshipGreatUncle.
-  ///
-  /// In en, this message translates to:
-  /// **'Great Uncle'**
-  String get relationshipGreatUncle;
-
-  /// No description provided for @relationshipHalfSibling.
-  ///
-  /// In en, this message translates to:
-  /// **'Half Sibling'**
-  String get relationshipHalfSibling;
-
-  /// No description provided for @relationshipStepSibling.
-  ///
-  /// In en, this message translates to:
-  /// **'Step Sibling'**
-  String get relationshipStepSibling;
-
-  /// No description provided for @relationshipNanny.
-  ///
-  /// In en, this message translates to:
-  /// **'Nanny'**
-  String get relationshipNanny;
-
-  /// No description provided for @relationshipBabysitter.
-  ///
-  /// In en, this message translates to:
-  /// **'Babysitter'**
-  String get relationshipBabysitter;
-
-  /// No description provided for @relationshipFamilyFriend.
-  ///
-  /// In en, this message translates to:
-  /// **'Family Friend'**
-  String get relationshipFamilyFriend;
-
-  /// No description provided for @relationshipMentor.
-  ///
-  /// In en, this message translates to:
-  /// **'Mentor'**
-  String get relationshipMentor;
-
-  /// No description provided for @relationshipNeighbor.
-  ///
-  /// In en, this message translates to:
-  /// **'Neighbor'**
-  String get relationshipNeighbor;
-
-  /// No description provided for @relationshipTeacher.
-  ///
-  /// In en, this message translates to:
-  /// **'Teacher'**
-  String get relationshipTeacher;
-
-  /// No description provided for @relationshipCoach.
-  ///
-  /// In en, this message translates to:
-  /// **'Coach'**
-  String get relationshipCoach;
-
-  /// No description provided for @relationshipCaseworker.
-  ///
-  /// In en, this message translates to:
-  /// **'Caseworker'**
-  String get relationshipCaseworker;
-
-  /// No description provided for @relationshipOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get relationshipOther;
 }
 
 class _AppLocalizationsDelegate

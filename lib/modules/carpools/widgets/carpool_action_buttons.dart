@@ -4,11 +4,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/deep_link_helper.dart';
 import '../../../core/app_storage.dart';
 import '../../../services/carpool_service.dart';
 import '../../../services/profile_service.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../inbox/chat_detail_screen.dart';
+import '../helpers/carpool_detail_mapper.dart';
 import '../helpers/carpool_invite_helper.dart';
 import '../route_map_screen.dart';
 
@@ -475,7 +477,10 @@ class CarpoolActionButtons extends StatelessWidget {
   Future<void> _shareTrip(BuildContext context) async {
     final l10n = context.l10n;
     final title = carpool['title']?.toString() ?? l10n.carpoolTrip;
-    final driver = carpool['driver']?.toString() ?? l10n.driver;
+    final driver = CarpoolDetailMapper.resolveDriverName(
+      carpool,
+      fallback: l10n.driver,
+    );
     final id = carpool['carpoolId']?.toString() ??
         carpool['id']?.toString() ??
         '';
@@ -486,12 +491,13 @@ class CarpoolActionButtons extends StatelessWidget {
       );
       return;
     }
-    final deepLink = 'hadikid://carpool/$id';
+    final shareLink = DeepLinkHelper.carpoolShareLink(id);
     final shareText =
         '${l10n.shareTrackCarpool(title)}\n'
         '${l10n.driverLabel(driver)}\n\n'
         '${l10n.openInHadikid}\n'
-        '$deepLink';
+        '$shareLink';
+
     await Share.share(shareText, subject: title);
   }
 

@@ -1026,6 +1026,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get arrivesInOneMinute => 'Arrives in 1 minute';
 
   @override
+  String arrivesInTime(String time) {
+    return 'Arrives in $time';
+  }
+
+  @override
   String arrivesInMinutes(int minutes) {
     return 'Arrives in $minutes minutes';
   }
@@ -1996,6 +2001,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'In-app subscription purchase will be available soon through the App Store and Google Play.';
 
   @override
+  String get subscriptionPurchaseSuccess =>
+      'Subscription activated successfully.';
+
+  @override
+  String get subscriptionPurchaseFailed => 'Purchase failed. Please try again.';
+
+  @override
+  String get subscriptionProductsUnavailable =>
+      'Subscription products are not available right now.';
+
+  @override
+  String get restorePurchases => 'Restore purchases';
+
+  @override
+  String get subscriptionRestoreSuccess => 'Purchases restored successfully.';
+
+  @override
+  String get subscriptionRestoreFailed =>
+      'No active subscription found to restore.';
+
+  @override
   String get couldNotOpenLink => 'Could not open link';
 
   @override
@@ -2054,85 +2080,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relationshipFather => 'Father';
-
-  @override
-  String get relationshipGrandmother => 'Grandmother';
-
-  @override
-  String get relationshipGrandfather => 'Grandfather';
-
-  @override
-  String get relationshipAunt => 'Aunt';
-
-  @override
-  String get relationshipUncle => 'Uncle';
-
-  @override
-  String get relationshipLegalGuardian => 'Legal Guardian';
-
-  @override
-  String get relationshipFosterParent => 'Foster Parent';
-
-  @override
-  String get relationshipStepmother => 'Stepmother';
-
-  @override
-  String get relationshipStepfather => 'Stepfather';
-
-  @override
-  String get relationshipGodmother => 'Godmother';
-
-  @override
-  String get relationshipGodfather => 'Godfather';
-
-  @override
-  String get relationshipSibling => 'Sibling';
-
-  @override
-  String get relationshipCousin => 'Cousin';
-
-  @override
-  String get relationshipGreatGrandmother => 'Great Grandmother';
-
-  @override
-  String get relationshipGreatGrandfather => 'Great Grandfather';
-
-  @override
-  String get relationshipGreatAunt => 'Great Aunt';
-
-  @override
-  String get relationshipGreatUncle => 'Great Uncle';
-
-  @override
-  String get relationshipHalfSibling => 'Half Sibling';
-
-  @override
-  String get relationshipStepSibling => 'Step Sibling';
-
-  @override
-  String get relationshipNanny => 'Nanny';
-
-  @override
-  String get relationshipBabysitter => 'Babysitter';
-
-  @override
-  String get relationshipFamilyFriend => 'Family Friend';
-
-  @override
-  String get relationshipMentor => 'Mentor';
-
-  @override
-  String get relationshipNeighbor => 'Neighbor';
-
-  @override
-  String get relationshipTeacher => 'Teacher';
-
-  @override
-  String get relationshipCoach => 'Coach';
-
-  @override
-  String get relationshipCaseworker => 'Caseworker';
-
-  @override
-  String get relationshipOther => 'Other';
 }

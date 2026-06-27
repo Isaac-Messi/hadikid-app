@@ -23,6 +23,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
   final List<bool> _isYearlyByPlan = [true, true];
   SubscriptionPlan _currentPlan = SubscriptionPlan.free;
   bool _isLoadingPlan = true;
+  bool _isPurchasing = false;
+  bool _isRestoring = false;
 
   @override
   void initState() {
@@ -65,27 +67,82 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
     required SubscriptionPlanType plan,
     required int planIndex,
   }) async {
+    if (_isPurchasing || _isRestoring) return;
+
     final period = _isYearlyByPlan[planIndex]
         ? SubscriptionBillingPeriod.yearly
         : SubscriptionBillingPeriod.monthly;
 
-    final purchased = await SubscriptionService.purchase(
+    setState(() => _isPurchasing = true);
+
+    final result = await SubscriptionService.purchase(
       plan: plan,
       period: period,
     );
 
     if (!mounted) return;
+    setState(() => _isPurchasing = false);
 
-    if (purchased) {
-      await _loadCurrentPlan();
-      return;
+    switch (result) {
+      case SubscriptionPurchaseResult.success:
+        await _loadCurrentPlan();
+        if (!mounted) return;
+        AppSnackBar.show(
+          context: context,
+          message: context.l10n.subscriptionPurchaseSuccess,
+          backgroundColor: AppColors.primary,
+        );
+      case SubscriptionPurchaseResult.cancelled:
+        break;
+      case SubscriptionPurchaseResult.unavailable:
+        AppSnackBar.show(
+          context: context,
+          message: context.l10n.subscriptionProductsUnavailable,
+          backgroundColor: Colors.red,
+        );
+      case SubscriptionPurchaseResult.failed:
+        AppSnackBar.show(
+          context: context,
+          message: context.l10n.subscriptionPurchaseFailed,
+          backgroundColor: Colors.red,
+        );
     }
+  }
 
-    AppSnackBar.show(
-      context: context,
-      message: context.l10n.subscriptionPurchaseComingSoon,
-      backgroundColor: AppColors.primary,
-    );
+  Future<void> _onRestorePressed() async {
+    if (_isPurchasing || _isRestoring) return;
+
+    setState(() => _isRestoring = true);
+
+    final result = await SubscriptionService.restorePurchases();
+
+    if (!mounted) return;
+    setState(() => _isRestoring = false);
+
+    switch (result) {
+      case SubscriptionPurchaseResult.success:
+        await _loadCurrentPlan();
+        if (!mounted) return;
+        AppSnackBar.show(
+          context: context,
+          message: context.l10n.subscriptionRestoreSuccess,
+          backgroundColor: AppColors.primary,
+        );
+      case SubscriptionPurchaseResult.cancelled:
+        break;
+      case SubscriptionPurchaseResult.unavailable:
+        AppSnackBar.show(
+          context: context,
+          message: context.l10n.subscriptionProductsUnavailable,
+          backgroundColor: Colors.red,
+        );
+      case SubscriptionPurchaseResult.failed:
+        AppSnackBar.show(
+          context: context,
+          message: context.l10n.subscriptionRestoreFailed,
+          backgroundColor: Colors.red,
+        );
+    }
   }
 
   @override
@@ -250,10 +307,22 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             text: buttonLabel,
             textColor: const Color(0xFFFCFCFC),
             height: 56.h,
-            onPressed: () => _onUpgradePressed(
-              plan: plan,
-              planIndex: planIndex,
-            ),
+            isLoading: _isPurchasing,
+            onPressed: _isRestoring
+                ? null
+                : () => _onUpgradePressed(
+                      plan: plan,
+                      planIndex: planIndex,
+                    ),
+          ),
+          SizedBox(height: 12.h),
+          PrimaryButton(
+            text: l10n.restorePurchases,
+            textColor: AppColors.primary,
+            backgroundColor: const Color(0xFFFCFCFC),
+            height: 48.h,
+            isLoading: _isRestoring,
+            onPressed: _isPurchasing ? null : _onRestorePressed,
           ),
           SizedBox(height: 20.h),
           Center(
