@@ -523,7 +523,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         Marker(
           markerId: const MarkerId('vehicle'),
           position: _vehiclePosition!,
-          anchor: const Offset(0.5, 0.5),
+          anchor: const Offset(0.5, 1.0),
           flat: true,
           zIndexInt: 3,
           icon: _vehicleMarkerIcon ??
