@@ -3,7 +3,7 @@
     "apps": [],
     "details": [
       {
-        "appID": "REPLACE_WITH_TEAM_ID.com.carpooling",
+        "appID": "REPLACE_WITH_TEAM_ID.com.hadikid.app",
         "paths": ["/api/v1/carpools/*"]
       }
     ]

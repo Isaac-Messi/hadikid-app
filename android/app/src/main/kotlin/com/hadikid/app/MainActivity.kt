@@ -1,4 +1,4 @@
-package com.carpooling
+package com.hadikid.app
 
 import io.flutter.embedding.android.FlutterActivity
 
