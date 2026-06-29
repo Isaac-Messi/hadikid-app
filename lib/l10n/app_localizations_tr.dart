@@ -165,7 +165,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get schoolName => 'Okul Adı';
 
   @override
-  String get gradeClass => 'Sınıf / Düzey';
+  String get gradeClass => 'Sınıf';
 
   @override
   String get today => 'Bugün';
@@ -232,7 +232,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get emergencyAmbulance => 'Ambulans';
 
   @override
-  String get emergencyAdmin => 'Yönetici Desteği';
+  String get emergencyAdmin => 'Destek Ekibi';
 
   @override
   String get language => 'Dil';
@@ -575,7 +575,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rolePassenger => 'Yolcu';
 
   @override
-  String get roleOrganizer => 'Organizatör';
+  String get roleOrganizer => 'Oluşturan';
 
   @override
   String get filterAll => 'Tümü';
@@ -634,7 +634,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get premiumMembership => 'Premium Üyelik';
 
   @override
-  String get upgrade => 'Yükselt';
+  String get upgrade => 'Paketi Yükselt';
 
   @override
   String get myChildren => 'Çocuklarım';
@@ -689,7 +689,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get gradeExample => 'örn. 3. Sınıf';
 
   @override
-  String get yourRelationship => 'İlişkiniz';
+  String get yourRelationship => 'Yakınlık Derecesi';
 
   @override
   String get childAddedSuccess => 'Çocuk başarıyla eklendi!';
@@ -698,7 +698,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get childUpdatedSuccess => 'Çocuk başarıyla güncellendi!';
 
   @override
-  String get operationFailed => 'Başarısız. Lütfen tekrar deneyin.';
+  String get operationFailed => 'İşlem başarısız. Lütfen tekrar deneyin.';
 
   @override
   String get eventTitle => 'Etkinlik Başlığı';
@@ -728,7 +728,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get scheduleDaily => 'Her Gün';
 
   @override
-  String get scheduleCustom => 'Özel';
+  String get scheduleCustom => 'Belirli Günler';
 
   @override
   String get selectChildrenAttending => 'Katılacak Çocukları Seçin';
@@ -774,10 +774,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get inviteCancelled => 'Davet iptal edildi';
 
   @override
-  String get nearbyFamilies => 'Yakındaki Aileler';
+  String get nearbyFamilies => 'Yakındaki Ebeveynler';
 
   @override
-  String get noFamiliesNearby => 'Yakında aile bulunamadı';
+  String get noFamiliesNearby => 'Yakında ebeveyn bulunamadı';
 
   @override
   String get searchFamiliesHint => 'Ad, okul veya telefon ile ara...';
@@ -841,7 +841,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get phoneNumberNotAvailable => 'Telefon numarası mevcut değil';
 
   @override
-  String get couldNotOpenPhoneDialer => 'Telefon arayıcısı açılamadı';
+  String get couldNotOpenPhoneDialer => 'Telefon açılamadı';
 
   @override
   String get chatNotAvailable =>
@@ -855,7 +855,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get readyToStartMessage =>
-      'Bu paylaşımlı yolculuk gezisini başlatmak istediğinizden emin misiniz? Tüm üyeler bilgilendirilecek ve canlı takip başlayacaktır.';
+      'Bu yolculuğu başlatmak istediğinizden emin misiniz? Tüm üyeler bilgilendirilecek ve canlı takip başlayacaktır.';
 
   @override
   String get beforeStarting => 'Başlamadan Önce';
@@ -888,7 +888,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onBoard => 'Araçta';
 
   @override
-  String get waitingForPickup => 'Alış bekleniyor';
+  String get waitingForPickup => 'Alınmayı bekleniyor';
 
   @override
   String get completeTrip => 'Yolculuğu Tamamla';
@@ -910,13 +910,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Lütfen haritada bir konum seçin veya arama yapın';
 
   @override
-  String get travelTime => 'Seyahat Süresi';
+  String get travelTime => 'Yolculuk Süresi';
 
   @override
   String get vehicle => 'Araç';
 
   @override
-  String get calculatingArrival => 'Varış hesaplanıyor...';
+  String get calculatingArrival => 'Varış süresi hesaplanıyor...';
 
   @override
   String get viewOnMap => 'Haritada Görüntüle';
@@ -1086,7 +1086,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get inviteToContact => 'Kişi Olarak Davet Et';
 
   @override
-  String get noBioAvailable => 'Biyografi mevcut değil.';
+  String get noBioAvailable => 'Henüz biyografi eklenmemiş.';
 
   @override
   String get noReviewsYet => 'Henüz değerlendirme yok';
@@ -1141,7 +1141,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get privacyPolicy => 'Gizlilik Politikası';
 
   @override
-  String get termsOfService => 'Kullanım Şartları';
+  String get termsOfService => 'Hizmet Şartları';
 
   @override
   String get communityGuidelines => 'Topluluk Kuralları';
@@ -1171,7 +1171,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get carpoolChat => 'Paylaşımlı Yolculuk Sohbeti';
 
   @override
-  String get youAreNowDriver => 'Artık sürücü oldunuz';
+  String get youAreNowDriver => 'Sürücü oldunuz';
 
   @override
   String get noDate => 'Tarih Yok';
@@ -1192,7 +1192,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get schoolPreference => 'Okul Tercihi';
 
   @override
-  String get bioAbout => 'Biyografi / Hakkında';
+  String get bioAbout => 'Bio';
 
   @override
   String get tellAboutYourselfHint => 'Kendinizden bahsedin...';
@@ -1360,13 +1360,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dateTimeTbd => 'Tarih ve Saat Belirlenecek';
 
   @override
-  String get checklistVehicleReady => 'Araç hazır ve güvenli';
+  String get checklistVehicleReady => 'Araç kullanıma hazır ve güvenli';
 
   @override
   String get checklistSeatBelts => 'Tüm emniyet kemerleri çalışıyor';
 
   @override
-  String get checklistPhoneCharged => 'Telefon şarjlı';
+  String get checklistPhoneCharged => 'Telefon şarjı yeterli';
 
   @override
   String get checklistRoutePlanned => 'Rota planlandı';
@@ -1438,7 +1438,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get removedFromDriverSeat => 'Sürücü koltuğundan kaldırıldı';
 
   @override
-  String get roundNotFound => 'Tur bulunamadı';
+  String get roundNotFound => 'Yolculuk bulunamadı';
 
   @override
   String get onlyMembersCanBecomeDriver =>
@@ -1446,11 +1446,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get completeThisTripMessage =>
-      'Bu paylaşımlı yolculuk gezisini tamamlamak istediğinizden emin misiniz?';
+      'Bu yolculuğu tamamlamak istediğinizden emin misiniz?';
 
   @override
   String get markChildAbsentConfirm =>
-      'Bu çocuğu alış için gelmedi/gözetimsiz olarak işaretlemek istiyor musunuz?';
+      'Bu çocuğu alış noktasına gelmedi olarak işaretlemek istiyor musunuz?';
 
   @override
   String get imageUploadFailed => 'Görsel yüklenemedi';
@@ -1540,14 +1540,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get hadikidPremium => 'HadiKid Premium';
 
   @override
-  String get upgradeToNoAds => 'Reklamsız HadiKid\'e Yükselt';
+  String get upgradeToNoAds => 'HadiKid Reklamsız\'a Yükselt';
 
   @override
   String get upgradeToPremium => 'HadiKid Premium\'a Yükselt';
 
   @override
   String get currentlyUsingFree =>
-      'Şu anda HadiKid Ücretsiz sürümünü kullanıyorsunuz';
+      'Şu anda HadiKid Standart sürümünü kullanıyorsunuz';
 
   @override
   String get validationEnterChildName => 'Lütfen çocuğun adını girin';
@@ -1602,7 +1602,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get allFamilies => 'Tüm Aileler';
+  String get allFamilies => 'Tüm Ebeveynler';
 
   @override
   String get filterByDistance => 'Mesafeye Göre Filtrele';
@@ -1641,7 +1641,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get outgoingTab => 'Giden';
 
   @override
-  String get averageGiven => 'Verilen Ortalama';
+  String get averageGiven => 'Ortalama Puan';
 
   @override
   String get recentReviews => 'Son Değerlendirmeler';
@@ -1657,11 +1657,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get exploreBody1 =>
-      'Çocuğunuzun okul ve etkinlik yolculuklarını, güvenilir ebeveynlerle paylaşımlı yolculuk ağınız üzerinden güvenli ve uygun maliyetli şekilde planlayın.';
+      'HadiKid sayesinde çocuklarınızın okul ve sosyal etkinlik ulaşımını tanıdığınız ebeveynler arasında paylaşımlı araç modeliyle güvenli ve ekonomik şekilde planlayın.';
 
   @override
   String get exploreBody2 =>
-      'Yalnızca kişi listenizdeki ebeveynler paylaşımlı yolculuklara katılabilir ve sürücü olarak gönüllü olabilir.';
+      'Sürücüler rastgele kişiler değildir; yalnızca kişi listenizde bulunan ebeveynler arasından belirlenir.';
 
   @override
   String get exploreMenuIntro =>
@@ -1692,7 +1692,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get exploreMenuInboxDesc =>
-      'Mesaj gönderin ve alın, kişi isteklerini yönetin ve paylaşımlı yolculuk davetlerine yanıt verin.';
+      'Mesaj gönderin ve alın, kişi ekle isteklerini yönetin ve paylaşımlı yolculuk davetlerine yanıt verin.';
 
   @override
   String get exploreMenuNotificationsTitle => 'Bildirimler:';
