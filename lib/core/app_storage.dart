@@ -7,6 +7,7 @@ class AppStorage {
   static const _userName = 'user_name';
   static const _hasChildren = 'has_children';
   static const _pendingCarpoolId = 'pending_carpool_id';
+  static const _subscriptionPlan = 'subscription_plan';
 
   static Future<void> saveLoginData({
     required String accessToken,
@@ -64,6 +65,16 @@ class AppStorage {
     if (id == null || id.isEmpty) return null;
     await prefs.remove(_pendingCarpoolId);
     return id;
+  }
+
+  static Future<void> saveSubscriptionPlan(String plan) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_subscriptionPlan, plan);
+  }
+
+  static Future<String?> getSubscriptionPlan() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_subscriptionPlan);
   }
 
 }

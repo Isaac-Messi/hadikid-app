@@ -1532,7 +1532,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get upgradeToPremium => 'Upgrade to HadiKid Premium';
 
   @override
-  String get currentlyUsingFree => 'You\'re currently using HadiKid Standart';
+  String get currentlyUsingFree => 'You\'re currently using HadiKid Free';
+
+  @override
+  String get currentlyUsingNoAds => 'You\'re currently using HadiKid Reklamsız';
+
+  @override
+  String get currentlyUsingPremium => 'You\'re currently using HadiKid Premium';
 
   @override
   String get validationEnterChildName => 'Please enter child\'s name';

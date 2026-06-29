@@ -2975,8 +2975,20 @@ abstract class AppLocalizations {
   /// No description provided for @currentlyUsingFree.
   ///
   /// In en, this message translates to:
-  /// **'You\'re currently using HadiKid Standart'**
+  /// **'You\'re currently using HadiKid Free'**
   String get currentlyUsingFree;
+
+  /// No description provided for @currentlyUsingNoAds.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re currently using HadiKid Reklamsız'**
+  String get currentlyUsingNoAds;
+
+  /// No description provided for @currentlyUsingPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re currently using HadiKid Premium'**
+  String get currentlyUsingPremium;
 
   /// No description provided for @validationEnterChildName.
   ///

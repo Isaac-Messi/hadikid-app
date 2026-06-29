@@ -647,6 +647,8 @@
   "upgradeToNoAds": "HadiKid Reklamsız'a Yükselt",
   "upgradeToPremium": "HadiKid Premium'a Yükselt",
   "currentlyUsingFree": "Şu anda HadiKid Standart sürümünü kullanıyorsunuz",
+  "currentlyUsingNoAds": "Şu anda HadiKid Reklamsız kullanıyorsunuz",
+  "currentlyUsingPremium": "Şu anda HadiKid Premium kullanıyorsunuz",
   "validationEnterChildName": "Lütfen çocuğun adını girin",
   "validationEnterSchoolName": "Lütfen okul adını girin",
   "validationEnterChildGrade": "Lütfen çocuğun sınıfını girin",

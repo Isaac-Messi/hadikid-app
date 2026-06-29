@@ -315,15 +315,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       planIndex: planIndex,
                     ),
           ),
-          SizedBox(height: 12.h),
-          PrimaryButton(
-            text: l10n.restorePurchases,
-            textColor: AppColors.primary,
-            backgroundColor: const Color(0xFFFCFCFC),
-            height: 48.h,
-            isLoading: _isRestoring,
-            onPressed: _isPurchasing ? null : _onRestorePressed,
-          ),
           SizedBox(height: 20.h),
           Center(
             child: Text(
@@ -334,13 +325,33 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
               ),
             ),
           ),
-          SizedBox(height: 20.h),
+          SizedBox(height: 40.h),
           PrimaryButton(
             text: l10n.packageDetailPage,
             textColor: const Color(0xFFFCFCFC),
             isUnderlined: true,
             height: 56.h,
             onPressed: _launchPackageDetailPage,
+          ),
+          SizedBox(height: 16.h),
+          Center(
+            child: TextButton(
+              onPressed: _isPurchasing || _isRestoring ? null : _onRestorePressed,
+              child: _isRestoring
+                  ? SizedBox(
+                      width: 20.w,
+                      height: 20.w,
+                      child: const CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      l10n.restorePurchases,
+                      style: AppTextStyles.social.copyWith(
+                        color: AppColors.primary,
+                        decoration: TextDecoration.underline,
+                        decorationColor: AppColors.primary,
+                      ),
+                    ),
+            ),
           ),
         ],
       ),

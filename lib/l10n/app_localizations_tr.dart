@@ -1550,6 +1550,12 @@ class AppLocalizationsTr extends AppLocalizations {
       'Şu anda HadiKid Standart sürümünü kullanıyorsunuz';
 
   @override
+  String get currentlyUsingNoAds => 'Şu anda HadiKid Reklamsız kullanıyorsunuz';
+
+  @override
+  String get currentlyUsingPremium => 'Şu anda HadiKid Premium kullanıyorsunuz';
+
+  @override
   String get validationEnterChildName => 'Lütfen çocuğun adını girin';
 
   @override
