@@ -284,7 +284,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signUp => 'Kaydol';
 
   @override
-  String get signInYourAccount => 'Hesabınıza Giriş Yapın';
+  String get signInYourAccount => 'Giriş Yap';
 
   @override
   String get signUpYourAccount => 'Kaydol';
@@ -301,10 +301,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rememberMe => 'Beni hatırla';
 
   @override
-  String get forgotPassword => 'Şifrenizi mi unuttunuz?';
+  String get forgotPassword => 'Şifremi unuttum';
 
   @override
-  String get dontHaveAccount => 'Hesabınız yok mu? ';
+  String get dontHaveAccount => 'Hesabın yok mu? ';
 
   @override
   String get alreadyHaveAccount => 'Hesabın var mı? ';
