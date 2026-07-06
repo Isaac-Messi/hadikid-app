@@ -26,7 +26,7 @@ class AppSettings extends ChangeNotifier {
   bool rideReminders = true;
   bool soundVibration = true;
   bool childPickupDropoff = true;
-  String languageCode = 'en';
+  String languageCode = 'tr';
   String mapType = 'standard';
   String gpsAccuracy = 'high';
 
@@ -41,7 +41,7 @@ class AppSettings extends ChangeNotifier {
     rideReminders = prefs.getBool(_rideKey) ?? true;
     soundVibration = prefs.getBool(_soundKey) ?? true;
     childPickupDropoff = prefs.getBool(_childPickupKey) ?? true;
-    languageCode = prefs.getString(_languageKey) ?? 'en';
+    languageCode = prefs.getString(_languageKey) ?? 'tr';
     mapType = prefs.getString(_mapTypeKey) ?? 'standard';
     gpsAccuracy = prefs.getString(_gpsKey) ?? 'high';
 

@@ -429,11 +429,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'HadiKid hesabınız başarıyla oluşturuldu ve doğrulandı!';
 
   @override
-  String get welcomeToHadikid => 'HadiKid\'e Hoş Geldiniz';
+  String get welcomeToHadikid => 'HadiKid\'e Hoş Geldin';
 
   @override
   String get welcomeSubtitle =>
-      'Hadi başlayalım. Henüz paylaşımlı yolculuk yok! Bir paylaşımlı yolculuk oluşturarak ve davet göndererek başlayın.';
+      'Henüz planlanmış bir yolculuk bulunmuyor. İlk yolculuğunu oluştur ve davet göndermeye başla.';
 
   @override
   String get explore => 'Keşfet';
@@ -442,7 +442,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get howItWorks => 'Nasıl Çalışır';
 
   @override
-  String get letsGetStarted => 'Hadi başlayalım';
+  String get letsGetStarted => 'Nasıl Çalışır?';
 
   @override
   String get appSettings => 'Uygulama Ayarları';
