@@ -743,7 +743,7 @@ class _MessagesScreenState extends State<MessagesScreen>
         automaticallyImplyLeading: false,
         centerTitle: false,
         titleSpacing: 24.w,
-        title: Text(context.l10n.messages, style: AppTextStyles.heading),
+        title: Text(context.l10n.navInbox, style: AppTextStyles.heading),
         bottom: PreferredSize(
           preferredSize: Size.fromHeight(110.h),
           child: Column(

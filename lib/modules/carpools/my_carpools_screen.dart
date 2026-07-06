@@ -263,13 +263,19 @@ class _MyCarpoolsScreenState extends State<MyCarpoolsScreen> {
               floating: true,
               title: Text(context.l10n.myCarpools, style: AppTextStyles.heading),
               titleSpacing: 24.w,
+              bottom: PreferredSize(
+                preferredSize: Size.fromHeight(64.h),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 8.h),
+                  child: _buildSearchBar(context),
+                ),
+              ),
             ),
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 23.w, vertical: 16.h),
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
                 child: Column(
                   children: [
-                    _buildSearchBar(context),
                     SizedBox(height: 16.h),
                     _buildFilterRow(context),
                     SizedBox(height: 20.h),

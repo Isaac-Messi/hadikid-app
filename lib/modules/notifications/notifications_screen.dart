@@ -409,6 +409,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               scrolledUnderElevation: 0,
               automaticallyImplyLeading: false,
               centerTitle: false,
+              pinned: false,
+              floating: true,
+              titleSpacing: 24.w,
               title: Text(context.l10n.notifications, style: AppTextStyles.heading),
               actions: [
                 TextButton(
@@ -416,7 +419,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: Text(context.l10n.markAllRead, style: AppTextStyles.mark),
                 ),
               ],
-              floating: true,
               snap: true,
             ),
             SliverToBoxAdapter(
