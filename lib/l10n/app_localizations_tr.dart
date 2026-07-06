@@ -429,11 +429,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get congratulations => 'Tebrikler!';
 
   @override
-  String get passwordRenewedSuccess => 'Şifreniz başarıyla yenilendi!';
+  String get passwordRenewedSuccess => 'Şifreniz başarıyla güncellendi!';
 
   @override
   String get accountCreatedSuccess =>
-      'HadiKid hesabınız başarıyla oluşturuldu ve doğrulandı!';
+      'HadiKid hesabınız başarıyla oluşturuldu!';
 
   @override
   String get welcomeToHadikid => 'HadiKid\'e Hoş Geldin';

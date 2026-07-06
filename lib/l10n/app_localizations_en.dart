@@ -427,11 +427,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get passwordRenewedSuccess =>
-      'Your password has been successfully renewed!';
+      'Your password has been successfully updated!';
 
   @override
   String get accountCreatedSuccess =>
-      'Your HadiKid account has been successfully created and verified!';
+      'Your HadiKid account has been successfully created!';
 
   @override
   String get welcomeToHadikid => 'Welcome to HadiKid';

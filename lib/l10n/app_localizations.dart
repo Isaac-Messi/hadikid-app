@@ -917,13 +917,13 @@ abstract class AppLocalizations {
   /// No description provided for @passwordRenewedSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Your password has been successfully renewed!'**
+  /// **'Your password has been successfully updated!'**
   String get passwordRenewedSuccess;
 
   /// No description provided for @accountCreatedSuccess.
   ///
   /// In en, this message translates to:
-  /// **'Your HadiKid account has been successfully created and verified!'**
+  /// **'Your HadiKid account has been successfully created!'**
   String get accountCreatedSuccess;
 
   /// No description provided for @welcomeToHadikid.

@@ -74,14 +74,10 @@ void showSuccessDialog(BuildContext context, {required bool isPasswordReset}) {
       message: isPasswordReset
           ? context.l10n.passwordRenewedSuccess
           : context.l10n.accountCreatedSuccess,
-      buttonText: isPasswordReset ? context.l10n.navHome : context.l10n.signIn,
+      buttonText: context.l10n.signIn,
       onPressed: () {
         Navigator.pop(context);
-        if (isPasswordReset) {
-          context.go(AppRoutes.home);
-        } else {
-          context.go(AppRoutes.signIn);
-        }
+        context.go(AppRoutes.signIn);
       },
     ),
   );
