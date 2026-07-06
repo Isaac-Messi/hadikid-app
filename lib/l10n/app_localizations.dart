@@ -2918,6 +2918,12 @@ abstract class AppLocalizations {
   /// **'Once a trip starts, live tracking is enabled. All carpool members can see the driver\'s location in real time.'**
   String get faqTrackingAnswer;
 
+  /// No description provided for @faqAllFaqsQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'All FAQs'**
+  String get faqAllFaqsQuestion;
+
   /// No description provided for @liveChatSupport.
   ///
   /// In en, this message translates to:

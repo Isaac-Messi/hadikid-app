@@ -637,6 +637,7 @@
   "faqDriverAssignmentAnswer": "Paylaşımlı yolculuğa katılan her ebeveyn gönüllü olarak sürücü olabilir.",
   "faqTrackingQuestion": "Takip nasıl çalışır?",
   "faqTrackingAnswer": "Bir yolculuk başladığında canlı takip etkinleşir. Tüm paylaşımlı yolculuk üyeleri sürücünün konumunu gerçek zamanlı olarak görebilir.",
+  "faqAllFaqsQuestion": "Tüm SSS",
   "liveChatSupport": "Canlı Sohbet Desteği",
   "chatWithSupportTeam": "Destek ekibimizle sohbet edin",
   "emailSupport": "E-posta Desteği",

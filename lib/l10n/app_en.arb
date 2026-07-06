@@ -637,6 +637,7 @@
   "faqDriverAssignmentAnswer": "Any parent participating in the carpool can volunteer to be a driver.",
   "faqTrackingQuestion": "How does tracking work?",
   "faqTrackingAnswer": "Once a trip starts, live tracking is enabled. All carpool members can see the driver's location in real time.",
+  "faqAllFaqsQuestion": "All FAQs",
   "liveChatSupport": "Live Chat Support",
   "chatWithSupportTeam": "Chat with our support team",
   "emailSupport": "Email Support",

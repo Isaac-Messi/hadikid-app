@@ -1506,6 +1506,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Once a trip starts, live tracking is enabled. All carpool members can see the driver\'s location in real time.';
 
   @override
+  String get faqAllFaqsQuestion => 'All FAQs';
+
+  @override
   String get liveChatSupport => 'Live Chat Support';
 
   @override

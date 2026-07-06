@@ -37,6 +37,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       {'q': l10n.faqInviteParentsQuestion, 'a': l10n.faqInviteParentsAnswer},
       {'q': l10n.faqDriverAssignmentQuestion, 'a': l10n.faqDriverAssignmentAnswer},
       {'q': l10n.faqTrackingQuestion, 'a': l10n.faqTrackingAnswer},
+      {'q': l10n.faqAllFaqsQuestion, 'a': '', 'url': _supportDestekUrl},
     ];
   }
 
@@ -290,6 +291,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             final i = e.key;
             final faq = e.value;
             final isOpen = _expandedFaq == i;
+            final linkUrl = faq['url'];
 
             return Container(
               margin: EdgeInsets.only(bottom: 12.19.h),
@@ -299,7 +301,13 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 border: Border.all(color: const Color(0xFFE5E7EB),width: 1.24)),
               child: InkWell(
                 borderRadius: BorderRadius.circular(14.23.r),
-                onTap: () => setState(() => _expandedFaq = isOpen ? null : i),
+                onTap: () {
+                  if (linkUrl != null && linkUrl.isNotEmpty) {
+                    _launchUrl(linkUrl);
+                    return;
+                  }
+                  setState(() => _expandedFaq = isOpen ? null : i);
+                },
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
                   child: Column(
@@ -318,26 +326,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                           ),
                         ],
                       ),
-                      if (isOpen) ...[
+                      if (isOpen && (linkUrl == null || linkUrl.isEmpty)) ...[
                         SizedBox(height: 16.h),
                       const Divider(color: Color(0xFFF3F4F6), height: 2, thickness: 2),
                         SizedBox(height: 8.h),
                         Text(faq['a']!,
                             style: AppTextStyles.school.copyWith(color:const Color(0xFF4A5565))),
-                        if (i == 3) ...[
-                          SizedBox(height: 6.h),
-                          GestureDetector(
-                            onTap: () => _launchUrl(_supportDestekUrl),
-                            child: Text(
-                              l10n.hadikidSupport,
-                              style: AppTextStyles.medium.copyWith(
-                                color: AppColors.primary,
-                                decoration: TextDecoration.underline,
-                                decorationColor: AppColors.primary,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ],
                   ),
@@ -408,17 +402,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             title: l10n.emailSupport,
             sub: _supportEmail,
             onTap: _emailSupport,
-          ),
-
-          SizedBox(height: 12.19.h),
-
-          _contactCard(
-            svgPath: 'assets/icons/description_outlined.svg',
-            iconColor: const Color(0xFF009966),
-            bgColor: const Color(0xFFECFDF5),
-            title: l10n.additionalSupport,
-            sub: l10n.hadikidSupport,
-            onTap: () => _launchUrl(_supportDestekUrl),
           ),
         ],
       ),

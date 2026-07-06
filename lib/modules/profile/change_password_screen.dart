@@ -149,24 +149,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
             SizedBox(height: 20.h),
 
-            Text(
-              l10n.setNewPassword,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.headlineLarge.copyWith(
-                  fontWeight: FontWeight.w600, fontSize: 34.sp),
-            ).animate().fadeIn(duration: 400.ms),
-
-            SizedBox(height: 12.h),
-
-            Text(
-              l10n.changePasswordSubtitle,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.school
-                  .copyWith(color: const Color(0xFF525866)),
-            ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
-
-            SizedBox(height: 24.h),
-
             //  Old Password
             AppTextField(
               controller: _oldPassCtrl,
@@ -226,7 +208,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
             ).animate().fadeIn(delay: 250.ms, duration: 400.ms),
 
-            SizedBox(height: 32.h),
+            SizedBox(height: 70.h),
 
             // Save Button
             PrimaryButton(

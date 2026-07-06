@@ -1520,6 +1520,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bir yolculuk başladığında canlı takip etkinleşir. Tüm paylaşımlı yolculuk üyeleri sürücünün konumunu gerçek zamanlı olarak görebilir.';
 
   @override
+  String get faqAllFaqsQuestion => 'Tüm SSS';
+
+  @override
   String get liveChatSupport => 'Canlı Sohbet Desteği';
 
   @override
