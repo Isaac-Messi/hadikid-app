@@ -737,7 +737,7 @@ abstract class AppLocalizations {
   /// No description provided for @oldPassword.
   ///
   /// In en, this message translates to:
-  /// **'Old Password'**
+  /// **'Current Password'**
   String get oldPassword;
 
   /// No description provided for @validationEnterFirstName.
@@ -2389,6 +2389,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Emergency Contact'**
   String get emergencyContact;
+
+  /// No description provided for @emergencyContactHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone Number (5XXXXXXXXX)'**
+  String get emergencyContactHint;
 
   /// No description provided for @clickCameraToChangePhoto.
   ///

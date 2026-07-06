@@ -531,7 +531,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             SizedBox(height: 16.h),
 
-            _buildField(l10n.emergencyContact, _emergencyCtrl, 'assets/icons/info_outline.svg'),
+            _buildField(
+              l10n.emergencyContact,
+              _emergencyCtrl,
+              'assets/icons/info_outline.svg',
+              hintText: l10n.emergencyContactHint,
+              keyboardType: TextInputType.phone,
+            ),
             SizedBox(height: 24.h),
 
             Row(
@@ -571,6 +577,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       String label,
       TextEditingController ctrl,
       String svgPath, {
+        String? hintText,
         List<TextInputFormatter>? inputFormatters,
         TextInputType? keyboardType,
       }) {
@@ -580,7 +587,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _buildLabel(label),
         SizedBox(height: 8.h),
         AppTextField(
-          hintText: label,
+          hintText: hintText ?? label,
           borderColor:const Color(0xFFD1D5DC),
           borderRadius: 14.23.r,
           controller: ctrl,

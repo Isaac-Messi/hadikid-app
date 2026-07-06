@@ -332,7 +332,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get newPassword => 'Yeni Şifre';
 
   @override
-  String get oldPassword => 'Eski Şifre';
+  String get oldPassword => 'Mevcut Şifre';
 
   @override
   String get validationEnterFirstName => 'Ad girin';
@@ -1215,6 +1215,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get emergencyContact => 'Acil Durum İletişimi';
+
+  @override
+  String get emergencyContactHint => 'Telefon Numarası (5XXXXXXXXX)';
 
   @override
   String get clickCameraToChangePhoto =>

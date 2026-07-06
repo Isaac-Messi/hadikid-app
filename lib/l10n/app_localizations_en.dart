@@ -330,7 +330,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get newPassword => 'New Password';
 
   @override
-  String get oldPassword => 'Old Password';
+  String get oldPassword => 'Current Password';
 
   @override
   String get validationEnterFirstName => 'Enter first name';
@@ -1205,6 +1205,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get emergencyContact => 'Emergency Contact';
+
+  @override
+  String get emergencyContactHint => 'Phone Number (5XXXXXXXXX)';
 
   @override
   String get clickCameraToChangePhoto => 'Click camera icon to change photo';
