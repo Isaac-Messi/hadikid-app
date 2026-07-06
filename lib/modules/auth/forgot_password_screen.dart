@@ -11,7 +11,7 @@ import '../../services/auth_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
-import 'package:country_picker/country_picker.dart';
+import 'package:carpooling/core/turkey_phone.dart';
 
 import 'otp_screen.dart';
 
@@ -27,8 +27,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   // Step 1
   final _phoneCtrl = TextEditingController();
-  String _selectedCode = '+880';
-  String _selectedFlag = '🇧🇩';
   String _verifiedOtp = "";
 
 
@@ -38,8 +36,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   bool _showPass = false;
   bool _showConfirmPass = false;
 
-  String get _fullPhone =>
-      '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}';
+  String get _fullPhone => TurkeyPhone.formatDigits(_phoneCtrl.text);
 
   @override
   void dispose() {
@@ -52,12 +49,14 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   // ─── Step 1: phone submit
   void _submitPhone() async {
-    if (_phoneCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: context.l10n.validationEnterPhoneNumber, backgroundColor: Colors.red);
-      return;
-    }
-    if (_phoneCtrl.text.trim().length < 9) {
-      AppSnackBar.show(context: context, message: context.l10n.validationEnterValidPhoneNumber, backgroundColor: Colors.red);
+    if (!TurkeyPhone.isValidDigits(_phoneCtrl.text)) {
+      AppSnackBar.show(
+        context: context,
+        message: _phoneCtrl.text.trim().isEmpty
+            ? context.l10n.validationEnterPhoneNumber
+            : context.l10n.validationEnterValidPhoneNumber,
+        backgroundColor: Colors.red,
+      );
       return;
     }
 
@@ -203,30 +202,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        GestureDetector(
-          onTap: () {
-            showCountryPicker(
-              context: context,
-              showPhoneCode: true,
-              onSelect: (Country country) {
-                setState(() {
-                  _selectedFlag = country.flagEmoji;
-                  _selectedCode = '+${country.phoneCode}';
-                });
-              },
-            );
-          },
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_selectedFlag, style: TextStyle(fontSize: 24.sp)),
-              SizedBox(width: 4.w),
-              Icon(Icons.keyboard_arrow_down, size: 18.sp, color: const Color(0xFF707070)),
-              SizedBox(width: 4.w),
-              Text(_selectedCode, style: AppTextStyles.hintText),
-            ],
-          ),
-        ),
+        Text(TurkeyPhone.flag, style: TextStyle(fontSize: 24.sp)),
+        SizedBox(width: 4.w),
+        Text(TurkeyPhone.code, style: AppTextStyles.hintText),
         SizedBox(width: 8.w),
         Expanded(
           child: AppTextField(
@@ -235,7 +213,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             hintText: context.l10n.mobilePhoneNumberHint,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(15),
+              LengthLimitingTextInputFormatter(10),
             ],
             fillColor: const Color(0xFFFCFCFC),
           ),

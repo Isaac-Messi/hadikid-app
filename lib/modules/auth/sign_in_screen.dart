@@ -18,8 +18,8 @@ import '../../theme/app_text_styles.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
-import 'package:country_picker/country_picker.dart';
 import 'package:carpooling/core/l10n_extension.dart';
+import 'package:carpooling/core/turkey_phone.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -32,8 +32,6 @@ class _SignInScreenState extends State<SignInScreen> {
   final _formKey      = GlobalKey<FormState>();
   final _phoneCtrl    = TextEditingController();
   final _passwordCtrl = TextEditingController();
-  String _selectedCode = '+880';
-  String _selectedFlag = '🇧🇩';
   bool _obscurePassword = true;
   bool _rememberMe      = false;
 
@@ -51,8 +49,7 @@ class _SignInScreenState extends State<SignInScreen> {
       ),
     );
 
-    final phone =
-        '$_selectedCode ${_phoneCtrl.text.startsWith("0") ? _phoneCtrl.text.substring(1) : _phoneCtrl.text}';
+    final phone = TurkeyPhone.formatDigits(_phoneCtrl.text);
 
     final pushToken = await OneSignalHelper.getPushToken();
 
@@ -261,31 +258,9 @@ class _SignInScreenState extends State<SignInScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        GestureDetector(
-          onTap: () {
-            showCountryPicker(
-              context: context,
-              showPhoneCode: true,
-              onSelect: (Country country) {
-                setState(() {
-                  _selectedFlag = country.flagEmoji;
-                  _selectedCode = '+${country.phoneCode}';
-                });
-              },
-            );
-          },
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(_selectedFlag, style: TextStyle(fontSize: 24.sp)),
-              SizedBox(width: 4.w),
-              Icon(Icons.keyboard_arrow_down,
-                  size: 18.sp, color: const Color(0xFF707070)),
-              SizedBox(width: 4.w),
-              Text(_selectedCode, style: AppTextStyles.hintText),
-            ],
-          ),
-        ),
+        Text(TurkeyPhone.flag, style: TextStyle(fontSize: 24.sp)),
+        SizedBox(width: 4.w),
+        Text(TurkeyPhone.code, style: AppTextStyles.hintText),
         SizedBox(width: 8.w),
         Expanded(
           child: AppTextField(
@@ -295,11 +270,15 @@ class _SignInScreenState extends State<SignInScreen> {
             fillColor: AppColors.bg,
             inputFormatters: [
               FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(15),
+              LengthLimitingTextInputFormatter(10),
             ],
             validator: (v) {
-              if (v == null || v.isEmpty) return context.l10n.validationEnterPhoneNumber;
-              if (v.length < 9) return context.l10n.validationEnterValidPhoneNumber;
+              if (v == null || v.isEmpty) {
+                return context.l10n.validationEnterPhoneNumber;
+              }
+              if (!TurkeyPhone.isValidDigits(v)) {
+                return context.l10n.validationEnterValidPhoneNumber;
+              }
               return null;
             },
           ),
