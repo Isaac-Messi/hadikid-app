@@ -1467,7 +1467,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faqCreateCarpoolAnswer =>
-      'Go to the Carpools tab, tap the + button, and fill in the details.';
+      'Go to the Home tab, tap the + Create Carpool button, and fill in the details.';
 
   @override
   String get faqInviteParentsQuestion => 'How to invite parents to my carpool?';
@@ -1481,7 +1481,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faqDriverAssignmentAnswer =>
-      'Any member of the carpool can become the driver.';
+      'Any parent participating in the carpool can volunteer to be a driver.';
 
   @override
   String get faqTrackingQuestion => 'How does tracking work?';

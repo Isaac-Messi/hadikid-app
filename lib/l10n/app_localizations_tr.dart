@@ -1480,7 +1480,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get faqCreateCarpoolAnswer =>
-      'Paylaşımlı Yolculuklar sekmesine gidin, + düğmesine dokunun ve bilgileri doldurun.';
+      'Ana Sayfa sekmesine gidin, + Paylaşımlı Yolculuk Oluştur düğmesine dokunun ve bilgileri doldurun.';
 
   @override
   String get faqInviteParentsQuestion =>
@@ -1495,7 +1495,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get faqDriverAssignmentAnswer =>
-      'Paylaşımlı yolculuğun herhangi bir üyesi sürücü olabilir.';
+      'Paylaşımlı yolculuğa katılan her ebeveyn gönüllü olarak sürücü olabilir.';
 
   @override
   String get faqTrackingQuestion => 'Takip nasıl çalışır?';

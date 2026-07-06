@@ -2849,7 +2849,7 @@ abstract class AppLocalizations {
   /// No description provided for @faqCreateCarpoolAnswer.
   ///
   /// In en, this message translates to:
-  /// **'Go to the Carpools tab, tap the + button, and fill in the details.'**
+  /// **'Go to the Home tab, tap the + Create Carpool button, and fill in the details.'**
   String get faqCreateCarpoolAnswer;
 
   /// No description provided for @faqInviteParentsQuestion.
@@ -2873,7 +2873,7 @@ abstract class AppLocalizations {
   /// No description provided for @faqDriverAssignmentAnswer.
   ///
   /// In en, this message translates to:
-  /// **'Any member of the carpool can become the driver.'**
+  /// **'Any parent participating in the carpool can volunteer to be a driver.'**
   String get faqDriverAssignmentAnswer;
 
   /// No description provided for @faqTrackingQuestion.
