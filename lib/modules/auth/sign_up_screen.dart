@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
@@ -105,20 +104,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: SvgPicture.asset(
-                        'assets/icons/signin.svg',
-                        height: 130.sp,
-                        width: 130.sp,
-                        alignment: Alignment.center,
-                      ),
-                    ),
-                  ],
-                ),
-
+                SizedBox(height: 50.h),
                 Center(
                   child: Text(
                     context.l10n.signUpYourAccount,
@@ -128,10 +114,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ).animate().fadeIn(duration: 400.ms),
 
                 SizedBox(height: 12.h),
-                Text(
+                Center(
+                  child: Text(
                   context.l10n.signUpSubtitle,
                   textAlign: TextAlign.center,
-                  style: AppTextStyles.medium.copyWith(fontSize: 13),
+                  style: AppTextStyles.medium.copyWith(fontSize: 13)),
                 ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
 
                 SizedBox(height: 24.h),

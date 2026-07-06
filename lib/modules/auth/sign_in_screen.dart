@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/app_storage.dart';
 import '../../core/current_location_helper.dart';
@@ -121,22 +120,7 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 100.h),
-
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Expanded(
-                      child: SvgPicture.asset(
-                        'assets/icons/signup.svg',
-                        height: 150.sp,
-                        width: 150.sp,
-                        alignment: Alignment.center,
-                      ),
-                    ),
-                  ],
-                ),
-
+                SizedBox(height: 100),
                 Center(
                   child: Text(
                     context.l10n.signInYourAccount,
