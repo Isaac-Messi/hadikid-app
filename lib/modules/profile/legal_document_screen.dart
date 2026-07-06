@@ -92,21 +92,7 @@ class _CommunityGuidelinesScreenState extends State<_CommunityGuidelinesScreen> 
             ),
           ),
         ),
-        title: Row(
-          children: [
-            SvgPicture.asset(
-              'assets/icons/carpool_outlined.svg',
-              width: 24.sp,
-              height: 24.sp,
-              colorFilter: const ColorFilter.mode(
-                Color(0xFF66B2A3),
-                BlendMode.srcIn,
-              ),
-            ),
-            SizedBox(width: 8.w),
-            Text(l10n.communityGuidelines, style: AppTextStyles.heading),
-          ],
-        ),
+        title: Text(l10n.communityGuidelines, style: AppTextStyles.heading),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(2.0),
           child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
