@@ -228,9 +228,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           text: TextSpan(
                             style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF707070)),
                             children: [
-                              TextSpan(text: '${context.l10n.agreeToHadikid} '),
                               TextSpan(
-                                text: context.l10n.termsAndPrivacyPolicy,
+                                text: context.l10n.signUpTermsAgreement,
                                 style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF3B8677)),
                               ),
                             ],

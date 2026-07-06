@@ -354,6 +354,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agreeToHadikid => 'I agree to HadiKid\'s';
 
   @override
+  String get signUpTermsAgreement =>
+      'I agree to HadiKid\'s Terms & Conditions and Privacy Policy.';
+
+  @override
   String get termsAndPrivacyPolicy => 'Terms & Conditions and Privacy Policy';
 
   @override

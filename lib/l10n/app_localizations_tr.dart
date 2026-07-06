@@ -281,13 +281,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signIn => 'Giriş Yap';
 
   @override
-  String get signUp => 'Kayıt Ol';
+  String get signUp => 'Kaydol';
 
   @override
   String get signInYourAccount => 'Hesabınıza Giriş Yapın';
 
   @override
-  String get signUpYourAccount => 'Hesabınızı oluşturun';
+  String get signUpYourAccount => 'Kaydol';
 
   @override
   String get signUpSubtitle =>
@@ -307,10 +307,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dontHaveAccount => 'Hesabınız yok mu? ';
 
   @override
-  String get alreadyHaveAccount => 'Zaten hesabınız var mı? ';
+  String get alreadyHaveAccount => 'Hesabın var mı? ';
 
   @override
-  String get mobilePhoneNumberHint => 'Cep Telefonu Numarası...';
+  String get mobilePhoneNumberHint => 'Telefon numarası (5XX XXX XX XX)';
 
   @override
   String get validationEnterPassword => 'Şifre girin';
@@ -354,6 +354,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get agreeToHadikid => 'HadiKid\'in ';
+
+  @override
+  String get signUpTermsAgreement =>
+      'HadiKid Hizmet Şartları\'nı ve Gizlilik Politikası\'nı kabul ediyorum.';
 
   @override
   String get termsAndPrivacyPolicy =>

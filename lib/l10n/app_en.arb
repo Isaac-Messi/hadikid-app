@@ -114,6 +114,7 @@
   "validationConfirmPassword": "Please confirm your password",
   "passwordsDoNotMatch": "Passwords do not match",
   "agreeToHadikid": "I agree to HadiKid's",
+  "signUpTermsAgreement": "I agree to HadiKid's Terms & Conditions and Privacy Policy.",
   "termsAndPrivacyPolicy": "Terms & Conditions and Privacy Policy",
   "mustAgreeToTerms": "You must agree to the Terms & Conditions to continue.",
   "registrationFailed": "Registration failed.",
