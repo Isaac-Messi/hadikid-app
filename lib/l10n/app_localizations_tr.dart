@@ -360,6 +360,21 @@ class AppLocalizationsTr extends AppLocalizations {
       'HadiKid Hizmet Şartları\'nı ve Gizlilik Politikası\'nı kabul ediyorum.';
 
   @override
+  String get signUpTermsPrefix => 'HadiKid ';
+
+  @override
+  String get signUpTermsLink => 'Hizmet Şartları\'nı';
+
+  @override
+  String get signUpTermsJoiner => ' ve ';
+
+  @override
+  String get signUpTermsPrivacyLink => 'Gizlilik Politikası\'nı';
+
+  @override
+  String get signUpTermsSuffix => ' kabul ediyorum.';
+
+  @override
   String get termsAndPrivacyPolicy =>
       'Kullanım Koşulları ve Gizlilik Politikası\'nı kabul ediyorum';
 

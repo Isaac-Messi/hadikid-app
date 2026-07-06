@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../routes/app_routes.dart';
 import '../../services/auth_service.dart';
 import '../../theme/app_colors.dart';
@@ -22,6 +23,9 @@ class SignUpScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
+  static const String _termsUrl = 'https://hadikid.com/hizmet-sartlari.html';
+  static const String _privacyUrl = 'https://hadikid.com/gizlilik-politikasi.html';
+
   final _formKey = GlobalKey<FormState>();
   final _firstNameCtrl  = TextEditingController();
   final _lastNameCtrl   = TextEditingController();
@@ -204,10 +208,21 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           text: TextSpan(
                             style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF707070)),
                             children: [
+                              TextSpan(text: context.l10n.signUpTermsPrefix),
                               TextSpan(
-                                text: context.l10n.signUpTermsAgreement,
+                                text: context.l10n.signUpTermsLink,
                                 style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF3B8677)),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap = () => _launchUrl(_termsUrl),
                               ),
+                              TextSpan(text: context.l10n.signUpTermsJoiner),
+                              TextSpan(
+                                text: context.l10n.signUpTermsPrivacyLink,
+                                style: AppTextStyles.buttonText.copyWith(color: const Color(0xFF3B8677)),
+                                recognizer: TapGestureRecognizer()
+                                  ..onTap = () => _launchUrl(_privacyUrl),
+                              ),
+                              TextSpan(text: context.l10n.signUpTermsSuffix),
                             ],
                           ),
                         ),
@@ -249,6 +264,13 @@ class _SignUpScreenState extends State<SignUpScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _launchUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
   }
 
   Widget _buildPhoneField() {

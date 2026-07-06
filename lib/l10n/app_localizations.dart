@@ -788,6 +788,36 @@ abstract class AppLocalizations {
   /// **'I agree to HadiKid\'s Terms & Conditions and Privacy Policy.'**
   String get signUpTermsAgreement;
 
+  /// No description provided for @signUpTermsPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree to HadiKid\'s '**
+  String get signUpTermsPrefix;
+
+  /// No description provided for @signUpTermsLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms & Conditions'**
+  String get signUpTermsLink;
+
+  /// No description provided for @signUpTermsJoiner.
+  ///
+  /// In en, this message translates to:
+  /// **' and '**
+  String get signUpTermsJoiner;
+
+  /// No description provided for @signUpTermsPrivacyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy Policy'**
+  String get signUpTermsPrivacyLink;
+
+  /// No description provided for @signUpTermsSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'.'**
+  String get signUpTermsSuffix;
+
   /// No description provided for @termsAndPrivacyPolicy.
   ///
   /// In en, this message translates to:

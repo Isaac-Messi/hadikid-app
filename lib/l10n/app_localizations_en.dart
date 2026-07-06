@@ -358,6 +358,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'I agree to HadiKid\'s Terms & Conditions and Privacy Policy.';
 
   @override
+  String get signUpTermsPrefix => 'I agree to HadiKid\'s ';
+
+  @override
+  String get signUpTermsLink => 'Terms & Conditions';
+
+  @override
+  String get signUpTermsJoiner => ' and ';
+
+  @override
+  String get signUpTermsPrivacyLink => 'Privacy Policy';
+
+  @override
+  String get signUpTermsSuffix => '.';
+
+  @override
   String get termsAndPrivacyPolicy => 'Terms & Conditions and Privacy Policy';
 
   @override
