@@ -2025,7 +2025,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionFeatureAddedMessaging => 'Added messaging';
 
   @override
-  String get packageDetailPage => 'Package Detail Page';
+  String get packageDetailPage => 'Package Details';
 
   @override
   String get subscriptionNoAdsYearlyPrice => '249.99₺ / year';

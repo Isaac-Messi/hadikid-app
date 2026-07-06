@@ -2,7 +2,7 @@ import 'dart:io';
 
 /// Subscription product and RevenueCat constants.
 abstract final class SubscriptionConfig {
-  static const packageDetailUrl = 'https://hadikid.com/destek.html';
+  static const packageDetailUrl = 'https://hadikid.com/destek.html#collapseEight';
 
   /// Use RevenueCat Test Store until client connects Google Play / App Store.
   static const useTestStore = true;

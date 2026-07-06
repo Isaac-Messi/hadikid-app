@@ -2041,7 +2041,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get subscriptionFeatureAddedMessaging => 'Gelişmiş mesajlaşma';
 
   @override
-  String get packageDetailPage => 'Paket Detay Sayfası';
+  String get packageDetailPage => 'Paket Detayları';
 
   @override
   String get subscriptionNoAdsYearlyPrice => '249.99₺ / yıl';

@@ -42,6 +42,13 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 
+  Widget _navIcon(Widget child) {
+    return Padding(
+      padding: EdgeInsets.only(top: 8.h, bottom: 4.h),
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -88,30 +95,19 @@ class AppBottomNav extends StatelessWidget {
               unselectedLabelStyle: AppTextStyles.navText,
               items: [
                 BottomNavigationBarItem(
-                  icon: Padding(
-                    padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
-                    child: _svgIcon('assets/icons/home_outlined.svg', currentIndex == 0),
-                  ),
+                  icon: _navIcon(_svgIcon('assets/icons/home_outlined.svg', currentIndex == 0)),
                   label: context.l10n.navHome,
                 ),
                 BottomNavigationBarItem(
-                  icon: Padding(
-                    padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
-                    child: _svgIcon('assets/icons/carpool_outlined.svg', currentIndex == 1),
-                  ),
+                  icon: _navIcon(_svgIcon('assets/icons/carpool_outlined.svg', currentIndex == 1)),
                   label: context.l10n.navCarpools,
                 ),
                 BottomNavigationBarItem(
-                  icon: Padding(
-                    padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
-                    child: _svgIcon('assets/icons/inbox_outlined.svg', currentIndex == 2),
-                  ),
+                  icon: _navIcon(_svgIcon('assets/icons/inbox_outlined.svg', currentIndex == 2)),
                   label: context.l10n.navInbox,
                 ),
                 BottomNavigationBarItem(
-                  icon: Padding(
-                    padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
-                    child: Badge(
+                  icon: _navIcon(Badge(
                       backgroundColor: Colors.red,
                       label: Text(
                         '$count',
@@ -119,15 +115,11 @@ class AppBottomNav extends StatelessWidget {
                       ),
                       isLabelVisible: count > 0,
                       child: _svgIcon('assets/icons/notification_outlined.svg', currentIndex == 3),
-                    ),
-                  ),
+                    )),
                   label: context.l10n.navNotifications,
                 ),
                 BottomNavigationBarItem(
-                  icon: Padding(
-                    padding: EdgeInsets.only(top: 8.h, bottom: 12.h),
-                    child: _svgIcon('assets/icons/profile_outlined.svg', currentIndex == 4),
-                  ),
+                  icon: _navIcon(_svgIcon('assets/icons/profile_outlined.svg', currentIndex == 4)),
                   label: context.l10n.navProfile,
                 ),
               ],

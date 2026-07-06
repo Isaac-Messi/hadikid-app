@@ -329,7 +329,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           PrimaryButton(
             text: l10n.packageDetailPage,
             textColor: const Color(0xFFFCFCFC),
-            isUnderlined: true,
             height: 56.h,
             onPressed: _launchPackageDetailPage,
           ),
@@ -347,8 +346,6 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
                       l10n.restorePurchases,
                       style: AppTextStyles.social.copyWith(
                         color: AppColors.primary,
-                        decoration: TextDecoration.underline,
-                        decorationColor: AppColors.primary,
                       ),
                     ),
             ),

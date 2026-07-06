@@ -3869,7 +3869,7 @@ abstract class AppLocalizations {
   /// No description provided for @packageDetailPage.
   ///
   /// In en, this message translates to:
-  /// **'Package Detail Page'**
+  /// **'Package Details'**
   String get packageDetailPage;
 
   /// No description provided for @subscriptionNoAdsYearlyPrice.

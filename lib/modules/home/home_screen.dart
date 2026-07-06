@@ -474,14 +474,6 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(context.l10n.quickActions, style: AppTextStyles.name),
-        SizedBox(height: 4.h),
-        Text(
-          context.l10n.addChildBeforeCarpool,
-          style: AppTextStyles.school.copyWith(
-            color: const Color(0xFF707070),
-            height: 2,
-          ),
-        ),
         SizedBox(height: 12.h),
         Row(
           children: [
