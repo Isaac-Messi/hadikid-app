@@ -51,18 +51,11 @@ class HowItWorksScreen extends StatelessWidget {
                   },
                 ),
 
-              SizedBox(height: 20.h),
+              SizedBox(height: 70.h),
 
               PrimaryButton(
                 text: context.l10n.hemenBasla,
                   onPressed: () => context.push(AppRoutes.signUp)),
-
-              SizedBox(height: 20.h),
-              PrimaryButton(
-                text: context.l10n.explore,
-                onPressed: () => context.push(AppRoutes.explore),
-              ),
-               SizedBox(height: 8.h),
             ],
           ),
         ),

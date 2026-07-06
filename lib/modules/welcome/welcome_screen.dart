@@ -46,34 +46,10 @@ class WelcomeScreen extends StatelessWidget {
 
                SizedBox(height: 48.h),
 
-              // Explore + How It Works row
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlineButton2(
-                      text: context.l10n.explore,
-                      onPressed: () => context.push(AppRoutes.explore),
-                    ),
-                  ),
-
-                  SizedBox(width: 12.h),
-
-                  Expanded(
-                    child: OutlineButton2(
-                      text: context.l10n.howItWorks,
-                      onPressed: () => context.push(AppRoutes.howItWorks),
-                    ),
-                  ),
-                ],
-              ).animate().fadeIn(delay: 400.ms, duration: 500.ms),
-
-               SizedBox(height: 12.h),
-
-              // Let's get started
               PrimaryButton(
                 text: context.l10n.letsGetStarted,
-                onPressed: () => context.push(AppRoutes.signUp),
-              ).animate().fadeIn(delay: 500.ms, duration: 500.ms),
+                onPressed: () => context.push(AppRoutes.howItWorks),
+              ).animate().fadeIn(delay: 400.ms, duration: 500.ms),
 
                SizedBox(height: 32.h),
             ],

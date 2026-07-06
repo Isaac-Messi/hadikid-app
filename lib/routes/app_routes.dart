@@ -10,7 +10,6 @@ import '../modules/child/add_your_child_screen.dart';
 import '../modules/home/home_screen.dart';
 import '../modules/inbox/messages_screen.dart';
 import '../modules/notifications/notifications_screen.dart';
-import '../modules/onboarding/explore_screen.dart';
 import '../modules/auth/forgot_password_screen.dart';
 import '../modules/onboarding/how_it_works_screen.dart';
 import '../modules/auth/otp_screen.dart';
@@ -24,7 +23,6 @@ class AppRoutes {
   static const splash          = '/';
   static const welcome         = '/welcome';
   static const howItWorks      = '/how-it-works';
-  static const explore         = '/explore';
   static const signUp          = '/sign-up';
   static const signIn          = '/sign-in';
   static const otp             = '/otp';
@@ -58,7 +56,6 @@ final appRouter = GoRouter(
     final bool isPublicRoute = state.uri.toString() == AppRoutes.signIn ||
         state.uri.toString() == AppRoutes.signUp ||
         state.uri.toString() == AppRoutes.welcome ||
-        state.uri.toString() == AppRoutes.explore ||
         state.uri.toString() == AppRoutes.howItWorks ||
         state.uri.toString() == AppRoutes.otp ||
         state.uri.toString() == AppRoutes.forgotPassword;
@@ -88,7 +85,6 @@ final appRouter = GoRouter(
     GoRoute(path: AppRoutes.splash,         builder: (c, s) => const SplashScreen()),
     GoRoute(path: AppRoutes.welcome,        builder: (c, s) => const WelcomeScreen()),
     GoRoute(path: AppRoutes.howItWorks,     builder: (c, s) => const HowItWorksScreen()),
-    GoRoute(path: AppRoutes.explore,        builder: (c, s) => const ExploreScreen()),
     GoRoute(path: AppRoutes.signUp,         builder: (c, s) => const SignUpScreen()),
     GoRoute(path: AppRoutes.signIn,         builder: (c, s) => const SignInScreen()),
     GoRoute(path: AppRoutes.forgotPassword, builder: (c, s) => const ForgotPasswordScreen()),
