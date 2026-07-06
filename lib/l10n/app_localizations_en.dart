@@ -401,14 +401,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forgotPasswordSubtitle =>
-      'Enter your registered phone number. We\'ll send you an OTP to reset your password.';
+      'Enter your registered phone number. We\'ll send you a verification code to reset your password.';
 
   @override
   String get resetPassword => 'Reset Password';
 
   @override
   String get resetPasswordSubtitle =>
-      'Enter your new password below to reset your account password';
+      'Enter your new password below to reset your account password.';
+
+  @override
+  String get resetNewPasswordHint => 'New password';
+
+  @override
+  String get resetConfirmPasswordHint => 'Confirm new password';
+
+  @override
+  String get updatePasswordButton => 'Update Password';
 
   @override
   String get createNewPasswordHere => 'Create New Password here';

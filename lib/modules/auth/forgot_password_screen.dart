@@ -189,7 +189,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
           SizedBox(height: 35.h),
           PrimaryButton(
-            text: context.l10n.next,
+            text: context.l10n.devamEt,
             onPressed: _submitPhone,
           ).animate().fadeIn(delay: 100.ms),
           const Spacer(),
@@ -259,20 +259,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             textAlign: TextAlign.center,
           ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
           SizedBox(height: 40.h),
-          Text(context.l10n.createNewPasswordHere, style: AppTextStyles.medium)
-              .animate()
-              .fadeIn(duration: 400.ms),
-          SizedBox(height: 24.h),
-          _buildPasswordField(_passCtrl, context.l10n.newPassword, _showPass, () {
+          _buildPasswordField(_passCtrl, context.l10n.resetNewPasswordHint, _showPass, () {
             setState(() => _showPass = !_showPass);
           }).animate().fadeIn(delay: 100.ms),
           SizedBox(height: 24.h),
-          _buildPasswordField(_confirmPassCtrl, context.l10n.confirmPassword, _showConfirmPass, () {
+          _buildPasswordField(_confirmPassCtrl, context.l10n.resetConfirmPasswordHint, _showConfirmPass, () {
             setState(() => _showConfirmPass = !_showConfirmPass);
           }).animate().fadeIn(delay: 150.ms),
           SizedBox(height: 40.h),
           PrimaryButton(
-            text: context.l10n.done,
+            text: context.l10n.updatePasswordButton,
             onPressed: _submitNewPassword,
           ).animate().fadeIn(delay: 200.ms),
           SizedBox(height: 32.h),

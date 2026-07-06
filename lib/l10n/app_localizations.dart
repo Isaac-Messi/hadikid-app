@@ -869,7 +869,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgotPasswordSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter your registered phone number. We\'ll send you an OTP to reset your password.'**
+  /// **'Enter your registered phone number. We\'ll send you a verification code to reset your password.'**
   String get forgotPasswordSubtitle;
 
   /// No description provided for @resetPassword.
@@ -881,8 +881,26 @@ abstract class AppLocalizations {
   /// No description provided for @resetPasswordSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter your new password below to reset your account password'**
+  /// **'Enter your new password below to reset your account password.'**
   String get resetPasswordSubtitle;
+
+  /// No description provided for @resetNewPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get resetNewPasswordHint;
+
+  /// No description provided for @resetConfirmPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm new password'**
+  String get resetConfirmPasswordHint;
+
+  /// No description provided for @updatePasswordButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Password'**
+  String get updatePasswordButton;
 
   /// No description provided for @createNewPasswordHere.
   ///

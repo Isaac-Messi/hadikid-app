@@ -404,14 +404,23 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get forgotPasswordSubtitle =>
-      'Kayıtlı telefon numaranızı girin. Şifrenizi sıfırlamak için size bir OTP göndereceğiz.';
+      'Şifrenizi sıfırlamak için kayıtlı telefon numaranızı girin. Size bir doğrulama kodu göndereceğiz.';
 
   @override
   String get resetPassword => 'Şifreyi Sıfırla';
 
   @override
   String get resetPasswordSubtitle =>
-      'Hesap şifrenizi sıfırlamak için yeni şifrenizi aşağıya girin';
+      'Hesabınızın şifresini sıfırlamak için aşağıya yeni şifrenizi girin.';
+
+  @override
+  String get resetNewPasswordHint => 'Yeni şifre';
+
+  @override
+  String get resetConfirmPasswordHint => 'Yeni şifre tekrar';
+
+  @override
+  String get updatePasswordButton => 'Şifreyi Güncelle';
 
   @override
   String get createNewPasswordHere => 'Yeni Şifre Oluşturun';
