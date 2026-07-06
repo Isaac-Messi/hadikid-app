@@ -129,14 +129,6 @@ class _SignInScreenState extends State<SignInScreen> {
                   ),
                 ).animate().fadeIn(duration: 400.ms),
 
-                SizedBox(height: 12.h),
-
-                Text(
-                  context.l10n.signInSubtitle,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.medium.copyWith(fontSize: 13),
-                ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
-
                 SizedBox(height: 24.h),
 
                 _buildPhoneField()

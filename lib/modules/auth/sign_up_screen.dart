@@ -113,14 +113,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                 ).animate().fadeIn(duration: 400.ms),
 
-                SizedBox(height: 12.h),
-                Center(
-                  child: Text(
-                  context.l10n.signUpSubtitle,
-                  textAlign: TextAlign.center,
-                  style: AppTextStyles.medium.copyWith(fontSize: 13)),
-                ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
-
                 SizedBox(height: 24.h),
 
                 AppTextField(
