@@ -809,13 +809,13 @@ abstract class AppLocalizations {
   /// No description provided for @otpVerification.
   ///
   /// In en, this message translates to:
-  /// **'OTP Verification'**
+  /// **'Verification Code'**
   String get otpVerification;
 
   /// No description provided for @otpSentToPhone.
   ///
   /// In en, this message translates to:
-  /// **'An OTP code has been sent to {phone}'**
+  /// **'A verification code has been sent to {phone}. Enter the code below to continue.'**
   String otpSentToPhone(String phone);
 
   /// No description provided for @enterCodeToContinue.
@@ -829,6 +829,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Resend'**
   String get resend;
+
+  /// No description provided for @devamEt.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get devamEt;
 
   /// No description provided for @validationEnter4DigitCode.
   ///

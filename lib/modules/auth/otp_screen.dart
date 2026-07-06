@@ -124,16 +124,13 @@ class _OtpScreenState extends State<OtpScreen> {
 
              SizedBox(height: 24.h),
 
-            Text(context.l10n.otpSentToPhone(widget.phone.isEmpty ? '+88052523151' : widget.phone),
+            Text(
+              context.l10n.otpSentToPhone(
+                widget.phone.isEmpty ? '+90 1234567890' : widget.phone,
+              ),
               style: AppTextStyles.medium,
               textAlign: TextAlign.center,
             ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
-
-             SizedBox(height: 6.h),
-
-            Text(context.l10n.enterCodeToContinue,
-             style: AppTextStyles.medium,
-            ).animate().fadeIn(delay: 150.ms, duration: 400.ms),
 
              SizedBox(height: 24.h),
 
@@ -179,7 +176,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
 
             PrimaryButton(
-              text: context.l10n.next,
+              text: context.l10n.devamEt,
               onPressed: _verify,
             ).animate().fadeIn(delay: 400.ms, duration: 400.ms),
 

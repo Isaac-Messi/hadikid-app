@@ -371,18 +371,21 @@ class AppLocalizationsTr extends AppLocalizations {
   String get registrationFailed => 'Kayıt başarısız.';
 
   @override
-  String get otpVerification => 'OTP Doğrulama';
+  String get otpVerification => 'Doğrulama Kodu';
 
   @override
   String otpSentToPhone(String phone) {
-    return '$phone numarasına bir OTP kodu gönderildi';
+    return 'Doğrulama kodu $phone numarasına gönderildi. Devam etmek için kodu aşağıya girin.';
   }
 
   @override
   String get enterCodeToContinue => 'Devam etmek için aşağıdaki kodu girin';
 
   @override
-  String get resend => 'Yeniden Gönder';
+  String get resend => 'Tekrar Gönder';
+
+  @override
+  String get devamEt => 'Devam Et';
 
   @override
   String get validationEnter4DigitCode => 'Lütfen 4 haneli kodu girin';

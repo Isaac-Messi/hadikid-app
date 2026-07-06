@@ -368,11 +368,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get registrationFailed => 'Registration failed.';
 
   @override
-  String get otpVerification => 'OTP Verification';
+  String get otpVerification => 'Verification Code';
 
   @override
   String otpSentToPhone(String phone) {
-    return 'An OTP code has been sent to $phone';
+    return 'A verification code has been sent to $phone. Enter the code below to continue.';
   }
 
   @override
@@ -380,6 +380,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resend => 'Resend';
+
+  @override
+  String get devamEt => 'Continue';
 
   @override
   String get validationEnter4DigitCode => 'Please enter the 4-digit code';

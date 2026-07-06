@@ -118,8 +118,8 @@
   "termsAndPrivacyPolicy": "Terms & Conditions and Privacy Policy",
   "mustAgreeToTerms": "You must agree to the Terms & Conditions to continue.",
   "registrationFailed": "Registration failed.",
-  "otpVerification": "OTP Verification",
-  "otpSentToPhone": "An OTP code has been sent to {phone}",
+  "otpVerification": "Verification Code",
+  "otpSentToPhone": "A verification code has been sent to {phone}. Enter the code below to continue.",
   "@otpSentToPhone": {
     "placeholders": {
       "phone": {
@@ -129,6 +129,7 @@
   },
   "enterCodeToContinue": "Enter the code below to continue",
   "resend": "Resend",
+  "devamEt": "Continue",
   "validationEnter4DigitCode": "Please enter the 4-digit code",
   "otpResentSuccess": "A new OTP has been sent to your phone!",
   "otpResendFailed": "Failed to resend OTP.",

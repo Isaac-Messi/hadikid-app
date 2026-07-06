@@ -118,8 +118,8 @@
   "termsAndPrivacyPolicy": "Kullanım Koşulları ve Gizlilik Politikası'nı kabul ediyorum",
   "mustAgreeToTerms": "Devam etmek için Kullanım Koşulları'nı kabul etmelisiniz.",
   "registrationFailed": "Kayıt başarısız.",
-  "otpVerification": "OTP Doğrulama",
-  "otpSentToPhone": "{phone} numarasına bir OTP kodu gönderildi",
+  "otpVerification": "Doğrulama Kodu",
+  "otpSentToPhone": "Doğrulama kodu {phone} numarasına gönderildi. Devam etmek için kodu aşağıya girin.",
   "@otpSentToPhone": {
     "placeholders": {
       "phone": {
@@ -128,7 +128,8 @@
     }
   },
   "enterCodeToContinue": "Devam etmek için aşağıdaki kodu girin",
-  "resend": "Yeniden Gönder",
+  "resend": "Tekrar Gönder",
+  "devamEt": "Devam Et",
   "validationEnter4DigitCode": "Lütfen 4 haneli kodu girin",
   "otpResentSuccess": "Telefonunuza yeni bir OTP gönderildi!",
   "otpResendFailed": "OTP yeniden gönderilemedi.",
