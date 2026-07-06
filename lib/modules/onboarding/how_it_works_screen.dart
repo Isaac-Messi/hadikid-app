@@ -54,7 +54,7 @@ class HowItWorksScreen extends StatelessWidget {
               SizedBox(height: 20.h),
 
               PrimaryButton(
-                text: context.l10n.next,
+                text: context.l10n.hemenBasla,
                   onPressed: () => context.push(AppRoutes.signUp)),
 
               SizedBox(height: 20.h),

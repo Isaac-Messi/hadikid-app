@@ -439,7 +439,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get explore => 'Keşfet';
 
   @override
-  String get howItWorks => 'Nasıl Çalışır';
+  String get howItWorks => 'Nasıl Çalışır?';
 
   @override
   String get letsGetStarted => 'Nasıl Çalışır?';
@@ -1718,27 +1718,32 @@ class AppLocalizationsTr extends AppLocalizations {
   String get step01Title => 'Adım - 01:';
 
   @override
-  String get step01Desc => 'İki nokta arasında paylaşımlı yolculuk oluşturun.';
+  String get step01Desc =>
+      'Tanıdığın ebeveynleri isim, telefon veya e-posta ile bul ve davet göndererek kişi listene ekle.';
 
   @override
   String get step02Title => 'Adım - 02:';
 
   @override
   String get step02Desc =>
-      'Arkadaşlarınızı sizinle paylaşımlı yolculuğa davet edin.';
+      'Bir yolculuk oluştur, tarih ve konumları belirle, kişi listendeki ebeveynleri davet et.';
 
   @override
   String get step03Title => 'Adım - 03:';
 
   @override
-  String get step03Desc => 'Arkadaşlar katılır ve çocuklarının konumunu ekler.';
+  String get step03Desc =>
+      'Yolculuğa katılan ebeveynler arasından, uygun olanlar sürücü olarak gönüllü olsun.';
 
   @override
   String get step04Title => 'Adım - 04:';
 
   @override
   String get step04Desc =>
-      'Ebeveynler sürücü olmak için gönüllü olur. Hatırlatmalar ve optimize edilmiş rotalar göndeririz.';
+      'Programı görüntüle, bildirimler al ve süreci kolayca yönet; HadiKid Premium ile yolculuğu canlı takip et.';
+
+  @override
+  String get hemenBasla => 'Hemen Başla';
 
   @override
   String get communityWelcomeTitle => 'Topluluğumuza\nHoş Geldiniz!';

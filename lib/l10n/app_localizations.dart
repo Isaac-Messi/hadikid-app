@@ -3326,6 +3326,12 @@ abstract class AppLocalizations {
   /// **'Parents Volunteer to Drive. We Send reminders and optimized routes.'**
   String get step04Desc;
 
+  /// No description provided for @hemenBasla.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get hemenBasla;
+
   /// No description provided for @communityWelcomeTitle.
   ///
   /// In en, this message translates to:

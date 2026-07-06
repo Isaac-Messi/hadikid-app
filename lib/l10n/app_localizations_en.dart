@@ -1725,6 +1725,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Parents Volunteer to Drive. We Send reminders and optimized routes.';
 
   @override
+  String get hemenBasla => 'Get Started';
+
+  @override
   String get communityWelcomeTitle => 'Welcome to Our\nCommunity!';
 
   @override
