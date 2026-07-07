@@ -648,7 +648,7 @@
   "faqCreateCarpoolQuestion": "Paylaşımlı yolculuk nasıl oluşturulur?",
   "faqCreateCarpoolAnswer": "Ana Sayfa sekmesine gidin, + Paylaşımlı Yolculuk Oluştur düğmesine dokunun ve bilgileri doldurun.",
   "faqInviteParentsQuestion": "Paylaşımlı yolculuğuma ebeveynleri nasıl davet ederim?",
-  "faqInviteParentsAnswer": "Paylaşımlı yolculuğunuzu açın, Üyeler'e dokunun, ardından Yakındaki Ebeveynleri Davet Et'e dokunun.",
+  "faqInviteParentsAnswer": "Profil > Kişi Listem'e gidin, bir ebeveyne dokunun, ardından Paylaşımlı Yolculuğa Davet Et'e dokunun.",
   "faqDriverAssignmentQuestion": "Sürücü ataması nasıl çalışır?",
   "faqDriverAssignmentAnswer": "Paylaşımlı yolculuğa katılan her ebeveyn gönüllü olarak sürücü olabilir.",
   "faqTrackingQuestion": "Takip nasıl çalışır?",

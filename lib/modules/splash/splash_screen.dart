@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/hadikid_logo.dart';
-
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -14,6 +12,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  static const _logoAsset = 'assets/images/hadikid_logo.png';
+
   @override
   void initState() {
     super.initState();
@@ -24,14 +24,16 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return  const Scaffold(
+    return const Scaffold(
       backgroundColor: AppColors.bg,
-      body:  Center(
-        child:  HadikidLogo(),
+      body: Center(
+        child: Image(
+          image: AssetImage(_logoAsset),
+          width: HadikidLogo.logoWidth,
+          fit: BoxFit.contain,
+          gaplessPlayback: true,
+        ),
       ),
-    )
-        .animate()
-        .fadeIn(duration: 600.ms)
-        .scale(begin: const Offset(0.85, 0.85), duration: 600.ms, curve: Curves.easeOut);
+    );
   }
 }

@@ -69,6 +69,10 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    implementation("androidx.core:core-splashscreen:1.0.1")
+}
+
 gradle.taskGraph.whenReady {
     val needsReleaseSigning = allTasks.any { task ->
         task.name.contains("Release", ignoreCase = true) &&

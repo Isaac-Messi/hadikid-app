@@ -648,7 +648,7 @@
   "faqCreateCarpoolQuestion": "How to create a carpool?",
   "faqCreateCarpoolAnswer": "Go to the Home tab, tap the + Create Carpool button, and fill in the details.",
   "faqInviteParentsQuestion": "How to invite parents to my carpool?",
-  "faqInviteParentsAnswer": "Open your carpool, tap Members, then tap Invite Parents.",
+  "faqInviteParentsAnswer": "Go to Profile > My Contact List, tap a parent, then tap Invite to Carpool.",
   "faqDriverAssignmentQuestion": "How does driver assignment work?",
   "faqDriverAssignmentAnswer": "Any parent participating in the carpool can volunteer to be a driver.",
   "faqTrackingQuestion": "How does tracking work?",

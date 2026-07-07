@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/routes/app_routes.dart';
@@ -15,16 +17,15 @@ void main() async {
 
   await AppSettings.instance.load();
 
-  await OneSignalHelper.initialize();
-
-  await RevenueCatService.initialize();
-
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.dark,
   ));
   runApp(const HadiKidApp());
+
+  unawaited(OneSignalHelper.initialize());
+  unawaited(RevenueCatService.initialize());
 }
 
 class HadiKidApp extends StatefulWidget {

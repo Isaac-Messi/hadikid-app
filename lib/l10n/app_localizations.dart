@@ -2987,7 +2987,7 @@ abstract class AppLocalizations {
   /// No description provided for @faqInviteParentsAnswer.
   ///
   /// In en, this message translates to:
-  /// **'Open your carpool, tap Members, then tap Invite Parents.'**
+  /// **'Go to Profile > My Contact List, tap a parent, then tap Invite to Carpool.'**
   String get faqInviteParentsAnswer;
 
   /// No description provided for @faqDriverAssignmentQuestion.

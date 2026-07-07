@@ -1538,7 +1538,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get faqInviteParentsAnswer =>
-      'Open your carpool, tap Members, then tap Invite Parents.';
+      'Go to Profile > My Contact List, tap a parent, then tap Invite to Carpool.';
 
   @override
   String get faqDriverAssignmentQuestion => 'How does driver assignment work?';

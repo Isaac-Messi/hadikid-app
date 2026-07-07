@@ -1552,7 +1552,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get faqInviteParentsAnswer =>
-      'Paylaşımlı yolculuğunuzu açın, Üyeler\'e dokunun, ardından Yakındaki Ebeveynleri Davet Et\'e dokunun.';
+      'Profil > Kişi Listem\'e gidin, bir ebeveyne dokunun, ardından Paylaşımlı Yolculuğa Davet Et\'e dokunun.';
 
   @override
   String get faqDriverAssignmentQuestion => 'Sürücü ataması nasıl çalışır?';
