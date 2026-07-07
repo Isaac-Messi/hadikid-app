@@ -178,6 +178,23 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
   }
 
   void _confirmDeleteChild(ChildModel childToDelete, {bool isFromDetailScreen = false}) {
+    if (_children.length <= 1) {
+      showDialog(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(context.l10n.unableToDelete),
+          content: Text(context.l10n.cannotDeleteLastChildMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(context.l10n.ok),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     CustomDeleteDialog.show(
       context: context,
       title: context.l10n.deleteChild,

@@ -1147,6 +1147,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Are you sure you want to remove this child from your profile? This action cannot be undone.';
 
   @override
+  String get cannotDeleteLastChildMessage =>
+      'This child cannot be deleted. There must be at least one child saved under your profile.';
+
+  @override
+  String get unableToDelete => 'Unable to delete';
+
+  @override
+  String get ok => 'OK';
+
+  @override
   String get failedToDelete => 'Failed to delete.';
 
   @override

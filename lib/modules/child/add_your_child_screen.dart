@@ -279,6 +279,22 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
           child: _children[i],
           onDelete: () async {
             final l10n = context.l10n;
+            if (_children.length <= 1) {
+              showDialog(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  title: Text(l10n.unableToDelete),
+                  content: Text(l10n.cannotDeleteLastChildMessage),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: Text(l10n.ok),
+                    ),
+                  ],
+                ),
+              );
+              return;
+            }
             final response = await ChildService.deleteChild(_children[i].id);
             if (!mounted) return;
 

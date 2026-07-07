@@ -1157,6 +1157,16 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu çocuğu profilinizden kaldırmak istediğinizden emin misiniz? Bu işlem geri alınamaz.';
 
   @override
+  String get cannotDeleteLastChildMessage =>
+      'Bu çocuk silinemez. Profilinizde en az bir çocuk kayıtlı olmalıdır.';
+
+  @override
+  String get unableToDelete => 'Silinemiyor';
+
+  @override
+  String get ok => 'Tamam';
+
+  @override
   String get failedToDelete => 'Silinemedi.';
 
   @override

@@ -2270,6 +2270,24 @@ abstract class AppLocalizations {
   /// **'Are you sure you want to remove this child from your profile? This action cannot be undone.'**
   String get deleteChildConfirmMessage;
 
+  /// No description provided for @cannotDeleteLastChildMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This child cannot be deleted. There must be at least one child saved under your profile.'**
+  String get cannotDeleteLastChildMessage;
+
+  /// No description provided for @unableToDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to delete'**
+  String get unableToDelete;
+
+  /// No description provided for @ok.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get ok;
+
   /// No description provided for @failedToDelete.
   ///
   /// In en, this message translates to:
