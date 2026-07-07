@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../routes/app_routes.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/hadikid_logo.dart';
 
 
 class SplashScreen extends StatefulWidget {
@@ -25,11 +24,10 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return  Scaffold(
+    return  const Scaffold(
       backgroundColor: AppColors.bg,
-      body: Center(
-        child: SvgPicture.asset(
-          'assets/images/hadikid_logo.svg', width: 330.w),
+      body:  Center(
+        child:  HadikidLogo(),
       ),
     )
         .animate()
