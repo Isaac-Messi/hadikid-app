@@ -1478,6 +1478,84 @@ abstract class AppLocalizations {
   /// **'e.g., 3rd Grade'**
   String get gradeExample;
 
+  /// No description provided for @gradeOptionKindergarten.
+  ///
+  /// In en, this message translates to:
+  /// **'Kindergarten'**
+  String get gradeOptionKindergarten;
+
+  /// No description provided for @gradeOption1.
+  ///
+  /// In en, this message translates to:
+  /// **'1st Grade'**
+  String get gradeOption1;
+
+  /// No description provided for @gradeOption2.
+  ///
+  /// In en, this message translates to:
+  /// **'2nd Grade'**
+  String get gradeOption2;
+
+  /// No description provided for @gradeOption3.
+  ///
+  /// In en, this message translates to:
+  /// **'3rd Grade'**
+  String get gradeOption3;
+
+  /// No description provided for @gradeOption4.
+  ///
+  /// In en, this message translates to:
+  /// **'4th Grade'**
+  String get gradeOption4;
+
+  /// No description provided for @gradeOption5.
+  ///
+  /// In en, this message translates to:
+  /// **'5th Grade'**
+  String get gradeOption5;
+
+  /// No description provided for @gradeOption6.
+  ///
+  /// In en, this message translates to:
+  /// **'6th Grade'**
+  String get gradeOption6;
+
+  /// No description provided for @gradeOption7.
+  ///
+  /// In en, this message translates to:
+  /// **'7th Grade'**
+  String get gradeOption7;
+
+  /// No description provided for @gradeOption8.
+  ///
+  /// In en, this message translates to:
+  /// **'8th Grade'**
+  String get gradeOption8;
+
+  /// No description provided for @gradeOption9.
+  ///
+  /// In en, this message translates to:
+  /// **'9th Grade'**
+  String get gradeOption9;
+
+  /// No description provided for @gradeOption10.
+  ///
+  /// In en, this message translates to:
+  /// **'10th Grade'**
+  String get gradeOption10;
+
+  /// No description provided for @gradeOption11.
+  ///
+  /// In en, this message translates to:
+  /// **'11th Grade'**
+  String get gradeOption11;
+
+  /// No description provided for @gradeOption12.
+  ///
+  /// In en, this message translates to:
+  /// **'12th Grade'**
+  String get gradeOption12;
+
   /// No description provided for @yourRelationship.
   ///
   /// In en, this message translates to:

@@ -29,14 +29,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
   final _firstNameCtrl  = TextEditingController();
   final _lastNameCtrl   = TextEditingController();
-  final _emailCtrl      = TextEditingController();
   final _phoneCtrl      = TextEditingController();
   final _passwordCtrl   = TextEditingController();
-  final _confirmPasswordCtrl = TextEditingController();
-
 
   bool _obscurePassword = true;
-  bool _obscureConfirmPassword = true;
   bool _agreedToTerms   = false;
 
   void _submit() async {
@@ -65,7 +61,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
       lastName: _lastNameCtrl.text.trim(),
       phone: phone,
       password: _passwordCtrl.text,
-      email: _emailCtrl.text.trim(),
     );
 
     if (!mounted) return;
@@ -89,10 +84,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
   void dispose() {
     _firstNameCtrl.dispose();
     _lastNameCtrl.dispose();
-    _emailCtrl.dispose();
     _phoneCtrl.dispose();
     _passwordCtrl.dispose();
-    _confirmPasswordCtrl.dispose();
     super.dispose();
   }
 
@@ -143,15 +136,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 SizedBox(height: 16.h),
 
                 AppTextField(
-                  controller: _emailCtrl,
-                  hintText: context.l10n.email,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: (v) => (v == null || !v.contains('@')) ? context.l10n.validationEnterValidEmail : null,
-                ).animate().fadeIn(delay: 175.ms, duration: 400.ms).slideY(begin: 0.1),
-
-                SizedBox(height: 16.h),
-
-                AppTextField(
                   controller: _passwordCtrl,
                   hintText: context.l10n.password,
                   inputFormatters: [LengthLimitingTextInputFormatter(20)],
@@ -163,29 +147,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       onPressed: () => setState(() => _obscurePassword = !_obscurePassword)),
                   validator: (v) => (v == null || v.length < 8) ? context.l10n.validationMin8Characters : null,
                 ).animate().fadeIn(delay: 250.ms, duration: 400.ms).slideY(begin: 0.1),
-
-                SizedBox(height: 16.h),
-
-                AppTextField(
-                  controller: _confirmPasswordCtrl,
-                  hintText: context.l10n.confirmPassword,
-                  inputFormatters: [LengthLimitingTextInputFormatter(20)],
-                  obscureText: _obscureConfirmPassword,
-                  suffixIcon: IconButton(
-                      icon: Icon(
-                          _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                          color: AppColors.muted,
-                          size: 24.sp
-                      ),
-                      onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword)
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) return context.l10n.validationConfirmPassword;
-                    if (v != _passwordCtrl.text) return context.l10n.passwordsDoNotMatch;
-                    return null;
-                  },
-                ).animate().fadeIn(delay: 275.ms, duration: 400.ms).slideY(begin: 0.1),
-
 
                 // Terms checkbox
                 Row(

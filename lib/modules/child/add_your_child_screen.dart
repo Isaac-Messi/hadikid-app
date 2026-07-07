@@ -15,6 +15,8 @@ import '../../theme/app_colors.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
+import '../../widgets/child_grade_dropdown.dart';
+import '../../widgets/child_grade_type.dart';
 import '../../widgets/child_relationship_type.dart';
 import '../../widgets/dashed_outline_button.dart';
 import '../profile/manage_children/manage_children_screen.dart';
@@ -35,8 +37,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
 
   final _nameCtrl   = TextEditingController();
   final _schoolCtrl = TextEditingController();
-  final _gradeCtrl  = TextEditingController();
-
+  ChildGradeType _selectedGrade = ChildGradeType.kindergarten;
   ChildRelationshipType _selectedRelationship = ChildRelationshipType.mother;
   String? _photoPath;
 
@@ -55,10 +56,6 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
     }
     if (_schoolCtrl.text.trim().isEmpty) {
       AppSnackBar.show(context: context, message: l10n.validationEnterSchoolName, backgroundColor: Colors.red);
-      return;
-    }
-    if (_gradeCtrl.text.trim().isEmpty) {
-      AppSnackBar.show(context: context, message: l10n.validationEnterChildGrade, backgroundColor: Colors.red);
       return;
     }
 
@@ -86,7 +83,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
           childId: _editingChildId!,
           name: _nameCtrl.text.trim(),
           schoolName: _schoolCtrl.text.trim(),
-          grade: _gradeCtrl.text.trim(),
+          grade: _selectedGrade.storageValue,
           relationship: _selectedRelationship.displayName,
           photoId: photoId,
         );
@@ -94,7 +91,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
         response = await ChildService.createChild(
           name: _nameCtrl.text.trim(),
           schoolName: _schoolCtrl.text.trim(),
-          grade: _gradeCtrl.text.trim(),
+          grade: _selectedGrade.storageValue,
           relationship: _selectedRelationship.displayName,
           photoId: photoId,
         );
@@ -126,8 +123,8 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
           _editingChildId = null;
           _nameCtrl.clear();
           _schoolCtrl.clear();
-          _gradeCtrl.clear();
           _photoPath = null;
+          _selectedGrade = ChildGradeType.kindergarten;
           _selectedRelationship = ChildRelationshipType.mother;
         });
 
@@ -154,7 +151,6 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _schoolCtrl.dispose();
-    _gradeCtrl.dispose();
     super.dispose();
   }
 
@@ -318,7 +314,7 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             _editingChildId  = c.id;
             _nameCtrl.text   = c.fullName;
             _schoolCtrl.text = c.schoolName;
-            _gradeCtrl.text  = c.grade;
+            _selectedGrade = ChildGradeType.fromStoredValue(c.grade);
             _selectedRelationship = ChildRelationshipType.values.firstWhere(
                   (e) => e.value == c.relationship.toUpperCase() ||
                   e.displayName.toLowerCase() == c.relationship.toLowerCase(),
@@ -450,17 +446,9 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
             SizedBox(height: 16.h),
             _fieldLabel(l10n.gradeClass),
             SizedBox(height: 7.21.h),
-            AppTextField(
-              controller: _gradeCtrl,
-              fillColor: Colors.white,
-              borderColor: const Color(0xFFD1D5DC),
-              hintText: l10n.gradeExample,
-              inputFormatters: [LengthLimitingTextInputFormatter(15)],
-              prefixIcon: SvgPicture.asset(
-                'assets/icons/school_outlined.svg',
-                width: 20.sp, height: 20.sp,
-                colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn),
-              ),
+            ChildGradeDropdown(
+              value: _selectedGrade,
+              onChanged: (v) => setState(() => _selectedGrade = v),
             ),
 
             SizedBox(height: 16.h),
@@ -521,8 +509,8 @@ class _AddYourChildScreenState extends State<AddYourChildScreen> {
                       _editingChildId = null;
                       _nameCtrl.clear();
                       _schoolCtrl.clear();
-                      _gradeCtrl.clear();
                       _photoPath = null;
+                      _selectedGrade = ChildGradeType.kindergarten;
                       _selectedRelationship = ChildRelationshipType.mother;
                     }),
                   ),

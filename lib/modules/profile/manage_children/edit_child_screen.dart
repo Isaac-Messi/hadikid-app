@@ -12,6 +12,8 @@ import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_buttons.dart';
 import '../../../widgets/app_snackbar.dart';
 import '../../../widgets/app_text_field.dart';
+import '../../../widgets/child_grade_dropdown.dart';
+import '../../../widgets/child_grade_type.dart';
 import '../../../widgets/child_relationship_type.dart';
 
 class EditChildScreen extends StatefulWidget {
@@ -25,8 +27,7 @@ class EditChildScreen extends StatefulWidget {
 class _EditChildScreenState extends State<EditChildScreen> {
   final _nameCtrl = TextEditingController();
   final _schoolCtrl = TextEditingController();
-  final _gradeCtrl = TextEditingController();
-
+  late ChildGradeType _selectedGrade;
   late ChildRelationshipType _selectedRelationship;
   String? _photoPath;
   String? _existingPhotoId;
@@ -51,7 +52,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
     _existingPhotoId = widget.child.photoId;
     _nameCtrl.text = widget.child.fullName;
     _schoolCtrl.text = widget.child.schoolName;
-    _gradeCtrl.text = widget.child.grade;
+    _selectedGrade = ChildGradeType.fromStoredValue(widget.child.grade);
     _selectedRelationship = ChildRelationshipType.values.firstWhere(
           (e) => e.displayName.toLowerCase() == widget.child.relationship.toLowerCase(),
       orElse: () => ChildRelationshipType.values.first,
@@ -104,8 +105,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
     if (!_canSaveChanges) return;
 
     if (_nameCtrl.text.trim().isEmpty ||
-        _schoolCtrl.text.trim().isEmpty ||
-        _gradeCtrl.text.trim().isEmpty) {
+        _schoolCtrl.text.trim().isEmpty) {
       AppSnackBar.show(
         context: context,
         message: context.l10n.validationFillAllFields,
@@ -126,7 +126,7 @@ class _EditChildScreenState extends State<EditChildScreen> {
       childId: widget.child.id,
       name: _nameCtrl.text.trim(),
       schoolName: _schoolCtrl.text.trim(),
-      grade: _gradeCtrl.text.trim(),
+      grade: _selectedGrade.storageValue,
       relationship: _selectedRelationship.displayName,
       photoId: _existingPhotoId,
     );
@@ -234,15 +234,10 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
             _fieldLabel(l10n.gradeClass),
             SizedBox(height: 7.21.h),
-            AppTextField(
-                controller: _gradeCtrl,
-                fillColor: Colors.white,
-                borderColor:const Color(0xFFD1D5DC),
-                hintText: l10n.gradeExample,
-                inputFormatters: [LengthLimitingTextInputFormatter(15)],
-                prefixIcon: SvgPicture.asset(
-                    'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
-                    colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
+            ChildGradeDropdown(
+              value: _selectedGrade,
+              onChanged: (v) => setState(() => _selectedGrade = v),
+            ),
 
             SizedBox(height: 16.h),
             _fieldLabel(l10n.yourRelationship),

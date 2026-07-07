@@ -334,31 +334,55 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
             ),
           ),
           SizedBox(height: 40.h),
-          PrimaryButton(
-            text: l10n.packageDetailPage,
-            textColor: const Color(0xFFFCFCFC),
-            height: 56.h,
-            onPressed: _launchPackageDetailPage,
-          ),
-          SizedBox(height: 16.h),
-          Center(
-            child: TextButton(
-              onPressed: _isPurchasing || _isRestoring ? null : _onRestorePressed,
-              child: _isRestoring
-                  ? SizedBox(
-                      width: 20.w,
-                      height: 20.w,
-                      child: const CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : Text(
-                      l10n.restorePurchases,
-                      style: AppTextStyles.social.copyWith(
-                        color: AppColors.primary,
-                      ),
-                    ),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlineButton2(
+                  text: l10n.packageDetailPage,
+                  height: 56.h,
+                  backgroundColor: Colors.white,
+                  borderColor: AppColors.primary,
+                  textColor: AppColors.primary,
+                  fontSize: 13.sp,
+                  onPressed: _launchPackageDetailPage,
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(child: _buildRestoreButton(l10n)),
+            ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildRestoreButton(dynamic l10n) {
+    return SizedBox(
+      height: 56.h,
+      child: OutlinedButton(
+        onPressed: (_isPurchasing || _isRestoring) ? null : _onRestorePressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          side: BorderSide(color: AppColors.primary, width: 1.3),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+        ),
+        child: _isRestoring
+            ? SizedBox(
+                width: 22.w,
+                height: 22.w,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
+                ),
+              )
+            : Text(
+                l10n.restorePurchases,
+                textAlign: TextAlign.center,
+                style: AppTextStyles.display.copyWith(
+                  color: AppColors.primary,
+                  fontSize: 13.sp,
+                ),
+              ),
       ),
     );
   }

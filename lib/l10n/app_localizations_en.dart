@@ -717,6 +717,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gradeExample => 'e.g., 3rd Grade';
 
   @override
+  String get gradeOptionKindergarten => 'Kindergarten';
+
+  @override
+  String get gradeOption1 => '1st Grade';
+
+  @override
+  String get gradeOption2 => '2nd Grade';
+
+  @override
+  String get gradeOption3 => '3rd Grade';
+
+  @override
+  String get gradeOption4 => '4th Grade';
+
+  @override
+  String get gradeOption5 => '5th Grade';
+
+  @override
+  String get gradeOption6 => '6th Grade';
+
+  @override
+  String get gradeOption7 => '7th Grade';
+
+  @override
+  String get gradeOption8 => '8th Grade';
+
+  @override
+  String get gradeOption9 => '9th Grade';
+
+  @override
+  String get gradeOption10 => '10th Grade';
+
+  @override
+  String get gradeOption11 => '11th Grade';
+
+  @override
+  String get gradeOption12 => '12th Grade';
+
+  @override
   String get yourRelationship => 'Your Relationship';
 
   @override

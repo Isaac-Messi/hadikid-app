@@ -720,6 +720,45 @@ class AppLocalizationsTr extends AppLocalizations {
   String get gradeExample => 'örn. 3. Sınıf';
 
   @override
+  String get gradeOptionKindergarten => 'Anaokulu';
+
+  @override
+  String get gradeOption1 => '1. Sınıf';
+
+  @override
+  String get gradeOption2 => '2. Sınıf';
+
+  @override
+  String get gradeOption3 => '3. Sınıf';
+
+  @override
+  String get gradeOption4 => '4. Sınıf';
+
+  @override
+  String get gradeOption5 => '5. Sınıf';
+
+  @override
+  String get gradeOption6 => '6. Sınıf';
+
+  @override
+  String get gradeOption7 => '7. Sınıf';
+
+  @override
+  String get gradeOption8 => '8. Sınıf';
+
+  @override
+  String get gradeOption9 => '9. Sınıf';
+
+  @override
+  String get gradeOption10 => '10. Sınıf';
+
+  @override
+  String get gradeOption11 => '11. Sınıf';
+
+  @override
+  String get gradeOption12 => '12. Sınıf';
+
+  @override
   String get yourRelationship => 'Yakınlık Derecesi';
 
   @override

@@ -12,6 +12,8 @@ import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_buttons.dart';
 import '../../../widgets/app_snackbar.dart';
 import '../../../widgets/app_text_field.dart';
+import '../../../widgets/child_grade_dropdown.dart';
+import '../../../widgets/child_grade_type.dart';
 import '../../../widgets/child_relationship_type.dart';
 
 class AddChildScreen extends StatefulWidget {
@@ -24,8 +26,7 @@ class AddChildScreen extends StatefulWidget {
 class _AddChildScreenState extends State<AddChildScreen> {
   final _nameCtrl = TextEditingController();
   final _schoolCtrl = TextEditingController();
-  final _gradeCtrl = TextEditingController();
-
+  ChildGradeType _selectedGrade = ChildGradeType.kindergarten;
   ChildRelationshipType _selectedRelationship = ChildRelationshipType.mother;
   String? _photoPath;
 
@@ -33,7 +34,6 @@ class _AddChildScreenState extends State<AddChildScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _schoolCtrl.dispose();
-    _gradeCtrl.dispose();
     super.dispose();
   }
 
@@ -45,8 +45,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
   void _submitChild() async {
     if (_nameCtrl.text.trim().isEmpty ||
-        _schoolCtrl.text.trim().isEmpty ||
-        _gradeCtrl.text.trim().isEmpty) {
+        _schoolCtrl.text.trim().isEmpty) {
       AppSnackBar.show(
         context: context,
         message: context.l10n.validationFillAllFields,
@@ -72,7 +71,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
     final response = await ChildService.createChild(
       name: _nameCtrl.text.trim(),
       schoolName: _schoolCtrl.text.trim(),
-      grade: _gradeCtrl.text.trim(),
+      grade: _selectedGrade.storageValue,
       relationship: _selectedRelationship.displayName,
       photoId: photoId,
     );
@@ -159,15 +158,10 @@ class _AddChildScreenState extends State<AddChildScreen> {
 
             _fieldLabel(l10n.gradeClass),
             SizedBox(height: 7.21.h),
-            AppTextField(
-                controller: _gradeCtrl,
-                fillColor: Colors.white,
-                borderColor:const Color(0xFFD1D5DC),
-                hintText: l10n.gradeExample,
-                inputFormatters: [LengthLimitingTextInputFormatter(15)],
-                prefixIcon: SvgPicture.asset(
-                    'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
-                    colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
+            ChildGradeDropdown(
+              value: _selectedGrade,
+              onChanged: (v) => setState(() => _selectedGrade = v),
+            ),
 
             SizedBox(height: 16.h),
             _fieldLabel(l10n.yourRelationship),
