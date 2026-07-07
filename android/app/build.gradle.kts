@@ -15,6 +15,12 @@ if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
+val hasReleaseKeystore = keystorePropertiesFile.exists() &&
+    keystoreProperties["storeFile"] != null &&
+    keystoreProperties["keyAlias"] != null &&
+    keystoreProperties["keyPassword"] != null &&
+    keystoreProperties["storePassword"] != null
+
 android {
     namespace = "com.hadikid.app"
     compileSdk = flutter.compileSdkVersion
@@ -34,11 +40,11 @@ android {
     }
 
     signingConfigs {
-        create("release") {
-            if (keystorePropertiesFile.exists()) {
+        if (hasReleaseKeystore) {
+            create("release") {
                 keyAlias = keystoreProperties["keyAlias"] as String
                 keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = keystoreProperties["storeFile"]?.let { file(it) }
+                storeFile = file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
             }
         }
@@ -46,7 +52,9 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 }
@@ -59,4 +67,20 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+gradle.taskGraph.whenReady {
+    val needsReleaseSigning = allTasks.any { task ->
+        task.name.contains("Release", ignoreCase = true) &&
+            (task.name.contains("Bundle", ignoreCase = true) ||
+                task.name.contains("assemble", ignoreCase = true))
+    }
+    if (needsReleaseSigning && !hasReleaseKeystore) {
+        throw GradleException(
+            """
+            Release build requires android/key.properties with your upload keystore.
+            See: https://docs.flutter.dev/deployment/android#signing-the-app
+            """.trimIndent(),
+        )
+    }
 }

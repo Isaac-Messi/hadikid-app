@@ -133,9 +133,9 @@ class _MessagesScreenState extends State<MessagesScreen>
   }
 
   void _onTabChanged() {
-    if (!_tabController.indexIsChanging && _tabController.index == 2) {
-      _fetchIncomingCarpoolInvites();
-    }
+    if (_tabController.indexIsChanging) return;
+    setState(() {});
+    if (_tabController.index == 2) _fetchIncomingCarpoolInvites();
   }
 
   Future<void> _loadData() async {
@@ -753,26 +753,7 @@ class _MessagesScreenState extends State<MessagesScreen>
                 child: _buildSearchBar(),
               ),
               SizedBox(height: 16.h),
-              TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                indicatorSize: TabBarIndicatorSize.label,
-                dividerColor: Colors.transparent,
-                controller: _tabController,
-                padding: EdgeInsets.only(left: 24.w),
-                labelPadding: EdgeInsets.symmetric(horizontal: 12.w),
-                labelColor: AppColors.primary,
-                unselectedLabelColor: const Color(0xFF707070),
-                indicatorColor: AppColors.primary,
-                indicatorWeight: 1,
-                labelStyle: AppTextStyles.display,
-                unselectedLabelStyle: AppTextStyles.display,
-                tabs: [
-                  Tab(text: context.l10n.tabChats),
-                  Tab(text: context.l10n.tabContactInvitations),
-                  Tab(text: context.l10n.tabCarpoolInvitations),
-                ],
-              ),
+              _buildTabsRow(context),
             ],
           ),
         ),
@@ -836,6 +817,51 @@ class _MessagesScreenState extends State<MessagesScreen>
         const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn),
       ),
       onChanged: (value) => setState(() => _searchQuery = value),
+    );
+  }
+
+  Widget _buildTabsRow(BuildContext context) {
+    final tabs = [
+      context.l10n.tabChats,
+      context.l10n.tabContactInvitations,
+      context.l10n.tabCarpoolInvitations,
+    ];
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 24.w),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(tabs.length, (i) {
+            final selected = _tabController.index == i;
+            return GestureDetector(
+              onTap: () => _tabController.animateTo(i),
+              child: Container(
+                height: 36.h,
+                margin: EdgeInsets.only(right: i == tabs.length - 1 ? 0 : 7.w),
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: selected ? AppColors.primary : const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(10.r),
+                  border: Border.all(
+                    color: selected
+                        ? AppColors.primary
+                        : const Color(0xFFF3F4F6),
+                  ),
+                ),
+                child: Center(
+                  child: Text(
+                    tabs[i],
+                    style: AppTextStyles.mark.copyWith(
+                      color: selected ? Colors.white : const Color(0xFF4A5565),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }),
+        ),
+      ),
     );
   }
 }
