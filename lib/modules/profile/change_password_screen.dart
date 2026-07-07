@@ -141,14 +141,15 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           ),
         ),
         title: Text(l10n.changePassword, style: AppTextStyles.heading),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2.0),
+          child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
+        ),
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(24.w),
         child: Column(
           children: [
-            Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
-            SizedBox(height: 20.h),
-
             //  Old Password
             AppTextField(
               controller: _oldPassCtrl,

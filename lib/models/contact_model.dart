@@ -11,6 +11,7 @@ class ContactModel {
   final bool canInvite;
   final int childrenCount;
   final int joinedCarpoolCount;
+  final double? distanceKm;
 
   ContactModel({
     required this.id,
@@ -25,6 +26,7 @@ class ContactModel {
     this.canInvite = false,
     this.childrenCount = 0,
     this.joinedCarpoolCount = 0,
+    this.distanceKm,
   });
 
   factory ContactModel.fromJson(Map<String, dynamic> json) {
@@ -42,7 +44,23 @@ class ContactModel {
       canInvite: json['canInvite'] ?? false,
       childrenCount: _parseChildrenCount(user, json),
       joinedCarpoolCount: _parseJoinedCarpoolCount(user),
+      distanceKm: _parseDistanceKm(user, json),
     );
+  }
+
+  static double? _parseDistanceKm(
+    Map<String, dynamic> user,
+    Map<String, dynamic> json,
+  ) {
+    for (final source in [json, user]) {
+      for (final key in ['distanceKm', 'distance_km', 'distance']) {
+        final value = source[key];
+        if (value == null) continue;
+        final parsed = value is num ? value.toDouble() : double.tryParse(value.toString());
+        if (parsed != null) return parsed;
+      }
+    }
+    return null;
   }
 
   static int _parseChildrenCount(

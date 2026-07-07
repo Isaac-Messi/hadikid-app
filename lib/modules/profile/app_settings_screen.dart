@@ -82,14 +82,15 @@ class _AppSettingsScreenState extends State<AppSettingsScreen> {
                 color: const Color(0xFF364153))))),
 
         title: Text(l10n.appSettings,
-          style: AppTextStyles.heading)),
+          style: AppTextStyles.heading),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(2.0),
+          child: Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
+        ),
+      ),
 
         body: Column(
           children: [
-            SizedBox(height: 24.h),
-            Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
-            SizedBox(height: 12.h),
-
             Expanded(
               child: SingleChildScrollView(
         padding: EdgeInsets.all(16.w),

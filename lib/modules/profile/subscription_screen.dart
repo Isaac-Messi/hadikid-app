@@ -176,20 +176,28 @@ class _SubscriptionScreenState extends State<SubscriptionScreen>
           ),
         ),
         title: Text(l10n.subscription, style: AppTextStyles.heading),
-        bottom: TabBar(
-          isScrollable: true,
-          controller: _tabController,
-          dividerColor: Colors.transparent,
-          indicatorSize: TabBarIndicatorSize.label,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: const Color(0xFF707070),
-          indicatorColor: AppColors.primary,
-          labelStyle: AppTextStyles.display,
-          unselectedLabelStyle: AppTextStyles.display,
-          tabs: [
-            Tab(text: l10n.hadikidNoAds),
-            Tab(text: l10n.hadikidPremium),
-          ],
+        bottom: PreferredSize(
+          preferredSize: Size.fromHeight(2 + 50.h),
+          child: Column(
+            children: [
+              Divider(color: Colors.grey.shade300, height: 2, thickness: 2),
+              TabBar(
+                isScrollable: true,
+                controller: _tabController,
+                dividerColor: Colors.transparent,
+                indicatorSize: TabBarIndicatorSize.label,
+                labelColor: AppColors.primary,
+                unselectedLabelColor: const Color(0xFF707070),
+                indicatorColor: AppColors.primary,
+                labelStyle: AppTextStyles.display,
+                unselectedLabelStyle: AppTextStyles.display,
+                tabs: [
+                  Tab(text: l10n.hadikidNoAds),
+                  Tab(text: l10n.hadikidPremium),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
       body: TabBarView(

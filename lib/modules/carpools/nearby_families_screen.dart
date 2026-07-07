@@ -128,6 +128,38 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
           ),
         ),
         title: Text(context.l10n.nearbyFamilies, style: AppTextStyles.heading),
+        actions: [
+          Padding(
+            padding: EdgeInsets.only(right: 24.w),
+            child: GestureDetector(
+              onTap: _showDistanceFilterSheet,
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                width: 36.w,
+                height: 36.w,
+                decoration: BoxDecoration(
+                  color: _maxDistanceKm != null
+                      ? AppColors.primary
+                      : const Color(0xFFF3F4F6),
+                  borderRadius: BorderRadius.circular(10.16.r),
+                ),
+                child: Center(
+                  child: SvgPicture.asset(
+                    'assets/icons/filter_alt_outlined.svg',
+                    width: 18.sp,
+                    height: 18.sp,
+                    colorFilter: ColorFilter.mode(
+                      _maxDistanceKm != null
+                          ? Colors.white
+                          : const Color(0xFF4A5565),
+                      BlendMode.srcIn,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -138,11 +170,6 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
               child: Column(
                 children: [
                   _buildSearchBar(),
-                  SizedBox(height: 16.25.h),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [_buildFilterButton()],
-                  ),
                 ],
               ),
             ),
@@ -202,42 +229,6 @@ class _NearbyFamiliesScreenState extends State<NearbyFamiliesScreen> {
           _fetchFamilies(_searchQuery);
         }
       },
-    );
-  }
-
-  Widget _buildFilterButton() {
-    final isActive = _maxDistanceKm != null;
-    return InkWell(
-      onTap: () => _showDistanceFilterSheet(),
-      borderRadius: BorderRadius.circular(10.16.r),
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.25.w, vertical: 10.h),
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.primary : const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(10.16.r),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SvgPicture.asset(
-              'assets/icons/filter_alt_outlined.svg',
-              width: 16.sp,
-              height: 16.sp,
-              colorFilter: ColorFilter.mode(
-                isActive ? Colors.white : const Color(0xFF364153),
-                BlendMode.srcIn,
-              ),
-            ),
-            SizedBox(width: 7.w),
-            Text(
-              isActive ? context.l10n.withinKm(_maxDistanceKm!.toInt().toString()) : context.l10n.filter,
-              style: AppTextStyles.mark.copyWith(
-                color: isActive ? Colors.white : const Color(0xFF364153),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
