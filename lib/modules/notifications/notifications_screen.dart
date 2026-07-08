@@ -416,7 +416,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               actions: [
                 TextButton(
                   onPressed: _markAllRead,
-                  child: Text(context.l10n.markAllRead, style: AppTextStyles.mark),
+                  child: Text(
+                    context.l10n.markAllRead,
+                    style: AppTextStyles.mark.copyWith(color: AppColors.primary),
+                  ),
                 ),
               ],
               snap: true,
@@ -426,7 +429,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
                 child: Column(
                   children: [
-                    _buildToggle(),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: _buildToggle(),
+                    ),
                     SizedBox(height: 12.h),
                     Divider(
                       color: Colors.grey.shade300,
@@ -476,44 +482,53 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   Widget _buildToggle() {
-    return Row(
-      children: [
-        _toggleBtn(context.l10n.all, !_showUnreadOnly, () {
-          if (!_showUnreadOnly) return;
-          setState(() => _showUnreadOnly = false);
-          _fetchNotifications(refresh: true);
-        }),
-        SizedBox(width: 8.w),
-        _toggleBtn(
-          _totalUnread > 0
-              ? context.l10n.unreadCount(_totalUnread)
-              : context.l10n.unreadTab,
-          _showUnreadOnly,
-              () {
-            if (_showUnreadOnly) return;
-            setState(() => _showUnreadOnly = true);
-            _fetchNotifications(refresh: true);
-          },
-        ),
-      ],
-    );
-  }
+    final tabs = [
+      context.l10n.all,
+      _totalUnread > 0
+          ? context.l10n.unreadCount(_totalUnread)
+          : context.l10n.unreadTab,
+    ];
 
-  Widget _toggleBtn(String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
-        decoration: BoxDecoration(
-          color: active ? const Color(0xFF155DFC) : const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(10.16.r),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.mark.copyWith(
-            color: active ? Colors.white : const Color(0xFF4A5565),
-          ),
-        ),
+    final selectedIndex = _showUnreadOnly ? 1 : 0;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: List.generate(tabs.length, (i) {
+          final selected = selectedIndex == i;
+          return GestureDetector(
+            onTap: () {
+              final nextUnreadOnly = i == 1;
+              if (_showUnreadOnly == nextUnreadOnly) return;
+              setState(() => _showUnreadOnly = nextUnreadOnly);
+              _fetchNotifications(refresh: true);
+            },
+            child: Container(
+              height: 36.h,
+              margin: EdgeInsets.only(right: i == tabs.length - 1 ? 0 : 7.w),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+              decoration: BoxDecoration(
+                color: selected
+                    ? AppColors.primary
+                    : const Color(0xFFF3F4F6),
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(
+                  color: selected
+                      ? AppColors.primary
+                      : const Color(0xFFF3F4F6),
+                ),
+              ),
+              child: Center(
+                child: Text(
+                  tabs[i],
+                  style: AppTextStyles.mark.copyWith(
+                    color: selected ? Colors.white : const Color(0xFF4A5565),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }
@@ -551,7 +566,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             borderRadius: BorderRadius.circular(14.r),
             border: Border(
               left: BorderSide(
-                color: isUnread ? const Color(0xFF155DFC) : Colors.transparent,
+                color: isUnread ? AppColors.primary : Colors.transparent,
                 width: 3.73,
               ),
             ),
