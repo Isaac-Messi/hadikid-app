@@ -1,0 +1,96 @@
+Client doc (**#1–#50**) অনুযায়ী বর্তমান অবস্থা:
+
+---
+
+## ✅ সম্পূর্ণ হয়েছে (App-side)
+
+| # | Request | Status |
+|---|---------|--------|
+| **1** | App Icon (home screen) | ✅ `hadikid_app_icon.png` → Android/iOS launcher |
+| **2** | Splash logo | ✅ নতুন PNG |
+| **3** | Welcome logo | ✅ নতুন PNG |
+| **4** | Logo size ছোট | ✅ `220.w` |
+| **5–6** | Welcome Turkish text | ✅ |
+| **7** | Splash + Welcome same size | ✅ `HadikidLogo` widget |
+| **8** | Logo animation remove | ✅ `slideY` সরানো |
+| **9–10** | Explore + How It Works button delete | ✅ |
+| **11–12** | `Nasıl Çalışır?` button → How It Works | ✅ |
+| **13** | Explore screen delete | ✅ |
+| **14–16** | How It Works Turkish + `Hemen Başla` | ✅ |
+| **17** | How It Works Explore button delete | ✅ |
+| **18, 38** | Sign up/in icon swap | ✅ |
+| **19–21** | Sign up Turkish + placeholders | ✅ |
+| **22–23** | Phone + Confirm password remove | ✅ |
+| **24–27** | Terms text + links + Kaydol | ✅ |
+| **28** | Google Sign-Up UI | ✅ (button + divider) |
+| **29** | Email Verification screen | ✅ (UI wired) |
+| **30** | Phone Number screen + Skip | ✅ (UI wired) |
+| **31** | Turkey +90 only | ✅ |
+| **32** | Phone verify before Carpool | ✅ (UI logic) |
+| **33–37** | OTP + Congratulations Turkish | ✅ |
+| **39–40** | Sign in title + subtitle delete | ✅ |
+| **41** | Country code delete (sign in) | ✅ |
+| **42** | Email OR phone login field | ✅ (UI) |
+| **43–45** | Sign in Turkish + Remember me | ✅ |
+| **46–50** | Forgot password Turkish + email/phone field | ✅ (UI) |
+
+**মোট: ~৪৭টি item app-side ready**
+
+---
+
+## ⏸️ Backend ছাড়া পুরো কাজ হবে না
+
+| # | কী লাগবে | Endpoint |
+|---|----------|----------|
+| **28** | Google OAuth Client ID + API | `POST /auth/google` |
+| **29** | Email OTP API | `POST /users/verify-email` |
+| **30–32** | Phone add/verify API | `POST /users/add-phone`, `account-verify` |
+| **42** | Login email/phone support | `POST /auth/login` update |
+| **47–48** | Forgot password email support | `POST /auth/forgot-password` update |
+
+Backend message আগে পাঠানো হয়েছে — তারা endpoint দিলে এগুলো **live** হবে।
+
+---
+
+## 🔧 এখনো করা যায় (Backend ছাড়া)
+
+| # | কাজ | সময় |
+|---|-----|------|
+| — | **Google Client ID** set করা (client দিলে) | ৫ মিনিট |
+| — | Explore screen-এর **unused l10n keys** cleanup | ৩০ মিনিট |
+| — | বাকি screen-এ **hardcoded English** (rating tags, trip status) i18n | ১–২ ঘণ্টা |
+| — | Sign In screen-এ **Google button** (doc শুধু sign up বলেছে, optional) | ৩০ মিনিট |
+| — | Splash-এ **wordmark** আলাদা file (square icon না, wide logo) — client দিলে | logo লাগবে |
+| — | **QA test checklist** বানানো | ৩০ মিনিট |
+| — | `flutter build apk` করে **full test** | ১ ঘণ্টা |
+
+---
+
+## ❌ Client থেকে লাগবে
+
+| কী | কেন |
+|----|-----|
+| Backend API endpoints | Auth flow live test |
+| Google OAuth Web Client ID | Google Sign-In |
+| (Optional) Wide wordmark PNG | Splash-এ square icon এর বদলে proper wordmark |
+
+---
+
+## সংক্ষেপে
+
+```
+Client doc #1-50:
+  ✅ App/UI/Text:     ~47 items DONE
+  ⏸️ Backend wait:    ~5 items (auth APIs)
+  🔧 Optional now:    cleanup, i18n polish, Google ID
+  📦 Client asset:     OAuth ID, (optional) wordmark
+```
+
+**Doc অনুযায়ী মূল কাজ প্রায় শেষ** — বাকি মূলত **backend endpoint** + **Google OAuth setup**।
+
+পরবর্তী ধাপে কী করব?
+1. **Localization cleanup** (hardcoded English)
+2. **Google Client ID** wire করা (ID পেলে)
+3. **QA checklist** বানানো
+
+[REDACTED]

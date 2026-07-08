@@ -1,0 +1,94 @@
+Google Sheet (`test_feedback.xlsx`) আবার চেক করেছি — **code change করিনি**, শুধু status দেখেছি।
+
+---
+
+## Doc-এ এখন **Complete** (৩৮টা)
+
+**6, 7, 12, 15–17, 20, 22–23, 26, 28–34, 36, 39–52, 54, 79, 84–86, 88**
+
+এগুলো মূলত Turkish text / placeholder / auth copy।
+
+---
+
+## Code-এ করা, কিন্তু Sheet-এ এখনো Complete নয়
+
+| # | কী |
+|---|-----|
+| **53** | Password reset success → **Giriş Yap** + Sign In screen |
+| **60** | My Carpools / Inbox / Notifications heading align |
+| **61** | Screen title **Inbox** |
+
+Sheet-এ **Complete** mark করতে পারেন।
+
+---
+
+## বাকি আছে (~৫৪টা)
+
+### 🟢 **Easy — এখনই করা যায়** (ছোট text/UI, backend লাগে না)
+
+| # | কী করতে হবে |
+|---|-------------|
+| **10, 11** | Welcome থেকে Explore + How It Works button delete |
+| **13** | `Nasıl Çalışır?` → How It Works screen link ঠিক করা |
+| **14, 18** | Explore screen + How It Works-এর Explore button delete |
+| **19, 35** | Sign up / Sign in screen-এর উপরের icon delete |
+| **21, 37** | Sign up / Sign in subtitle text delete |
+| **25** | Confirm password field delete |
+| **27** | Terms + Privacy link (sign up) |
+| **58** | Home helper text delete (*“Please add your child…”*) |
+| **59** | Bottom nav icon–label gap কমানো |
+| **71** | Subscription-এ underline remove |
+| **73** | “Package Details” text + link `hadikid.com/destek.html#collapseEight` |
+| **83** | Change Password heading + helper text delete |
+| **89** | FAQ tracking answer থেকে “HadiKid Support” delete |
+| **91** | “Additional Support” section delete |
+| **92** | Community Guidelines-এ top-left people icon delete |
+
+**সহজ গ্রুপ (একসাথে ~১–২ ঘণ্টা):** **#10–14, #18–19, #21, #25, #27, #35, #37, #58, #59, #71, #73, #83, #89, #91–92**
+
+---
+
+### 🟡 **Medium** (কিছু logic/UI, তবু backend ছাড়াই)
+
+| # | কী |
+|---|-----|
+| **5, 8, 9** | Logo size same + animation remove |
+| **24** | Sign up থেকে email field সরানো (flow change) |
+| **55–57** | Home long name responsiveness |
+| **63** | Inbox tab style My Carpools-এর মতো করা |
+| **72** | Subscription button layout |
+| **74** | একমাত্র child থাকলে delete block + popup |
+| **76** | Grade dropdown (Kindergarten–12th) |
+| **81** | Contact List filter icon উপরে ডানে |
+| **82** | Settings/Change Password horizontal line spacing |
+| **90** | “All FAQs” tab + Destek link |
+
+---
+
+### 🔴 **Hard / Blocked** (backend, map, asset, client confirm)
+
+| # | কেন |
+|---|-----|
+| **1** | Brand color `#FF8A00` — পুরো app sweep |
+| **2–4** | নতুন logo/icon — client asset লাগে (এখন `hadikid_logo.svg`) |
+| **62** | Inbox search message body-তেও (logic) |
+| **64–70** | Google Maps, live tracking, share link — API + map fix |
+| **67** | “Round not found” — **backend** |
+| **75** | School Google Places Autocomplete |
+| **77** | Profile email verification — **backend** |
+| **78, 80** | Client নিজেই clear নয় |
+| **87** | Members tab invite — **নতুন feature** |
+
+---
+
+## এখন কোনটা দিয়ে শুরু করবেন?
+
+**সবচেয়ে সহজ ও দ্রুত impact:**
+
+1. **Welcome cleanup** — #10, 11, 13, 14, 18  
+2. **Auth cleanup** — #19, 21, 25, 27, 35, 37  
+3. **Profile/Help ছোট fix** — #58, 71, 73, 83, 89, 91, 92  
+
+বলুন কোন গ্রুপ দিয়ে শুরু করব — **design/logic change না করে** শুধু text/delete/spacing ধরে যেতে পারি।
+
+[REDACTED]

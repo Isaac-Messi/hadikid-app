@@ -1,0 +1,87 @@
+LINE 335
+ (এখন `hadikid_logo.svg`) |
+| **62** | Inbox search message body-তেও (logic) |
+| **64–70** | Google Maps, live tracking, share link — API + map fix |
+| **67** | “Round not found” — **backend** |
+| **75** | School Google Places Autocomplete |
+| **77** | Profile email verification — **backend** |
+| **78, 80** | Client নিজেই clear নয় |
+| **87** | Members tab invite — **নতুন feature** |
+
+---
+
+## এখন কোনটা দিয়ে শুরু করবেন?
+
+**সবচেয়ে সহজ ও দ্রুত impact:**
+
+1. **Welcome cleanup** — #10, 11, 13, 14, 18  
+2. **Auth cleanup** — #19, 21, 25, 27, 35, 37  
+3. **Profile/Help ছোট fix** — #58, 71, 73, 83, 89, 91, 92  
+
+বলুন কোন গ্রুপ দিয়ে শুরু করব — **design/logic change না করে** শুধু text/delete/spacin
+
+---
+
+LINE 497
+d / Maps / বড় feature
+
+| # | কারণ |
+|---|--------|
+| **62** | Inbox search message body-তেও |
+| **64–70** | Google Maps, live tracking, share link |
+| **67** | “Round not found” — **backend** |
+| **75** | School Google Places Autocomplete |
+| **77** | Profile email verification — **backend** |
+| **78, 80** | Client নিজেই clear নয় |
+| **87** | Members tab invite — **নতুন feature** |
+| **2–4** | Client **logo asset** লাগে |
+
+---
+
+## সুপারিশ — পরের batch (সহজ গ্রুপ)
+
+একসাথে দ্রুত শেষ করতে:
+
+1. **#25** — Confirm password delete  
+2. **#9, #5, #8** — Logo animation + size  
+3. **#63** — Inbox tab style  
+4. **#81** — Contact filter icon  
+
+বলুন কোন নম্বর দিয়ে শুরু করব — **#25** দিয়ে শুরু করা 
+
+---
+
+LINE 232
+untry code picker **delete** করুন, শুধু **+90** |
+
+এগুলো **text change নয়** — UI/logic change:
+- Country picker সরানো
+- Fixed **🇹🇷 +90** দেখানো
+- User শুধু phone number লিখবে
+
+---
+
+## +90 শুধু example text-এ (change নয়)
+
+| ID | বিষয় |
+|----|--------|
+| **#31** | OTP message-এ example: `+90 1234567890` — translation-এর জন্য |
+| **#22** | Placeholder: `Telefon numarası (5XX XXX XX XX)` — format hint |
+
+---
+
+## আপনার app-এ এখন কী আছে
+
+Sign Up screen-এ এখনো **`+880` (Bangladesh)** + **country picker** আছে — মানে **#23 এখনো complete নয়**।
+
+---
+
+**সংক্ষেপে:** +90 change করতে বলেছে → **#23, #38, #45**।  
+#31-এ +90 শুধু OTP message-এর example।
+
+এই তিনটা (#23, #38, #45) fix করতে বললে করতে পারি।
+
+
+
+---
+

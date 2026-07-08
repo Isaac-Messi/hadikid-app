@@ -1,0 +1,67 @@
+হ্যাঁ — **access আছে**, এবং client doc-এর **বেশিরভাগ change** আমি Carpooling প্রজেক্টে করতে পারি। তবে সব item একইভাবে “শুধু code change” নয় — কিছুতে client/backend/asset লাগবে।
+
+## সারাংশ
+
+| Category | Items | আমি করতে পারি? |
+|----------|-------|----------------|
+| Text/Translation (Turkish) | #5,6,14–16,19–21,24,26–27,33–37,39–47,49–50 | ✅ হ্যাঁ — ARB + screen update |
+| UI Delete/Change | #9,10,13,17,20,22,23,40 | ✅ হ্যাঁ — button/screen remove |
+| Logo size/animation | #4,7,8 | ✅ হ্যাঁ — Flutter UI tweak |
+| Welcome/How It Works flow | #11,12,16 | ✅ হ্যাঁ — routing + button |
+| Terms/Privacy links | #25 | ✅ হ্যাঁ — `url_launcher` |
+| Sign up redesign | #22,23 (phone + confirm password remove) | ✅ হ্যাঁ |
+| Turkey-only phone (+90) | #31,41 | ✅ হ্যাঁ |
+| Icon swap (sign up/in) | #18,38 | ✅ হ্যাঁ |
+| App Icon/Logo replace | #1,2,3 | ⚠️ **Client logo file** লাগবে (sheet-এ “Use this logo”) |
+| Google Sign Up | #28 | ⚠️ **Google OAuth + backend API** লাগবে |
+| Email Verification screen | #29 | ⚠️ **Backend email OTP API** লাগবে (এখন app-এ নেই) |
+| Phone screen + Skip | #30 | ✅ UI/flow — backend verify লাগতে পারে |
+| Phone verify before Carpool | #32 | ✅ Logic — backend `isPhoneVerified` check |
+| Sign in email OR phone | #42 | ⚠️ **Backend support** verify করতে হবে |
+| Forgot password email/phone | #48 | ⚠️ **Backend support** verify করতে হবে |
+
+---
+
+## যা ইতিমধ্যে প্রজেক্টে আছে
+
+- Sign Up, Sign In, OTP, Forgot Password screens
+- Welcome, Explore, How It Works screens
+- EN + TR i18n (~644 keys)
+- Phone OTP (sign up + password reset)
+- Backend: `https://api.hadikid.com/api/v1`
+
+## যা এখনো নেই / incomplete
+
+- Google Sign-In (package/API নেই)
+- Email verification flow (API + screen নেই)
+- Android/iOS app icon files (mipmap/PNG missing)
+- Sign up-এ এখনো phone + confirm password আছে (client চায় remove)
+- Default country code +880 (client চায় Turkey +90 only)
+- Explore screen এখনো আছে (client চায় delete)
+
+---
+
+## Blockers (client/backend থেকে লাগবে)
+
+1. **Logo/Icon files** — sheet-এ “Use this logo” image; Android mipmap + iOS PNG
+2. **Google Sign-In** — Google Cloud OAuth client ID, Android SHA-1, backend endpoint
+3. **Email OTP** — backend API (email verification endpoint)
+4. **SMS/OTP** — Turkey-এ phone OTP কাজ করছে কিনা backend-এ verify
+
+---
+
+## আমার পক্ষ থেকে সম্ভব
+
+**~35–40টি item** (text, UI delete, flow change, Turkey phone, links, sign up redesign) আমি **এখনই** Carpooling প্রজেক্টে implement করতে পারি।
+
+**~8–10টি item** (Google Sign-In, Email Verification, app icon) client asset + backend setup ছাড়া সম্পূর্ণ করা যাবে না।
+
+---
+
+Doc-এ **#1–#50** পর্যন্ত item আছে; #51–#53 খালি দেখাচ্ছে।
+
+**পরবর্তী ধাপ:** চাইলে item #1–#50 অনুযায়ী implement শুরু করতে পারি — আগে যেগুলো শুধু code (translation, UI, flow), সেগুলো দিয়ে। Google Sign-In, Email Verification, app icon-এর জন্য client-এর logo + backend details লাগলে জানাব।
+
+বলুন: **সব implement শুরু করব**, নাকি **শুধু code-only items** দিয়ে শুরু?
+
+[REDACTED]

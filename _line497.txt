@@ -1,0 +1,71 @@
+Doc + codebase চেক করে — **এখনও সহজে করা যায়** (ছোট change, **backend লাগবে না**):
+
+---
+
+## ✅ Code-এ করা আছে — Doc-এ Complete mark করুন
+
+**10, 11, 13, 14, 18, 19, 21, 27, 35, 37, 53, 58, 59, 60, 61, 71, 73, 83, 89, 90, 91, 92**
+
+---
+
+## 🟢 সবচেয়ে সহজ — এখনই করা যায় (~১৫–৩০ মিনিট/item)
+
+| # | কী | কেন সহজ |
+|---|-----|---------|
+| **25** | Sign Up থেকে **Confirm Password** field delete | শুধু UI + validation সরানো — field এখনো আছে |
+| **9** | Welcome logo **`slideY` animation** remove | ১ লাইন — animation এখনো আছে |
+| **5** | Splash logo **ছোট** করা | শুধু size tweak |
+| **8** | Splash + Welcome logo **same size** | ২ screen align |
+
+---
+
+## 🟡 সহজ–মাঝারি — UI only, একটু বেশি কাজ
+
+| # | কী | Note |
+|---|-----|------|
+| **63** | Inbox tab style → My Carpools-এর মতো | শুধু TabBar styling |
+| **76** | Add/Edit Child-এ **Grade dropdown** | Local list (Kindergarten–12th), backend না |
+| **81** | Contact List filter icon **উপরে ডানে** + label delete | `contact_list_screen.dart` |
+| **82** | Settings / Change Password **divider spacing** align | অন্য profile screen-এর মতো |
+| **74** | ১টা child থাকলে delete block + **popup** | Local logic, API change না |
+| **1** | Brand color **`#FF8A00`** কিছু জায়গায় | Color sweep — বড় না, তবে একাধিক file |
+
+---
+
+## 🟠 একটু বড় (backend না, কিন্তু flow change)
+
+| # | কী | কেন একটু বড় |
+|---|-----|--------------|
+| **24** | Sign Up থেকে **email field** সরানো | Registration flow বদলায় — API email চায় কিনা confirm লাগতে পারে |
+| **55–57** | Home **long name** responsiveness | Layout fix — একাধিক widget |
+| **72** | Subscription button **layout** reorganize | UI redesign |
+
+---
+
+## 🔴 এখন করবেন না — Backend / Maps / বড় feature
+
+| # | কারণ |
+|---|--------|
+| **62** | Inbox search message body-তেও |
+| **64–70** | Google Maps, live tracking, share link |
+| **67** | “Round not found” — **backend** |
+| **75** | School Google Places Autocomplete |
+| **77** | Profile email verification — **backend** |
+| **78, 80** | Client নিজেই clear নয় |
+| **87** | Members tab invite — **নতুন feature** |
+| **2–4** | Client **logo asset** লাগে |
+
+---
+
+## সুপারিশ — পরের batch (সহজ গ্রুপ)
+
+একসাথে দ্রুত শেষ করতে:
+
+1. **#25** — Confirm password delete  
+2. **#9, #5, #8** — Logo animation + size  
+3. **#63** — Inbox tab style  
+4. **#81** — Contact filter icon  
+
+বলুন কোন নম্বর দিয়ে শুরু করব — **#25** দিয়ে শুরু করা যায় (সবচেয়ে ছোট)।
+
+[REDACTED]

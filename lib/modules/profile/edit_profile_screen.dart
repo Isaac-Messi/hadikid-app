@@ -487,7 +487,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
             SizedBox(height: 14.h),
 
-            _buildField(l10n.schoolPreference, _schoolCtrl,    'assets/icons/school_outlined.svg'),
+            _buildField(l10n.schoolName, _schoolCtrl,    'assets/icons/school_outlined.svg'),
 
             _buildLabel(l10n.bioAbout),
             SizedBox(height: 8.h),

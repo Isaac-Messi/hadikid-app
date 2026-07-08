@@ -1,0 +1,31 @@
+হ্যাঁ — client-এর দেওয়া Google Sheet টি আমি **access করতে পারছি**। design বা logic-এ কিছুই পরিবর্তন করিনি; শুধু ডকুমেন্ট পড়ে দেখেছি।
+
+**ডকুমেন্ট:** [test_feedback.xlsx](https://docs.google.com/spreadsheets/d/1c-_QVgkDcomaFhj361zpufMVEnPMbypg/edit?gid=598645389#gid=598645389)
+
+**কলামগুলো:**
+| Number | Request | Screen Name | Additional details | Replacement File | Status |
+
+**যা দেখেছি (প্রথম ~৫০টি item):**
+
+1. **Branding** — App icon, splash logo, welcome screen logo (size/position/animation)
+2. **Welcome screen** — Turkish text, Explore/How It Works বাটন delete/rename, "Nasıl Çalışır?" link
+3. **Explore screen** — পুরো screen delete
+4. **How It Works** — Turkish heading/steps, "Hemen Başla" button
+5. **Sign Up** — Kaydol, placeholder Turkish, phone/confirm password remove, Google Sign Up, Terms/Privacy links
+6. **Email/Phone Verification** — নতুন screen, OTP flow, Turkey-only (+90), Skip option
+7. **Sign In** — email বা phone দিয়ে login, Turkish translations
+8. **Forgot Password** — email/phone support, Turkish text
+9. **OTP/Congratulations** — Turkish translations
+
+এগুলো আপনার **Carpooling (HadiKid)** Flutter প্রজেক্টের সাথে মিলে যায়।
+
+**বর্তমানে:** শুধু access ও content review — কোনো code change করা হয়নি।
+
+পরবর্তী ধাপে কী করব?
+- Doc-এর সব item Carpooling প্রজেক্টের সাথে **match/audit** করা
+- নির্দিষ্ট item (যেমন #1–#10) **implement** করা
+- Status column অনুযায়ী **priority list** বানানো
+
+বললেই শুরু করব।
+
+[REDACTED]
