@@ -3,6 +3,7 @@ import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:carpooling/widgets/app_text_field.dart';
+import 'package:carpooling/widgets/places_autocomplete_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -487,7 +488,31 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
             SizedBox(height: 14.h),
 
-            _buildField(l10n.schoolName, _schoolCtrl,    'assets/icons/school_outlined.svg'),
+            _buildLabel(l10n.schoolName),
+            SizedBox(height: 8.h),
+            PlacesAutocompleteField(
+              controller: _schoolCtrl,
+              hintText: l10n.enterSchoolName,
+              fillColor: const Color(0xFFF9FAFB),
+              borderColor: const Color(0xFFD1D5DC),
+              borderRadius: 14.23.r,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]')),
+              ],
+              prefixIcon: Padding(
+                padding: const EdgeInsets.all(0),
+                child: SvgPicture.asset(
+                  'assets/icons/school_outlined.svg',
+                  colorFilter: const ColorFilter.mode(
+                    Color(0xFF99A1AF),
+                    BlendMode.srcIn,
+                  ),
+                  width: 20.sp,
+                  height: 20.sp,
+                ),
+              ),
+            ),
+            SizedBox(height: 14.h),
 
             _buildLabel(l10n.bioAbout),
             SizedBox(height: 8.h),

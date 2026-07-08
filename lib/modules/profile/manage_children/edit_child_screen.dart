@@ -12,6 +12,7 @@ import '../../../theme/app_text_styles.dart';
 import '../../../widgets/app_buttons.dart';
 import '../../../widgets/app_snackbar.dart';
 import '../../../widgets/app_text_field.dart';
+import '../../../widgets/places_autocomplete_field.dart';
 import '../../../widgets/child_grade_dropdown.dart';
 import '../../../widgets/child_grade_type.dart';
 import '../../../widgets/child_relationship_type.dart';
@@ -220,15 +221,23 @@ class _EditChildScreenState extends State<EditChildScreen> {
 
             _fieldLabel(l10n.schoolName),
             SizedBox(height: 7.21.h),
-            AppTextField(
-                controller: _schoolCtrl,
-                fillColor: Colors.white,
-                borderColor:const Color(0xFFD1D5DC),
-                hintText: l10n.enterSchoolName,
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]'))],
-                prefixIcon: SvgPicture.asset(
-                    'assets/icons/school_outlined.svg', width: 20.sp, height: 20.sp,
-                    colorFilter: const ColorFilter.mode(AppColors.muted, BlendMode.srcIn))),
+            PlacesAutocompleteField(
+              controller: _schoolCtrl,
+              hintText: l10n.enterSchoolName,
+              fillColor: Colors.white,
+              borderColor: const Color(0xFFD1D5DC),
+              borderRadius: 14.r,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]')),
+              ],
+              prefixIcon: SvgPicture.asset(
+                'assets/icons/school_outlined.svg',
+                width: 20.sp,
+                height: 20.sp,
+                colorFilter:
+                    const ColorFilter.mode(AppColors.muted, BlendMode.srcIn),
+              ),
+            ),
 
             SizedBox(height: 16.h),
 

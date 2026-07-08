@@ -34,15 +34,20 @@ class SelectedPlace {
 class PlacesService {
   static const _base = 'https://maps.googleapis.com/maps/api/place';
 
-  static Future<List<PlaceSuggestion>> search(String query) async {
+  static Future<List<PlaceSuggestion>> search(
+    String query, {
+    String types = 'geocode',
+    String? components,
+  }) async {
     if (query.trim().length < 2) return [];
 
-    final uri = Uri.parse(
-      '$_base/autocomplete/json'
-          '?input=${Uri.encodeComponent(query)}'
-          '&key=${AppCredentials.googleMapsApiKey}'
-          '&types=geocode',
-    );
+    final qp = <String, String>{
+      'input': query,
+      'key': AppCredentials.googleMapsApiKey,
+      'types': types,
+      if (components != null && components.trim().isNotEmpty) 'components': components,
+    };
+    final uri = Uri.parse('$_base/autocomplete/json').replace(queryParameters: qp);
 
     try {
       final res = await http.get(uri);
