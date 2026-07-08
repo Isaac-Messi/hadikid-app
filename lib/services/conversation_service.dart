@@ -6,6 +6,19 @@ class ConversationService {
     return await CustomHttp.get('/conversations', withAuth: true);
   }
 
+  static Future<Map<String, dynamic>> searchConversations(
+    String query, {
+    int limit = 20,
+    String? cursor,
+  }) async {
+    final encodedQuery = Uri.encodeQueryComponent(query);
+    var endpoint = '/conversations/search?q=$encodedQuery&limit=$limit';
+    if (cursor != null && cursor.isNotEmpty) {
+      endpoint += '&cursor=${Uri.encodeQueryComponent(cursor)}';
+    }
+    return await CustomHttp.get(endpoint, withAuth: true);
+  }
+
   static Future<Map<String, dynamic>> getConversationById(
       String conversationId) async {
     return await CustomHttp.get('/conversations/$conversationId', withAuth: true);

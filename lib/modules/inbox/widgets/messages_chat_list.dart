@@ -71,12 +71,9 @@ class MessagesChatList extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 24.r,
-                    backgroundImage: imageUrl.startsWith('http')
-                        ? NetworkImage(imageUrl)
-                        : const AssetImage('assets/images/avatar.jpg')
-                            as ImageProvider,
+                  _ChatListAvatar(
+                    imageUrl: imageUrl,
+                    name: c['name']?.toString() ?? '',
                   ),
                   SizedBox(width: 12.w),
                   Expanded(
@@ -158,6 +155,45 @@ class MessagesChatList extends StatelessWidget {
               .fadeIn(delay: (i * 60).ms, duration: 300.ms)
               .slideY(begin: 0.1);
         },
+      ),
+    );
+  }
+}
+
+class _ChatListAvatar extends StatelessWidget {
+  const _ChatListAvatar({
+    required this.imageUrl,
+    required this.name,
+  });
+
+  final String imageUrl;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmedName = name.trim();
+    final initial =
+        trimmedName.isNotEmpty ? trimmedName[0].toUpperCase() : '?';
+
+    if (imageUrl.startsWith('http')) {
+      return CircleAvatar(
+        radius: 24.r,
+        backgroundColor: const Color(0xFFE5E7EB),
+        backgroundImage: NetworkImage(imageUrl),
+      );
+    }
+
+    return Container(
+      width: 48.w,
+      height: 48.w,
+      decoration: const BoxDecoration(
+        gradient: AppColors.purplePinkGradient,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: AppTextStyles.displaySmall.copyWith(height: 1.33),
       ),
     );
   }

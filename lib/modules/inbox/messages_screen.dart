@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
@@ -37,10 +39,13 @@ class _MessagesScreenState extends State<MessagesScreen>
   late TabController _tabController;
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
+  Timer? _searchDebounce;
 
   bool _isLoading = false;
+  bool _isSearchLoading = false;
   String? _myUserId;
   List<Map<String, dynamic>> _conversations = [];
+  List<Map<String, dynamic>> _searchChats = [];
 
   bool _isLoadingInvitations = false;
   List<Map<String, dynamic>> _contactInvitations = [];
@@ -56,12 +61,110 @@ class _MessagesScreenState extends State<MessagesScreen>
       ConversationSocketService.instance;
   final Set<String> _subscribedConversationIds = {};
 
-  List<Map<String, dynamic>> get _filteredChats => _conversations
-      .where((c) => c['name']
-      .toString()
-      .toLowerCase()
-      .contains(_searchQuery.toLowerCase()))
-      .toList();
+  bool get _isChatSearchActive => _searchQuery.trim().isNotEmpty;
+
+  List<Map<String, dynamic>> get _chatsForList =>
+      _isChatSearchActive ? _searchChats : _conversations;
+
+  bool get _isChatsTabLoading =>
+      _isChatSearchActive ? _isSearchLoading : _isLoading;
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _searchDebounce?.cancel();
+
+    final query = value.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _searchChats = [];
+        _isSearchLoading = false;
+      });
+      return;
+    }
+
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      _fetchSearchResults(query);
+    });
+  }
+
+  Map<String, dynamic>? _findConversation(String? id) {
+    if (id == null || id.isEmpty) return null;
+    for (final chat in _conversations) {
+      if (chat['id']?.toString() == id) return chat;
+    }
+    return null;
+  }
+
+  Future<void> _fetchSearchResults(String query) async {
+    if (!mounted) return;
+    setState(() => _isSearchLoading = true);
+
+    final result = await ConversationService.searchConversations(query);
+    if (!mounted || _searchQuery.trim() != query) return;
+
+    if (result['success'] == true) {
+      final List data = result['data'] ?? [];
+      final l10n = context.l10n;
+      setState(() {
+        _searchChats = data.map<Map<String, dynamic>>((item) {
+          final conv = Map<String, dynamic>.from(item['conversation'] as Map);
+          final matched =
+              Map<String, dynamic>.from(item['matchedMessage'] as Map);
+
+          final existing = _findConversation(conv['id']?.toString());
+
+          String preview = matched['plainText']?.toString() ??
+              ConversationService.stripHtml(matched['content']?.toString());
+          String lastImageUrl = '';
+
+          final attachments = matched['attachments'] as List? ?? [];
+          if (attachments.isNotEmpty) {
+            final att = attachments.first;
+            lastImageUrl =
+                att['url']?.toString() ?? att['file']?['url']?.toString() ?? '';
+          }
+
+          if (preview.isEmpty &&
+              lastImageUrl.isNotEmpty) {
+            preview = l10n.chatPhoto;
+          }
+
+          final lastType = matched['type']?.toString().toUpperCase() ?? '';
+          if (lastType == 'SYSTEM' ||
+              lastType == 'SYSTEM_MESSAGE' ||
+              matched['senderId'] == null) {
+            if (preview.isEmpty) preview = l10n.systemMessage;
+          }
+
+          return {
+            'id': conv['id'] ?? '',
+            'name': conv['name'] ?? '',
+            'msg': preview,
+            'lastImageUrl': lastImageUrl,
+            'time': ConversationService.formatTime(matched['createdAt']),
+            'unreadCount': existing?['unreadCount'] ?? 0,
+            'isGroup': conv['type'] == 'GROUP',
+            'image': conv['image']?['url'] ?? '',
+            'memberCount': existing?['memberCount'] ?? 0,
+          };
+        }).toList();
+        _isSearchLoading = false;
+      });
+    } else if (mounted) {
+      setState(() {
+        _searchChats = [];
+        _isSearchLoading = false;
+      });
+    }
+  }
+
+  Future<void> _refreshChatsTab() async {
+    if (_isChatSearchActive) {
+      await _fetchSearchResults(_searchQuery.trim());
+    } else {
+      await _fetchConversations();
+    }
+  }
 
   @override
   void initState() {
@@ -725,6 +828,7 @@ class _MessagesScreenState extends State<MessagesScreen>
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _disposeSocketListeners();
     _tabController.removeListener(_onTabChanged);
     _tabController.dispose();
@@ -762,9 +866,9 @@ class _MessagesScreenState extends State<MessagesScreen>
         controller: _tabController,
         children: [
           MessagesChatList(
-            isLoading: _isLoading,
-            chats: _filteredChats,
-            onRefresh: _fetchConversations,
+            isLoading: _isChatsTabLoading,
+            chats: _chatsForList,
+            onRefresh: _refreshChatsTab,
             onChatTap: _openChat,
           ),
           MessagesContactInvitationsTab(
@@ -816,7 +920,7 @@ class _MessagesScreenState extends State<MessagesScreen>
         colorFilter:
         const ColorFilter.mode(Color(0xFF99A1AF), BlendMode.srcIn),
       ),
-      onChanged: (value) => setState(() => _searchQuery = value),
+      onChanged: _onSearchChanged,
     );
   }
 
