@@ -570,6 +570,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get noDriver => 'Sürücü Yok';
 
   @override
+  String get driverIdentified => 'Sürücü Belirlendi';
+
+  @override
   String get dateTbd => 'Tarih Belirlenecek';
 
   @override

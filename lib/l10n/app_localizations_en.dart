@@ -568,6 +568,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noDriver => 'No Driver';
 
   @override
+  String get driverIdentified => 'Driver Identified';
+
+  @override
   String get dateTbd => 'Date TBD';
 
   @override

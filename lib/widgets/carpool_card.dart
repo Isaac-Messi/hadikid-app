@@ -239,10 +239,9 @@ class CarpoolCard extends StatelessWidget {
                       ),
                       SizedBox(width: 4.w),
                       Text(
-                        CarpoolL10nHelper.displayDriver(
-                          context.l10n,
-                          data.driver,
-                        ),
+                        hasDriver
+                            ? context.l10n.driverIdentified
+                            : context.l10n.noDriver,
                         style: AppTextStyles.school.copyWith(
                           color: driverTextColor,
                         ),

@@ -195,6 +195,7 @@
   "invitationSent": "Davet gönderildi!",
   "failedToSendInvitation": "Davet gönderilemedi",
   "noDriver": "Sürücü Yok",
+  "driverIdentified": "Sürücü Belirlendi",
   "dateTbd": "Tarih Belirlenecek",
   "myCarpools": "Paylaşımlı Yolculuklarım",
   "searchCarpoolsHint": "Paylaşımlı yolculuk ara...",

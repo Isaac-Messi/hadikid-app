@@ -377,22 +377,33 @@ class _HomeScreenState extends State<HomeScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.welcomeBackName(_userName),
-                style: AppTextStyles.heading.copyWith(color: Colors.white),
-              ).animate().fadeIn(duration: 400.ms),
-              SizedBox(height: 3.h),
-              Text(
-                context.l10n.homeTagline,
-                style: AppTextStyles.emptyText.copyWith(
-                  color: const Color(0xFFDBEAFE),
-                ),
-              ).animate().fadeIn(delay: 100.ms),
-            ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Tooltip(
+                  message: context.l10n.welcomeBackName(_userName),
+                  triggerMode: TooltipTriggerMode.tap,
+                  waitDuration: const Duration(milliseconds: 0),
+                  showDuration: const Duration(seconds: 2),
+                  child: _DoubleDotEllipsisText(
+                    context.l10n.welcomeBackName(_userName),
+                    style: AppTextStyles.heading.copyWith(color: Colors.white),
+                  ),
+                ).animate().fadeIn(duration: 400.ms),
+                SizedBox(height: 3.h),
+                Text(
+                  context.l10n.homeTagline,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.emptyText.copyWith(
+                    color: const Color(0xFFDBEAFE),
+                  ),
+                ).animate().fadeIn(delay: 100.ms),
+              ],
+            ),
           ),
+          SizedBox(width: 12.w),
           CircleAvatar(
             radius: 24.r,
             backgroundColor: Colors.white,
@@ -699,8 +710,20 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Row(
                     children: [
-                      Text(name,
-                          style: AppTextStyles.head.copyWith(height: 1.5)),
+                      Flexible(
+                        child: Tooltip(
+                          message: name,
+                          triggerMode: TooltipTriggerMode.tap,
+                          waitDuration: const Duration(milliseconds: 0),
+                          showDuration: const Duration(seconds: 2),
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.head.copyWith(height: 1.5),
+                          ),
+                        ),
+                      ),
                       SizedBox(width: 2.w),
                       if (isVerified)
                         SvgPicture.asset(
@@ -746,4 +769,79 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+class _DoubleDotEllipsisText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+
+  const _DoubleDotEllipsisText(
+    this.text, {
+    required this.style,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+
+        final truncated = _truncateWithEllipsis(
+          text: text,
+          style: style,
+          maxWidth: maxWidth,
+          ellipsis: '..',
+        );
+
+        return Text(
+          truncated,
+          maxLines: 1,
+          overflow: TextOverflow.clip,
+          style: style,
+        );
+      },
+    );
+  }
+}
+
+String _truncateWithEllipsis({
+  required String text,
+  required TextStyle style,
+  required double maxWidth,
+  required String ellipsis,
+}) {
+  final basePainter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    maxLines: 1,
+    textDirection: TextDirection.ltr,
+  )..layout(maxWidth: maxWidth);
+
+  if (!basePainter.didExceedMaxLines) return text;
+
+  int low = 0;
+  int high = text.length;
+  int best = 0;
+
+  while (low <= high) {
+    final mid = (low + high) >> 1;
+    final candidate = '${text.substring(0, mid)}$ellipsis';
+    final painter = TextPainter(
+      text: TextSpan(text: candidate, style: style),
+      maxLines: 1,
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: maxWidth);
+
+    if (!painter.didExceedMaxLines) {
+      best = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  final cut = best.clamp(0, text.length);
+  if (cut == 0) return ellipsis;
+  return '${text.substring(0, cut)}$ellipsis';
 }

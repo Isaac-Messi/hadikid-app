@@ -1184,6 +1184,12 @@ abstract class AppLocalizations {
   /// **'No Driver'**
   String get noDriver;
 
+  /// No description provided for @driverIdentified.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver Identified'**
+  String get driverIdentified;
+
   /// No description provided for @dateTbd.
   ///
   /// In en, this message translates to:

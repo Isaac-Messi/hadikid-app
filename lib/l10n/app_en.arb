@@ -195,6 +195,7 @@
   "invitationSent": "Invitation sent!",
   "failedToSendInvitation": "Failed to send invitation",
   "noDriver": "No Driver",
+  "driverIdentified": "Driver Identified",
   "dateTbd": "Date TBD",
   "myCarpools": "My Carpools",
   "searchCarpoolsHint": "Search carpools...",
