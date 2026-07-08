@@ -312,6 +312,7 @@
   "pleaseSelectRating": "Göndermeden önce lütfen bir puan seçin",
   "unknownDriver": "Bilinmeyen Sürücü",
   "somethingWentWrong": "Bir şeyler ters gitti",
+  "verificationEmailSent": "Doğrulama e-postası başarıyla gönderildi",
   "driverPhoneNotAvailable": "Sürücü telefon numarası mevcut değil",
   "phoneNumberNotAvailable": "Telefon numarası mevcut değil",
   "couldNotOpenPhoneDialer": "Telefon açılamadı",

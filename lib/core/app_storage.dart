@@ -8,6 +8,7 @@ class AppStorage {
   static const _hasChildren = 'has_children';
   static const _pendingCarpoolId = 'pending_carpool_id';
   static const _subscriptionPlan = 'subscription_plan';
+  static const _pendingEmailVerified = 'pending_email_verified';
 
   static Future<void> saveLoginData({
     required String accessToken,
@@ -75,6 +76,20 @@ class AppStorage {
   static Future<String?> getSubscriptionPlan() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_subscriptionPlan);
+  }
+
+  static Future<void> savePendingEmailVerified() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_pendingEmailVerified, true);
+  }
+
+  static Future<bool> takePendingEmailVerified() async {
+    final prefs = await SharedPreferences.getInstance();
+    final v = prefs.getBool(_pendingEmailVerified) ?? false;
+    if (v) {
+      await prefs.remove(_pendingEmailVerified);
+    }
+    return v;
   }
 
 }

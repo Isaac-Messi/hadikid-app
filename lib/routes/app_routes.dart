@@ -16,6 +16,7 @@ import '../modules/auth/otp_screen.dart';
 import '../modules/auth/sign_in_screen.dart';
 import '../modules/auth/sign_up_screen.dart';
 import '../modules/profile/profile_screen.dart';
+import '../modules/profile/edit_profile_entry_screen.dart';
 import '../modules/splash/splash_screen.dart';
 import '../modules/welcome/welcome_screen.dart';
 
@@ -34,6 +35,7 @@ class AppRoutes {
   static const messages       = '/messages';
   static const notifications  = '/notifications';
   static const profile        = '/profile';
+  static const editProfile    = '/edit-profile';
   static const routeMap       = '/route-map';
   static const carpoolDetail  = '/carpool/:carpoolId';
 
@@ -95,6 +97,7 @@ final appRouter = GoRouter(
     GoRoute(path: AppRoutes.messages,       builder: (c, s) => const MessagesScreen()),
     GoRoute(path: AppRoutes.notifications,  builder: (c, s) => const NotificationsScreen()),
     GoRoute(path: AppRoutes.profile,        builder: (c, s) => const ProfileScreen()),
+    GoRoute(path: AppRoutes.editProfile,    builder: (c, s) => const EditProfileEntryScreen()),
     GoRoute(path: AppRoutes.routeMap,       builder: (c, s) {
       final carpool = s.extra as Map<String, dynamic>?;
       return RouteMapScreen(carpool: carpool);

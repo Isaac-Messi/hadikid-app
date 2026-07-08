@@ -908,6 +908,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get somethingWentWrong => 'Bir şeyler ters gitti';
 
   @override
+  String get verificationEmailSent =>
+      'Doğrulama e-postası başarıyla gönderildi';
+
+  @override
   String get driverPhoneNotAvailable => 'Sürücü telefon numarası mevcut değil';
 
   @override

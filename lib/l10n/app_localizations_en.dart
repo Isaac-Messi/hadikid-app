@@ -901,6 +901,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get somethingWentWrong => 'Something went wrong';
 
   @override
+  String get verificationEmailSent => 'Verification email sent successfully';
+
+  @override
   String get driverPhoneNotAvailable => 'Driver phone number not available';
 
   @override

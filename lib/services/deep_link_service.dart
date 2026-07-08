@@ -35,7 +35,18 @@ class DeepLinkService {
 
   void _handleUri(Uri uri) {
     final carpoolId = DeepLinkHelper.parseCarpoolId(uri);
-    if (carpoolId == null || carpoolId.isEmpty) return;
+    if (carpoolId == null || carpoolId.isEmpty) {
+      if (_isEmailVerifySuccess(uri)) {
+        final uriKey = uri.toString();
+        if (_lastHandledUri == uriKey) return;
+        _lastHandledUri = uriKey;
+
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          unawaited(_openEditProfileFromEmailVerify());
+        });
+      }
+      return;
+    }
 
     final uriKey = uri.toString();
     if (_lastHandledUri == uriKey) return;
@@ -44,6 +55,45 @@ class DeepLinkService {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       unawaited(_openCarpoolFromDeepLink(carpoolId));
     });
+  }
+
+  bool _isEmailVerifySuccess(Uri uri) {
+    final host = uri.host.toLowerCase();
+    if (!host.contains('hadikid')) return false;
+
+    final path = uri.path.toLowerCase();
+    if (path.contains('/profile') && path.contains('email')) {
+      return true;
+    }
+
+    final qp = uri.queryParameters.map(
+      (k, v) => MapEntry(k.toLowerCase(), v.toLowerCase()),
+    );
+    if (qp['emailverified'] == 'true' ||
+        qp['verified'] == 'true' ||
+        qp['status'] == 'success') {
+      return true;
+    }
+
+    return false;
+  }
+
+  Future<void> _openEditProfileFromEmailVerify() async {
+    final router = _router;
+    if (router == null) return;
+
+    final token = await AppStorage.getAccessToken();
+    final loggedIn = token != null && token.isNotEmpty;
+
+    await AppStorage.savePendingEmailVerified();
+
+    if (!loggedIn) {
+      router.go(AppRoutes.welcome);
+      return;
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    router.push(AppRoutes.editProfile);
   }
 
   Future<void> _openCarpoolFromDeepLink(String carpoolId) async {

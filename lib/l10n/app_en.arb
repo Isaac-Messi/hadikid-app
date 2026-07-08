@@ -312,6 +312,7 @@
   "pleaseSelectRating": "Please select a rating before submitting",
   "unknownDriver": "Unknown Driver",
   "somethingWentWrong": "Something went wrong",
+  "verificationEmailSent": "Verification email sent successfully",
   "driverPhoneNotAvailable": "Driver phone number not available",
   "phoneNumberNotAvailable": "Phone number not available",
   "couldNotOpenPhoneDialer": "Could not open phone dialer",

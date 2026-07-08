@@ -33,4 +33,14 @@ class ProfileService {
     return await CustomHttp.get('/profile/$userId', withAuth: true);
   }
 
+  static Future<Map<String, dynamic>> requestEmailConnection({
+    required String email,
+  }) async {
+    return await CustomHttp.post(
+      '/profile/email/request',
+      withAuth: true,
+      body: {'email': email},
+    );
+  }
+
 }

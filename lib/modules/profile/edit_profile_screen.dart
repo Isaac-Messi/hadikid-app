@@ -12,6 +12,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../core/app_storage.dart';
 import '../../core/app_settings.dart';
 import '../../models/profile_model.dart';
 import '../../services/child_service.dart';
@@ -52,6 +53,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _isUploadingPhoto = false;
   bool _photoUploadFailed = false;
   bool _isSubmitting = false;
+  bool _emailVerifiedUiLocked = false;
+  bool _isRequestingEmailVerification = false;
 
   bool get _canSaveChanges {
     if (_isUploadingPhoto || _isSubmitting || _photoUploadFailed) return false;
@@ -80,6 +83,46 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _photoId          = p.profilePictureId;
     _latitude  = p.location?.latitude;
     _longitude = p.location?.longitude;
+
+    _emailVerifiedUiLocked = p.isEmailVerified == true;
+    _syncEmailVerifiedFromDeepLink();
+  }
+
+  Future<void> _syncEmailVerifiedFromDeepLink() async {
+    final fromLink = await AppStorage.takePendingEmailVerified();
+    if (!mounted) return;
+    if (fromLink) {
+      setState(() => _emailVerifiedUiLocked = true);
+    }
+  }
+
+  Future<void> _requestEmailVerification() async {
+    if (_isRequestingEmailVerification) return;
+    final email = _emailCtrl.text.trim();
+    if (email.isEmpty) return;
+
+    setState(() => _isRequestingEmailVerification = true);
+    try {
+      final res = await ProfileService.requestEmailConnection(email: email);
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: res['message']?.toString() ??
+            (res['success'] == true
+                ? context.l10n.verificationEmailSent
+                : context.l10n.somethingWentWrong),
+        backgroundColor: res['success'] == true ? Colors.green : Colors.red,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      AppSnackBar.show(
+        context: context,
+        message: context.l10n.somethingWentWrong,
+        backgroundColor: Colors.red,
+      );
+    } finally {
+      if (mounted) setState(() => _isRequestingEmailVerification = false);
+    }
   }
 
   @override
@@ -426,8 +469,49 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             _buildField(l10n.fullName,         _nameCtrl,    'assets/icons/person_outline.svg',
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s]'))]),
 
-            _buildField(l10n.email, _emailCtrl, 'assets/icons/email_outlined.svg',
-                keyboardType: TextInputType.emailAddress),
+            _buildLabel(l10n.email),
+            SizedBox(height: 8.h),
+            AppTextField(
+              hintText: l10n.email,
+              borderColor: const Color(0xFFD1D5DC),
+              borderRadius: 14.23.r,
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              readOnly: _emailVerifiedUiLocked,
+              fillColor: const Color(0xFFF9FAFB),
+              prefixIcon: Padding(
+                padding: const EdgeInsets.all(0),
+                child: SvgPicture.asset(
+                  'assets/icons/email_outlined.svg',
+                  colorFilter: const ColorFilter.mode(
+                    Color(0xFF99A1AF),
+                    BlendMode.srcIn,
+                  ),
+                  width: 20.sp,
+                  height: 20.sp,
+                ),
+              ),
+              suffixIcon: _emailVerifiedUiLocked
+                  ? null
+                  : GestureDetector(
+                      onTap: _requestEmailVerification,
+                      child: Padding(
+                        padding: EdgeInsets.all(12.w),
+                        child: _isRequestingEmailVerification
+                            ? SizedBox(
+                                width: 18.w,
+                                height: 18.w,
+                                child: const CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Icon(
+                                Icons.arrow_forward_ios_rounded,
+                                size: 18.sp,
+                                color: AppColors.primary,
+                              ),
+                      ),
+                    ),
+            ),
+            SizedBox(height: 14.h),
 
             // Phone — readonly
             _buildLabel(l10n.phoneNumber),
@@ -562,6 +646,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               'assets/icons/info_outline.svg',
               hintText: l10n.emergencyContactHint,
               keyboardType: TextInputType.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
             ),
             SizedBox(height: 24.h),
 

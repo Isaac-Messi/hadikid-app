@@ -1844,6 +1844,12 @@ abstract class AppLocalizations {
   /// **'Something went wrong'**
   String get somethingWentWrong;
 
+  /// No description provided for @verificationEmailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification email sent successfully'**
+  String get verificationEmailSent;
+
   /// No description provided for @driverPhoneNotAvailable.
   ///
   /// In en, this message translates to:
