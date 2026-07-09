@@ -73,6 +73,10 @@ final appRouter = GoRouter(
 
     if (loggedIn && (isSplash || isLoggedOutEntryRoute)) {
       AppData().fetchInitialCount();
+      final pendingCarpoolId = await AppStorage.takePendingCarpoolId();
+      if (pendingCarpoolId != null && pendingCarpoolId.isNotEmpty) {
+        return AppRoutes.carpoolDetailPath(pendingCarpoolId);
+      }
       return AppRoutes.home;
     }
 

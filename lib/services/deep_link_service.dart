@@ -19,6 +19,19 @@ class DeepLinkService {
   String? _lastHandledUri;
   bool _initialLinkChecked = false;
 
+  /// Cache cold-start carpool links before the router redirect runs.
+  static Future<void> prepareInitialLink() async {
+    try {
+      final initialUri = await AppLinks().getInitialLink();
+      if (initialUri == null) return;
+
+      final carpoolId = DeepLinkHelper.parseCarpoolId(initialUri);
+      if (carpoolId == null || carpoolId.isEmpty) return;
+
+      await AppStorage.savePendingCarpoolId(carpoolId);
+    } catch (_) {}
+  }
+
   Future<void> init(GoRouter router) async {
     _router = router;
 
@@ -109,8 +122,15 @@ class DeepLinkService {
       return;
     }
 
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    router.push(AppRoutes.carpoolDetailPath(carpoolId));
+    final path = router.routeInformationProvider.value.uri.path;
+    final onSplash = path == AppRoutes.splash || path == '/';
+
+    if (onSplash) {
+      await AppStorage.savePendingCarpoolId(carpoolId);
+      return;
+    }
+
+    router.go(AppRoutes.carpoolDetailPath(carpoolId));
   }
 
   void dispose() {

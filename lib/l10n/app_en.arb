@@ -342,6 +342,8 @@
   "calculatingArrival": "Calculating arrival...",
   "viewOnMap": "View on Map",
   "trackLive": "Track Live",
+  "cannotTrackLiveCompleted": "This trip cannot be tracked live because it is COMPLETED.",
+  "cannotTrackLiveUpcoming": "This trip cannot be tracked live because it has not started yet.",
   "deleteCarpool": "Delete Carpool",
   "leaveCarpool": "Leave Carpool",
   "becomeADriver": "Become a Driver",

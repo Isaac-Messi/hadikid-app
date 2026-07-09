@@ -100,10 +100,35 @@ abstract final class CarpoolDetailMapper {
   }
 
   static bool isRoundInProgress(Map<String, dynamic> raw) {
-    final round = activeRound(raw);
+    Map<String, dynamic>? round = activeRound(raw);
+    round ??= CarpoolDisplayHelper.resolvePrimaryRound(raw);
     final roundStatus = round?['status']?.toString().toUpperCase();
     final carpoolStatus = raw['status']?.toString().toUpperCase();
-    return roundStatus == 'IN_PROGRESS' || carpoolStatus == 'IN_PROGRESS';
+    bool looksInProgress(String? status) {
+      if (status == null || status.isEmpty) return false;
+      if (status == 'IN_PROGRESS') return true;
+      if (status == 'TRIP_IN_PROGRESS') return true;
+      if (status == 'STARTED') return true;
+      if (status == 'ONGOING') return true;
+      // Some backends use variations like "INPROGRESS" or include extra tokens.
+      if (status.contains('PROGRESS')) return true;
+      return false;
+    }
+
+    if (looksInProgress(roundStatus) || looksInProgress(carpoolStatus)) {
+      return true;
+    }
+
+    // Fallback: some APIs only expose progress via rounds list.
+    final rounds = raw['rounds'] as List<dynamic>? ?? const [];
+    for (final item in rounds) {
+      if (item is! Map) continue;
+      final map = Map<String, dynamic>.from(item);
+      final status = map['status']?.toString().toUpperCase();
+      if (looksInProgress(status)) return true;
+    }
+
+    return false;
   }
 
   static bool shouldOpenTripInProgress(Map<String, dynamic> raw) {

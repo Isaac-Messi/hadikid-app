@@ -993,6 +993,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackLive => 'Track Live';
 
   @override
+  String get cannotTrackLiveCompleted =>
+      'This trip cannot be tracked live because it is COMPLETED.';
+
+  @override
+  String get cannotTrackLiveUpcoming =>
+      'This trip cannot be tracked live because it has not started yet.';
+
+  @override
   String get deleteCarpool => 'Delete Carpool';
 
   @override

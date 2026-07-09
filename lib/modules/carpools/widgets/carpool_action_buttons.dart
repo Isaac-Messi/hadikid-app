@@ -79,7 +79,7 @@ class CarpoolActionButtons extends StatelessWidget {
       borderColor: const Color(0xFF007A55),
       onTap: () {
         if (mode == CarpoolActionButtonMode.routeMap) {
-          _showRouteMapCallOptions(context);
+          _showRouteMapMemberCallOptions(context);
         } else {
           _showTripMemberCallOptions(context);
         }
@@ -87,30 +87,31 @@ class CarpoolActionButtons extends StatelessWidget {
     );
   }
 
-  Future<void> _showRouteMapCallOptions(BuildContext context) async {
+  Future<void> _showRouteMapMemberCallOptions(BuildContext context) async {
     final l10n = context.l10n;
-    final driverPhone = await _resolveDriverPhone();
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    final options = await _resolveRouteMapMemberCallOptions();
+
+    if (context.mounted) Navigator.pop(context);
     if (!context.mounted) return;
 
-    final driverName =
-        carpool['driver']?.toString().trim().isNotEmpty == true
-            ? carpool['driver'].toString()
-            : l10n.driver;
+    final sheetOptions = <_CallOption>[
+      ...options,
+      _CallOption(
+        label: l10n.emergencyUniversal,
+        phone: '112',
+        isEmergency: true,
+      ),
+    ];
 
     _presentCallOptionsSheet(
       context,
-      options: [
-        _CallOption(
-          label: driverName,
-          phone: driverPhone ?? '',
-          isEmergency: false,
-        ),
-        _CallOption(
-          label: l10n.emergencyUniversal,
-          phone: '112',
-          isEmergency: true,
-        ),
-      ],
+      options: sheetOptions,
     );
   }
 
@@ -136,6 +137,38 @@ class CarpoolActionButtons extends StatelessWidget {
     }
 
     _presentCallOptionsSheet(context, options: options);
+  }
+
+  Future<List<_CallOption>> _resolveRouteMapMemberCallOptions() async {
+    final members = await _loadCarpoolMembers();
+    final myUserId = await AppStorage.getUserId();
+    final options = <_CallOption>[];
+
+    for (final member in members) {
+      if (!CarpoolInviteHelper.isActiveCarpoolMember(member)) continue;
+
+      final user = member['user'] as Map<String, dynamic>? ?? {};
+      final userId =
+          user['id']?.toString() ?? member['userId']?.toString() ?? '';
+      if (userId.isEmpty) continue;
+      if (myUserId != null && myUserId.isNotEmpty && userId == myUserId) {
+        continue;
+      }
+
+      final name = user['name']?.toString().trim() ?? '';
+      if (name.isEmpty) continue;
+
+      final phone = await _resolveMemberPhone(user, userId);
+      options.add(
+        _CallOption(
+          label: name,
+          phone: phone ?? '',
+          isEmergency: false,
+        ),
+      );
+    }
+
+    return options;
   }
 
   Future<List<_CallOption>> _resolveTripMemberCallOptions() async {

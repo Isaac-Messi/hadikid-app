@@ -17,6 +17,8 @@ void main() async {
 
   await AppSettings.instance.load();
 
+  await DeepLinkService.prepareInitialLink();
+
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,

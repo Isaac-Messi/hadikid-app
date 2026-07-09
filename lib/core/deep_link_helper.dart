@@ -8,9 +8,9 @@ abstract final class DeepLinkHelper {
   static String carpoolDeepLink(String carpoolId) =>
       '$scheme://$carpoolHost/$carpoolId';
 
-  /// Share link uses the public API URL so it works in email, SMS, WhatsApp.
+  /// Share link opens the public carpool page and deep-links into the app.
   static String carpoolShareLink(String carpoolId) =>
-      'https://$apiHost$apiCarpoolsPath/$carpoolId';
+      'https://$httpsHost/$carpoolHost/$carpoolId';
 
   static String? parseCarpoolId(Uri uri) {
     final apiId = _parseApiCarpoolId(uri);

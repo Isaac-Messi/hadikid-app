@@ -2024,6 +2024,18 @@ abstract class AppLocalizations {
   /// **'Track Live'**
   String get trackLive;
 
+  /// No description provided for @cannotTrackLiveCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip cannot be tracked live because it is COMPLETED.'**
+  String get cannotTrackLiveCompleted;
+
+  /// No description provided for @cannotTrackLiveUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'This trip cannot be tracked live because it has not started yet.'**
+  String get cannotTrackLiveUpcoming;
+
   /// No description provided for @deleteCarpool.
   ///
   /// In en, this message translates to:

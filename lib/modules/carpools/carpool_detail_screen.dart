@@ -547,6 +547,7 @@ class _CarpoolDetailScreenState extends State<CarpoolDetailScreen> {
                 SizedBox(height: 20.32.h),
                 CarpoolDetailActionButtons(
                   carpoolView: c,
+                  rawCarpool: _carpool,
                   hasDriver: hasDriver,
                   isCurrentUserDriver: _isCurrentUserDriver,
                   isSubmitting: _isSubmitting,

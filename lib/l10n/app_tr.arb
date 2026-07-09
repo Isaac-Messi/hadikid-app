@@ -342,6 +342,8 @@
   "calculatingArrival": "Varış süresi hesaplanıyor...",
   "viewOnMap": "Haritada Görüntüle",
   "trackLive": "Canlı Takip Et",
+  "cannotTrackLiveCompleted": "Bu yolculuk TAMAMLANDIĞI için canlı takip edilemez.",
+  "cannotTrackLiveUpcoming": "Bu yolculuk henüz başlamadığı için canlı takip edilemez.",
   "deleteCarpool": "Paylaşımlı Yolculuğu Sil",
   "leaveCarpool": "Paylaşımlı Yolculuktan Ayrıl",
   "becomeADriver": "Sürücü Ol",

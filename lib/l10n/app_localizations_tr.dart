@@ -1002,6 +1002,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get trackLive => 'Canlı Takip Et';
 
   @override
+  String get cannotTrackLiveCompleted =>
+      'Bu yolculuk TAMAMLANDIĞI için canlı takip edilemez.';
+
+  @override
+  String get cannotTrackLiveUpcoming =>
+      'Bu yolculuk henüz başlamadığı için canlı takip edilemez.';
+
+  @override
   String get deleteCarpool => 'Paylaşımlı Yolculuğu Sil';
 
   @override
