@@ -468,7 +468,10 @@ class CarpoolDetailRouteSection extends StatelessWidget {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => RouteMapScreen(carpool: carpoolView),
+                builder: (_) => RouteMapScreen(
+                  carpool: carpoolView,
+                  mode: RouteMapMode.staticRoute,
+                ),
               ),
             ),
             icon: SvgPicture.asset(

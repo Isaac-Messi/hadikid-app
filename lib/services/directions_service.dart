@@ -29,6 +29,14 @@ class DirectionsService {
   static const _routesUrl =
       'https://routes.googleapis.com/directions/v2:computeRoutes';
 
+  static final Map<String, Future<DirectionsRoute?>> _inFlight = {};
+
+  static String _requestKey(LatLng origin, LatLng destination) {
+    String coord(double value) => value.toStringAsFixed(5);
+    return '${coord(origin.latitude)}_${coord(origin.longitude)}_'
+        '${coord(destination.latitude)}_${coord(destination.longitude)}';
+  }
+
   static Future<List<LatLng>> getRoutePoints(
     LatLng origin,
     LatLng destination,
@@ -47,6 +55,24 @@ class DirectionsService {
       _anchorEndpoints(points, origin, destination);
 
   static Future<DirectionsRoute?> getRoute(
+    LatLng origin,
+    LatLng destination,
+  ) async {
+    final key = _requestKey(origin, destination);
+    final pending = _inFlight[key];
+    if (pending != null) return pending;
+
+    final future = _fetchRoute(origin, destination);
+    _inFlight[key] = future;
+
+    try {
+      return await future;
+    } finally {
+      _inFlight.remove(key);
+    }
+  }
+
+  static Future<DirectionsRoute?> _fetchRoute(
     LatLng origin,
     LatLng destination,
   ) async {

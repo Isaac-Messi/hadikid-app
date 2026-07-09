@@ -13,16 +13,31 @@ import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
+import 'helpers/carpool_route_cache.dart';
+import 'helpers/directions_route_cache.dart';
 import 'helpers/map_marker_helper.dart';
+import 'helpers/trip_route_metrics_helper.dart';
+
+enum RouteMapMode {
+  /// Static pickup-to-destination route (View on Map).
+  staticRoute,
+
+  /// Live vehicle tracking with socket + dynamic polylines.
+  liveTracking,
+}
 
 class RouteMapScreen extends StatefulWidget {
   final Map<String, dynamic>? carpool;
+  final RouteMapMode mode;
 
-  const RouteMapScreen({super.key, this.carpool});
+  const RouteMapScreen({
+    super.key,
+    this.carpool,
+    this.mode = RouteMapMode.liveTracking,
+  });
 
   @override
   State<RouteMapScreen> createState() => _RouteMapScreenState();
@@ -30,7 +45,8 @@ class RouteMapScreen extends StatefulWidget {
 
 class _RouteMapScreenState extends State<RouteMapScreen> {
   static const _defaultPosition = LatLng(41.0082, 28.9784); // Istanbul fallback
-  static const _pickupReachedMeters = 150.0;
+
+  bool get _isLiveMode => widget.mode == RouteMapMode.liveTracking;
 
   GoogleMapController? _mapController;
   LatLng? _vehiclePosition;
@@ -47,7 +63,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   Set<Polyline> _polylines = {};
   List<LatLng> _pickupToDropoffPoints = [];
   DirectionsRoute? _pickupToDropoffRoute;
-  DirectionsRoute? _driverActiveLegRoute;
+  DirectionsRoute? _vehicleToPickupRoute;
+  DirectionsRoute? _vehicleToDropoffRoute;
+  LatLng? _lastLegFetchPosition;
   bool _isLoadingRoutes = false;
 
   String get _carpoolId =>
@@ -62,39 +80,29 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   LatLng get _initialCameraTarget =>
       _pickupLatLng ?? _dropoffLatLng ?? _defaultPosition;
 
-  bool get _hasReachedPickup {
-    if (_vehiclePosition == null || _pickupLatLng == null) return false;
+  bool get _hasReachedPickup => TripRouteMetricsHelper.hasReachedPickup(
+        vehicle: _vehiclePosition,
+        pickup: _pickupLatLng,
+      );
 
-    final meters = Geolocator.distanceBetween(
-      _vehiclePosition!.latitude,
-      _vehiclePosition!.longitude,
-      _pickupLatLng!.latitude,
-      _pickupLatLng!.longitude,
-    );
-
-    return meters <= _pickupReachedMeters;
-  }
-
-  double? get _pickupToDestinationKm => _pickupToDropoffRoute?.distanceKm;
-
-  int? get _pickupToDestinationEtaMinutes =>
-      _pickupToDropoffRoute?.durationMinutes;
-
-  int? get _driverArrivalEtaMinutes {
-    if (_vehiclePosition == null) return null;
-
-    final driverLegMinutes = _driverActiveLegRoute?.durationMinutes;
-
-    if (!_hasReachedPickup) {
-      final destinationLegMinutes = _pickupToDropoffRoute?.durationMinutes;
-      if (driverLegMinutes == null || destinationLegMinutes == null) {
-        return null;
-      }
-      return driverLegMinutes + destinationLegMinutes;
+  TripRouteMetrics get _routeMetrics {
+    if (!_isLiveMode) {
+      return TripRouteMetricsHelper.forPlannedRoute(_pickupToDropoffRoute);
     }
 
-    return driverLegMinutes;
+    return TripRouteMetricsHelper.forLiveTracking(
+      vehicle: _vehiclePosition,
+      pickup: _pickupLatLng,
+      dropoff: _dropoffLatLng,
+      pickupToDropoffRoute: _pickupToDropoffRoute,
+      vehicleToPickupRoute: _vehicleToPickupRoute,
+      vehicleToDropoffRoute: _vehicleToDropoffRoute,
+    );
   }
+
+  double? get _displayDistanceKm => _routeMetrics.displayDistanceKm;
+
+  int? get _displayEtaMinutes => _routeMetrics.displayEtaMinutes;
 
   @override
   void initState() {
@@ -113,13 +121,21 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     await _ensureCarpoolData();
     if (!mounted) return;
 
-    unawaited(_loadVehicleMarkerIcon());
-    await _initTracking();
+    if (_isLiveMode) {
+      unawaited(_loadVehicleMarkerIcon());
+      await _initTracking();
+    }
   }
 
   Future<void> _ensureCarpoolData() async {
     final carpoolId = _carpoolId;
     if (carpoolId.isEmpty) return;
+
+    if (!_isLiveMode && _pickupLatLng != null && _dropoffLatLng != null) {
+      await _loadPickupToDropoffRoute();
+      _scheduleFitCameraToRoute();
+      return;
+    }
 
     final result = await CarpoolService.getCarpoolDetails(carpoolId);
     if (!mounted || result['success'] != true) return;
@@ -182,6 +198,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   }
 
   Future<void> _initTracking() async {
+    if (!_isLiveMode) return;
     if (_carpoolId.isEmpty) return;
 
     await _socketService.connectAndListen(
@@ -194,7 +211,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         if (!mounted) return;
 
         setState(() => _vehiclePosition = next);
-        _schedulePolylineRefresh();
+        if (DirectionsRouteCache.hasMovedEnough(_lastLegFetchPosition, next)) {
+          _schedulePolylineRefresh();
+        }
       },
     );
 
@@ -260,7 +279,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       longitude: pos.longitude,
     );
 
-    _schedulePolylineRefresh();
+    if (DirectionsRouteCache.hasMovedEnough(_lastLegFetchPosition, latLng)) {
+      _schedulePolylineRefresh();
+    }
   }
 
   void _schedulePolylineRefresh() {
@@ -276,7 +297,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     final dropoff = _dropoffLatLng;
     if (pickup == null || dropoff == null) return;
 
-    final route = await DirectionsService.getRoute(pickup, dropoff);
+    final route = _carpoolId.isNotEmpty
+        ? await CarpoolRouteCache.getOrFetch(
+            carpoolId: _carpoolId,
+            pickup: pickup,
+            dropoff: dropoff,
+          )
+        : await DirectionsService.getRoute(pickup, dropoff);
 
     if (!mounted) return;
 
@@ -287,8 +314,24 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
           ? DirectionsService.anchorRouteEndpoints(points, pickup, dropoff)
           : points;
     });
-    await _refreshPolylines();
+
+    if (_isLiveMode) {
+      await _refreshPolylines();
+    } else {
+      _applyStaticPolylines();
+    }
     _scheduleFitCameraToRoute();
+  }
+
+  void _applyStaticPolylines() {
+    final polylines = <Polyline>{};
+    _addPolylineIfValid(
+      polylines: polylines,
+      id: 'pickup_to_dropoff',
+      points: _pickupToDropoffPoints,
+      color: const Color(0xFF155DFC),
+    );
+    setState(() => _polylines = polylines);
   }
 
   void _scheduleFitCameraToRoute() {
@@ -320,10 +363,12 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   }
 
   Future<void> _refreshPolylines() async {
+    if (!_isLiveMode) return;
     if (_isLoadingRoutes) return;
     _isLoadingRoutes = true;
 
-    DirectionsRoute? driverLegRoute;
+    DirectionsRoute? vehicleToPickupRoute;
+    DirectionsRoute? vehicleToDropoffRoute;
 
     try {
       final polylines = <Polyline>{};
@@ -340,9 +385,12 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       final dropoff = _dropoffLatLng;
 
       if (vehicle != null && pickup != null && dropoff != null) {
+        _lastLegFetchPosition = vehicle;
+
         if (!_hasReachedPickup) {
-          driverLegRoute = await DirectionsService.getRoute(vehicle, pickup);
-          final legPoints = driverLegRoute?.points ?? [];
+          vehicleToPickupRoute =
+              await DirectionsRouteCache.getOrFetchLeg(vehicle, pickup);
+          final legPoints = vehicleToPickupRoute?.points ?? [];
 
           _addPolylineIfValid(
             polylines: polylines,
@@ -357,8 +405,9 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
             color: const Color(0xFF009966),
           );
         } else {
-          driverLegRoute = await DirectionsService.getRoute(vehicle, dropoff);
-          final legPoints = driverLegRoute?.points ?? [];
+          vehicleToDropoffRoute =
+              await DirectionsRouteCache.getOrFetchLeg(vehicle, dropoff);
+          final legPoints = vehicleToDropoffRoute?.points ?? [];
 
           _addPolylineIfValid(
             polylines: polylines,
@@ -378,7 +427,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       if (!mounted) return;
       setState(() {
         _polylines = polylines;
-        _driverActiveLegRoute = driverLegRoute;
+        if (!_hasReachedPickup) {
+          _vehicleToPickupRoute = vehicleToPickupRoute;
+          _vehicleToDropoffRoute = null;
+        } else {
+          _vehicleToDropoffRoute = vehicleToDropoffRoute;
+          _vehicleToPickupRoute = null;
+        }
       });
     } finally {
       _isLoadingRoutes = false;
@@ -387,40 +442,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
   int? _driverUserId() {
     return int.tryParse(_carpoolData['driver_user_id']?.toString() ?? '');
-  }
-
-  double? _distanceKmBetween(LatLng? from, LatLng? to) {
-    if (from == null || to == null) return null;
-
-    final meters = Geolocator.distanceBetween(
-      from.latitude,
-      from.longitude,
-      to.latitude,
-      to.longitude,
-    );
-    return meters / 1000;
-  }
-
-  String _formatDistance(double? km) {
-    if (km == null) return '-- km';
-    if (km < 1) return '${(km * 1000).round()} m';
-    return '${km.toStringAsFixed(km >= 10 ? 0 : 1)} km';
-  }
-
-  String _formatTravelTime(int? minutes) {
-    if (minutes == null) return '-- min';
-    if (minutes <= 0) return '0 min';
-    if (minutes < 60) return '$minutes min';
-
-    final hours = minutes ~/ 60;
-    final mins = minutes % 60;
-    return mins == 0 ? '${hours}h' : '${hours}h ${mins}m';
-  }
-
-  String _arrivesInText(BuildContext context, int? minutes) {
-    if (minutes == null) return context.l10n.calculatingArrival;
-    if (minutes <= 0) return context.l10n.arrived;
-    return context.l10n.arrivesInTime(_formatTravelTime(minutes));
   }
 
   Future<void> _fitCameraToRoute() async {
@@ -518,7 +539,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       );
     }
 
-    if (_vehiclePosition != null) {
+    if (_isLiveMode && _vehiclePosition != null) {
       markers.add(
         Marker(
           markerId: const MarkerId('vehicle'),
@@ -605,7 +626,12 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                     onTap: () => Navigator.pop(context),
                   ),
                   SizedBox(width: 16.w),
-                  Text(context.l10n.liveTracking, style: AppTextStyles.tagline),
+                  Text(
+                    _isLiveMode
+                        ? context.l10n.liveTracking
+                        : context.l10n.viewOnMap,
+                    style: AppTextStyles.tagline,
+                  ),
                 ],
               ),
             ),
@@ -629,7 +655,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _statChip(
-                      _formatDistance(_pickupToDestinationKm),
+                      TripLocationHelper.formatDistance(_displayDistanceKm),
                       context.l10n.distance,
                     ),
                     Container(
@@ -639,7 +665,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                       margin: EdgeInsets.symmetric(horizontal: 16.w),
                     ),
                     _statChip(
-                      _formatTravelTime(_pickupToDestinationEtaMinutes),
+                      TripLocationHelper.formatTravelTime(_displayEtaMinutes),
                       context.l10n.travelTime,
                     ),
                   ],
@@ -713,32 +739,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                                 style: AppTextStyles.school.copyWith(
                                   color: const Color(0xFF4A5565),
                                 ),
-                              ),
-                              SizedBox(height: 4.h),
-                              Row(
-                                children: [
-                                  SvgPicture.asset(
-                                    'assets/icons/clock.svg',
-                                    width: 16.sp,
-                                    height: 16.sp,
-                                    colorFilter: const ColorFilter.mode(
-                                      Color(0xFF009966),
-                                      BlendMode.srcIn,
-                                    ),
-                                  ),
-                                  SizedBox(width: 6.w),
-                                  Flexible(
-                                    child: Text(
-                                      _arrivesInText(
-                                        context,
-                                        _driverArrivalEtaMinutes,
-                                      ),
-                                      style: AppTextStyles.action.copyWith(
-                                        color: const Color(0xFF009966),
-                                      ),
-                                    ),
-                                  ),
-                                ],
                               ),
                             ],
                           ),

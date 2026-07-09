@@ -7,11 +7,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/carpool_service.dart';
+import '../../services/directions_service.dart';
 import '../../widgets/custom_delete_dialog.dart';
 import 'helpers/trip_child_mapper.dart';
 import 'helpers/trip_location_helper.dart';
+import 'helpers/carpool_route_cache.dart';
+import 'helpers/directions_route_cache.dart';
+import 'helpers/trip_route_metrics_helper.dart';
 import 'helpers/trip_resume_storage.dart';
 import 'my_carpools_screen.dart';
 import 'widgets/trip_checklist.dart';
@@ -37,8 +42,14 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   late Map<String, dynamic> _carpoolData;
 
   Timer? _driverLocationTimer;
+  Timer? _routeMetricsTimer;
   double? _driverLat;
   double? _driverLng;
+
+  DirectionsRoute? _pickupToDropoffRoute;
+  DirectionsRoute? _vehicleToDropoffRoute;
+  LatLng? _lastLegFetchPosition;
+  bool _isRefreshingRouteMetrics = false;
 
   String get _roundId => _carpoolData['roundId']?.toString() ?? '';
 
@@ -46,29 +57,30 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
       _carpoolData['carpoolId']?.toString() ??
       _carpoolData['id']?.toString();
 
-  Map<String, double>? get _pickupCoords =>
-      TripLocationHelper.readCoords(_carpoolData['pickup']);
+  LatLng? get _pickupLatLng =>
+      TripLocationHelper.readLatLng(_carpoolData['pickup']);
 
-  Map<String, double>? get _dropoffCoords =>
-      TripLocationHelper.readCoords(_carpoolData['dropoff']);
+  LatLng? get _dropoffLatLng =>
+      TripLocationHelper.readLatLng(_carpoolData['dropoff']);
 
-  Map<String, double>? get _driverCoords {
+  LatLng? get _vehicleLatLng {
     if (_driverLat == null || _driverLng == null) return null;
-    return {'lat': _driverLat!, 'lng': _driverLng!};
+    return LatLng(_driverLat!, _driverLng!);
   }
 
-  double? get _driverToDestinationKm => TripLocationHelper.driverToDestinationKm(
-        pickupCoords: _pickupCoords,
-        dropoffCoords: _dropoffCoords,
-        driverCoords: _driverCoords,
+  TripRouteMetrics get _routeMetrics => TripRouteMetricsHelper.forTripInProgress(
+        vehicle: _vehicleLatLng,
+        dropoff: _dropoffLatLng,
+        pickupToDropoffRoute: _pickupToDropoffRoute,
+        vehicleToDropoffRoute: _vehicleToDropoffRoute,
       );
 
   String get _etaText => TripLocationHelper.formatTravelTime(
-        TripLocationHelper.etaMinutes(_driverToDestinationKm),
+        _routeMetrics.displayEtaMinutes,
       );
 
   String get _remainingText =>
-      TripLocationHelper.formatDistance(_driverToDestinationKm);
+      TripLocationHelper.formatDistance(_routeMetrics.displayDistanceKm);
 
   int get _pickedUpCount => TripChildMapper.pickedUpCount(_children);
 
@@ -94,7 +106,58 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   @override
   void dispose() {
     _driverLocationTimer?.cancel();
+    _routeMetricsTimer?.cancel();
     super.dispose();
+  }
+
+  Future<void> _loadPlannedRoute() async {
+    final pickup = _pickupLatLng;
+    final dropoff = _dropoffLatLng;
+    if (pickup == null || dropoff == null) return;
+
+    final carpoolId = _carpoolId;
+    final route = carpoolId != null && carpoolId.isNotEmpty
+        ? await CarpoolRouteCache.getOrFetch(
+            carpoolId: carpoolId,
+            pickup: pickup,
+            dropoff: dropoff,
+          )
+        : await DirectionsService.getRoute(pickup, dropoff);
+    if (!mounted) return;
+
+    setState(() => _pickupToDropoffRoute = route);
+    _scheduleRouteMetricsRefresh();
+  }
+
+  void _scheduleRouteMetricsRefresh() {
+    _routeMetricsTimer?.cancel();
+    _routeMetricsTimer = Timer(
+      const Duration(seconds: 3),
+      _refreshRouteMetrics,
+    );
+  }
+
+  Future<void> _refreshRouteMetrics() async {
+    if (_isRefreshingRouteMetrics) return;
+    _isRefreshingRouteMetrics = true;
+
+    try {
+      final vehicle = _vehicleLatLng;
+      final dropoff = _dropoffLatLng;
+
+      DirectionsRoute? vehicleToDropoffRoute;
+
+      if (vehicle != null && dropoff != null) {
+        _lastLegFetchPosition = vehicle;
+        vehicleToDropoffRoute =
+            await DirectionsRouteCache.getOrFetchLeg(vehicle, dropoff);
+      }
+
+      if (!mounted) return;
+      setState(() => _vehicleToDropoffRoute = vehicleToDropoffRoute);
+    } finally {
+      _isRefreshingRouteMetrics = false;
+    }
   }
 
   Future<void> _persistTripResume() async {
@@ -112,6 +175,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
     final carpoolId = _carpoolId;
     if (carpoolId == null || carpoolId.isEmpty) {
       setState(() => _isLoading = false);
+      await _loadPlannedRoute();
       return;
     }
 
@@ -146,10 +210,13 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
         _syncPhaseFromChildren();
         _isLoading = false;
       });
+      _scheduleRouteMetricsRefresh();
+      await _loadPlannedRoute();
       return;
     }
 
     setState(() => _isLoading = false);
+    await _loadPlannedRoute();
   }
 
   void _syncPhaseFromChildren() {
@@ -210,6 +277,11 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
         _driverLat = pos.latitude;
         _driverLng = pos.longitude;
       });
+
+      final next = LatLng(pos.latitude, pos.longitude);
+      if (DirectionsRouteCache.hasMovedEnough(_lastLegFetchPosition, next)) {
+        _scheduleRouteMetricsRefresh();
+      }
 
       final carpoolId = _carpoolId;
       if (carpoolId != null && carpoolId.isNotEmpty) {

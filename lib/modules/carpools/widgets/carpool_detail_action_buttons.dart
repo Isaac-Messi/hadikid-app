@@ -163,6 +163,7 @@ class CarpoolDetailActionButtons extends StatelessWidget {
       MaterialPageRoute(
         builder: (_) => RouteMapScreen(
           carpool: {'id': carpoolId},
+          mode: RouteMapMode.liveTracking,
         ),
       ),
     );
