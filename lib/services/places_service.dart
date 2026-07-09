@@ -36,7 +36,7 @@ class PlacesService {
 
   static Future<List<PlaceSuggestion>> search(
     String query, {
-    String types = 'geocode',
+    String? types,
     String? components,
   }) async {
     if (query.trim().length < 2) return [];
@@ -44,7 +44,7 @@ class PlacesService {
     final qp = <String, String>{
       'input': query,
       'key': AppCredentials.googleMapsApiKey,
-      'types': types,
+      if (types != null && types.trim().isNotEmpty) 'types': types,
       if (components != null && components.trim().isNotEmpty) 'components': components,
     };
     final uri = Uri.parse('$_base/autocomplete/json').replace(queryParameters: qp);

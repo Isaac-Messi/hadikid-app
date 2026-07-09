@@ -14,6 +14,7 @@ import '../../services/places_service.dart';
 import '../../widgets/app_buttons.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
+import '../../widgets/places_autocomplete_field.dart';
 import 'contact_list_screen.dart';
 import 'helpers/carpool_invite_helper.dart';
 import 'helpers/create_carpool_form_helper.dart';
@@ -698,11 +699,11 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
       children: [
         _buildLabel(label),
         SizedBox(height: 8.36.h),
-        AppTextField(
+        PlacesAutocompleteField(
           controller: controller,
           hintText: hint,
-          readOnly: true,
-          onTap: () => _openPlacePicker(isPickup: isPickup),
+          types: null,
+          components: 'country:tr',
           fillColor: _editableFillColor,
           borderRadius: 14.66.r,
           borderColor: const Color(0xFFD1D5DC),
@@ -724,6 +725,24 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
               ),
             ),
           ),
+          onTextChanged: (_) {
+            if (isPickup) {
+              if (_pickupData.isNotEmpty) setState(() => _pickupData = {});
+            } else if (_dropoffData.isNotEmpty) {
+              setState(() => _dropoffData = {});
+            }
+          },
+          onPlaceSelected: (place) {
+            if (place == null) return;
+            setState(() {
+              final mapped = _mapSelectedPlace(place);
+              if (isPickup) {
+                _pickupData = mapped;
+              } else {
+                _dropoffData = mapped;
+              }
+            });
+          },
         ),
       ],
     );

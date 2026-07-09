@@ -12,6 +12,7 @@ class PlacesAutocompleteField extends StatefulWidget {
   final TextEditingController controller;
   final String hintText;
   final Widget? prefixIcon;
+  final Widget? suffixIcon;
   final Color? fillColor;
   final Color? borderColor;
   final double? borderRadius;
@@ -20,22 +21,32 @@ class PlacesAutocompleteField extends StatefulWidget {
   /// Google Places `types` parameter.
   /// - `establishment` is a good fit for schools
   /// - `geocode` is a good fit for addresses
-  final String types;
+  /// - `null` returns addresses and establishments
+  final String? types;
 
   /// Google Places `components` parameter, e.g. `country:tr`
   final String? components;
+
+  /// Called when the user picks a suggestion. Coordinates are fetched first.
+  final ValueChanged<SelectedPlace?>? onPlaceSelected;
+
+  /// Called on every text change (e.g. to clear stale coordinates).
+  final ValueChanged<String>? onTextChanged;
 
   const PlacesAutocompleteField({
     super.key,
     required this.controller,
     required this.hintText,
     this.prefixIcon,
+    this.suffixIcon,
     this.fillColor,
     this.borderColor,
     this.borderRadius,
     this.inputFormatters,
     this.types = 'establishment',
     this.components = 'country:tr',
+    this.onPlaceSelected,
+    this.onTextChanged,
   });
 
   @override
@@ -74,6 +85,7 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
   }
 
   void _onChanged(String value) {
+    widget.onTextChanged?.call(value);
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () async {
       final query = value.trim();
@@ -108,10 +120,23 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
     });
   }
 
-  void _select(PlaceSuggestion item) {
-    widget.controller.text = item.description;
+  Future<void> _select(PlaceSuggestion item) async {
     FocusScope.of(context).unfocus();
-    setState(() => _items = const []);
+    setState(() {
+      _items = const [];
+      _isLoading = true;
+    });
+
+    SelectedPlace? place;
+    if (widget.onPlaceSelected != null) {
+      place = await PlacesService.getPlaceDetails(item.placeId);
+    }
+
+    if (!mounted) return;
+
+    widget.controller.text = place?.address ?? item.description;
+    setState(() => _isLoading = false);
+    widget.onPlaceSelected?.call(place);
   }
 
   @override
@@ -130,6 +155,7 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
           borderRadius: widget.borderRadius,
           inputFormatters: widget.inputFormatters,
           prefixIcon: widget.prefixIcon,
+          suffixIcon: widget.suffixIcon,
           onChanged: _onChanged,
         ),
         if (showResultsBox) ...[
