@@ -29,7 +29,7 @@ class RouteMapScreen extends StatefulWidget {
 }
 
 class _RouteMapScreenState extends State<RouteMapScreen> {
-  static const _defaultPosition = LatLng(23.8103, 90.4125);
+  static const _defaultPosition = LatLng(41.0082, 28.9784); // Istanbul fallback
   static const _pickupReachedMeters = 150.0;
 
   GoogleMapController? _mapController;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:carpooling/core/app_settings.dart';
+import 'package:carpooling/core/current_location_helper.dart';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
@@ -38,7 +39,9 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
   bool _showSuggestions = false;
   Timer? _debounce;
 
-  static const _defaultPosition = LatLng(23.8103, 90.4125); // Dhaka
+  static const _defaultPosition = LatLng(41.0082, 28.9784); // Istanbul fallback
+
+  LatLng _cameraTarget = _defaultPosition;
 
   @override
   void initState() {
@@ -48,10 +51,32 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
 
     if (widget.initialLat != null && widget.initialLng != null) {
       _markerPosition = LatLng(widget.initialLat!, widget.initialLng!);
+      _cameraTarget = _markerPosition!;
       _selected = SelectedPlace(
         address: widget.initialQuery ?? '',
         latitude: widget.initialLat!,
         longitude: widget.initialLng!,
+      );
+    } else {
+      _centerOnCurrentLocation();
+    }
+  }
+
+  Future<void> _centerOnCurrentLocation() async {
+    final location = await CurrentLocationHelper.getCurrentAddress();
+    if (!mounted || location == null) return;
+
+    final lat = location['latitude'];
+    final lng = location['longitude'];
+    if (lat is! num || lng is! num) return;
+
+    final latLng = LatLng(lat.toDouble(), lng.toDouble());
+    setState(() => _cameraTarget = latLng);
+
+    final controller = _mapController;
+    if (controller != null) {
+      await controller.animateCamera(
+        CameraUpdate.newLatLngZoom(latLng, 15),
       );
     }
   }
@@ -201,9 +226,10 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final initialCamera = _markerPosition != null
-        ? CameraPosition(target: _markerPosition!, zoom: 15)
-        : const CameraPosition(target: _defaultPosition, zoom: 12);
+    final initialCamera = CameraPosition(
+      target: _markerPosition ?? _cameraTarget,
+      zoom: _markerPosition != null ? 15 : 12,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -218,7 +244,15 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
             child: GoogleMap(
               initialCameraPosition: initialCamera,
               mapType: AppSettings.instance.googleMapType,
-              onMapCreated: (controller) => _mapController = controller,
+              onMapCreated: (controller) {
+                _mapController = controller;
+                if (_markerPosition == null &&
+                    _cameraTarget != _defaultPosition) {
+                  controller.animateCamera(
+                    CameraUpdate.newLatLngZoom(_cameraTarget, 15),
+                  );
+                }
+              },
               onTap: _onMapTap,
               myLocationEnabled: true,
               myLocationButtonEnabled: true,
