@@ -90,6 +90,25 @@ class LocationInfo {
     note: json['note'],
   );
 
+  String get displayAddress {
+    final parts = <String>[];
+    void add(String? value) {
+      if (value == null || value.trim().isEmpty) return;
+      final trimmed = value.trim();
+      if (parts.any((part) => part.toLowerCase() == trimmed.toLowerCase())) {
+        return;
+      }
+      parts.add(trimmed);
+    }
+
+    add(addressLine1);
+    add(addressLine2);
+    add(city);
+    add(state);
+    add(country);
+    return parts.join(', ');
+  }
+
   Map<String, dynamic> toJson() => {
     if (addressLine1 != null) 'addressLine1': addressLine1,
     if (addressLine2 != null) 'addressLine2': addressLine2,

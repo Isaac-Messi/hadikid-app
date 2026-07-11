@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:carpooling/core/address_geocoding_helper.dart';
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/current_location_helper.dart';
 import 'package:carpooling/core/l10n_extension.dart';
@@ -33,6 +34,7 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
   GoogleMapController? _mapController;
 
   List<PlaceSuggestion> _suggestions = [];
+  List<SelectedPlace> _geocodeSuggestions = [];
   SelectedPlace? _selected;
   LatLng? _markerPosition;
   bool _loading = false;
@@ -58,11 +60,12 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
         longitude: widget.initialLng!,
       );
     } else {
-      _centerOnCurrentLocation();
+      _cameraTarget = _defaultPosition;
+      _tryCenterOnCurrentLocation();
     }
   }
 
-  Future<void> _centerOnCurrentLocation() async {
+  Future<void> _tryCenterOnCurrentLocation() async {
     final location = await CurrentLocationHelper.getCurrentAddress();
     if (!mounted || location == null) return;
 
@@ -105,19 +108,81 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
       setState(() => _loading = true);
       final results = await PlacesService.search(query);
 
-      if (!mounted) return;
+      if (!mounted || _searchCtrl.text.trim() != query) return;
+
+      if (results.isNotEmpty) {
+        setState(() {
+          _suggestions = results;
+          _geocodeSuggestions = [];
+          _showSuggestions = true;
+          _loading = false;
+        });
+        return;
+      }
+
+      List<SelectedPlace> geocodeResults = [];
+      if (query.length >= 3) {
+        geocodeResults = await AddressGeocodingHelper.searchList(
+          query,
+          preferTurkey: false,
+        );
+      }
+
+      if (!mounted || _searchCtrl.text.trim() != query) return;
       setState(() {
-        _suggestions = results;
+        _suggestions = [];
+        _geocodeSuggestions = geocodeResults;
         _showSuggestions = true;
         _loading = false;
       });
     });
   }
 
+  Future<void> _submitSearch([String? value]) async {
+    final query = (value ?? _searchCtrl.text).trim();
+    if (query.length < 2) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _loading = true;
+      _showSuggestions = false;
+    });
+
+    final results = await PlacesService.search(query);
+
+    if (!mounted) return;
+
+    if (results.isNotEmpty) {
+      await _selectSuggestion(results.first);
+      return;
+    }
+
+    await _applyAddressFromGeocoding(query);
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _applyAddressFromGeocoding(String query) async {
+    final place = await AddressGeocodingHelper.resolve(
+      query,
+      preferTurkey: false,
+    );
+    if (!mounted) return;
+
+    if (place == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.couldNotGetAddress)),
+      );
+      return;
+    }
+
+    await _applySelectedPlace(place);
+  }
+
   void _clearSearch() {
     _searchCtrl.clear();
     setState(() {
       _suggestions = [];
+      _geocodeSuggestions = [];
       _showSuggestions = false;
     });
   }
@@ -135,10 +200,8 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
     }
 
     if (place == null) {
-      setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.couldNotLoadPlaceDetails)),
-      );
+      await _applyAddressFromGeocoding(item.description);
+      if (mounted) setState(() => _loading = false);
       return;
     }
 
@@ -281,20 +344,87 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
                 decoration: InputDecoration(
                   hintText: context.l10n.searchAddressHint,
                   prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _searchCtrl.text.isNotEmpty
-                      ? IconButton(
-                    icon: const Icon(Icons.clear),
-                    onPressed: _clearSearch,
-                  )
-                      : null,
+                  suffixIcon: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_searchCtrl.text.trim().length >= 2)
+                        IconButton(
+                          icon: const Icon(Icons.search),
+                          onPressed: () => _submitSearch(),
+                        ),
+                      if (_searchCtrl.text.isNotEmpty)
+                        IconButton(
+                          icon: const Icon(Icons.clear),
+                          onPressed: _clearSearch,
+                        ),
+                    ],
+                  ),
                   border: InputBorder.none,
                   contentPadding: EdgeInsets.symmetric(vertical: 14.h),
                 ),
+                textInputAction: TextInputAction.search,
                 onChanged: _onSearchChanged,
+                onSubmitted: _submitSearch,
                 onTap: () => setState(() => _showSuggestions = true),
               ),
             ),
           ),
+
+          if (_showSuggestions &&
+              !_loading &&
+              _suggestions.isEmpty &&
+              _geocodeSuggestions.isEmpty &&
+              _searchCtrl.text.trim().length >= 2)
+            Positioned(
+              top: 68.h,
+              left: 16.w,
+              right: 16.w,
+              child: Material(
+                elevation: 4,
+                borderRadius: BorderRadius.circular(12.r),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
+                  child: Text(
+                    _searchCtrl.text.trim().length < 3
+                        ? 'Keep typing to search'
+                        : 'No results',
+                    style: AppTextStyles.school.copyWith(
+                      color: const Color(0xFF4A5565),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+          if (_showSuggestions && !_loading && _geocodeSuggestions.isNotEmpty)
+            Positioned(
+              top: 68.h,
+              left: 16.w,
+              right: 16.w,
+              child: Material(
+                elevation: 4,
+                borderRadius: BorderRadius.circular(12.r),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: 260.h),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _geocodeSuggestions.length.clamp(0, 6),
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (_, i) {
+                      final place = _geocodeSuggestions[i];
+                      return ListTile(
+                        leading: const Icon(Icons.location_on_outlined),
+                        title: Text(
+                          place.address,
+                          style: AppTextStyles.school,
+                        ),
+                        onTap: () => _applySelectedPlace(place),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
 
           // Suggestions
           if (_showSuggestions && _suggestions.isNotEmpty)

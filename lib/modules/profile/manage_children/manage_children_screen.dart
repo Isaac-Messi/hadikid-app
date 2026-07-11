@@ -47,6 +47,16 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
     setState(() => _isLoading = false);
   }
 
+  void _applyChildUpdate(ChildModel updated) {
+    setState(() {
+      final index = _children.indexWhere((c) => c.id == updated.id);
+      if (index != -1) {
+        _children[index] = updated;
+      }
+    });
+    AppData().children.value = List.from(_children);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -143,7 +153,7 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
               child: ChildCard(
                 child: child,
                 onView: () async {
-                  await Navigator.push(
+                  final result = await Navigator.push<ChildModel>(
                     context,
                     MaterialPageRoute(
                       builder: (_) => ChildDetailScreen(
@@ -152,20 +162,17 @@ class _ManageChildrenScreenState extends State<ManageChildrenScreen> {
                       ),
                     ),
                   );
-                  setState(() {});
+                  if (result != null) {
+                    _applyChildUpdate(result);
+                  }
                 },
                 onEdit: () async {
-                  final result = await Navigator.push(
+                  final result = await Navigator.push<ChildModel>(
                     context,
                     MaterialPageRoute(builder: (_) => EditChildScreen(child: child)),
                   );
-                  if (result != null && result is ChildModel) {
-                    setState(() {
-                      int index = _children.indexWhere((c) => c.id == result.id);
-                      if (index != -1) {
-                        _children[index] = result;
-                      }
-                    });
+                  if (result != null) {
+                    _applyChildUpdate(result);
                   }
                 },
                 onDelete: () => _confirmDeleteChild(child, isFromDetailScreen: false),

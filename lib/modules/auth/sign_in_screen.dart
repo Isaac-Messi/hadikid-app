@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,12 +30,38 @@ class SignInScreen extends StatefulWidget {
 }
 
 class _SignInScreenState extends State<SignInScreen> {
+  static const _pushTokenTimeout = Duration(seconds: 4);
+  static const _addressTimeout = Duration(seconds: 8);
+
   final _formKey      = GlobalKey<FormState>();
   final _phoneCtrl    = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _obscurePassword = true;
   bool _rememberMe      = false;
 
+  Future<String?> _getLoginPushToken() async {
+    try {
+      return await OneSignalHelper.getPushToken().timeout(
+        _pushTokenTimeout,
+        onTimeout: () => null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<Map<String, dynamic>?> _getLoginAddress() async {
+    try {
+      return await CurrentLocationHelper.getCurrentAddress(
+        positionTimeout: _addressTimeout,
+      ).timeout(
+        _addressTimeout + const Duration(seconds: 1),
+        onTimeout: () => null,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   void _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -50,9 +78,12 @@ class _SignInScreenState extends State<SignInScreen> {
 
     final phone = TurkeyPhone.formatDigits(_phoneCtrl.text);
 
-    final pushToken = await OneSignalHelper.getPushToken();
-
-    final address = await CurrentLocationHelper.getCurrentAddress();
+    final optionalData = await Future.wait<dynamic>([
+      _getLoginPushToken(),
+      _getLoginAddress(),
+    ]);
+    final pushToken = optionalData[0] as String?;
+    final address = optionalData[1] as Map<String, dynamic>?;
 
     final response = await AuthService.login(
       phone: phone,
@@ -63,7 +94,7 @@ class _SignInScreenState extends State<SignInScreen> {
 
 
     if (!mounted) return;
-    context.pop();
+    Navigator.of(context, rootNavigator: true).pop();
 
     if (response['success'] == true) {
       final user = UserModel.fromLoginJson(response);
@@ -78,13 +109,15 @@ class _SignInScreenState extends State<SignInScreen> {
         hasChildren: user.hasChildren ?? false,
       );
 
-      await RevenueCatService.identifyUser(userId);
+      unawaited(RevenueCatService.identifyUser(userId));
 
-      AppData().fetchInitialCount();
+      unawaited(AppData().fetchInitialCount());
 
       if (!mounted) return;
 
       final pendingCarpoolId = await AppStorage.takePendingCarpoolId();
+      if (!mounted) return;
+
       if (pendingCarpoolId != null && pendingCarpoolId.isNotEmpty) {
         context.go(AppRoutes.carpoolDetailPath(pendingCarpoolId));
       } else if (user.hasChildren == true) {
@@ -120,7 +153,7 @@ class _SignInScreenState extends State<SignInScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(height: 100),
+                const SizedBox(height: 100),
                 Center(
                   child: Text(
                     context.l10n.signInYourAccount,

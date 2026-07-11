@@ -170,8 +170,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildSection(l10n.account, [
 
               _menuItem('assets/icons/person_outline.svg', l10n.editProfile,
-                  onTap: () => Navigator.push(context,
-                      MaterialPageRoute(builder: (_) =>  EditProfileScreen(profile: _profile!)))),
+                  onTap: () async {
+                    final updated = await Navigator.push<bool>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => EditProfileScreen(profile: _profile!),
+                      ),
+                    );
+                    if (updated == true) {
+                      await _fetchProfile();
+                    }
+                  }),
 
               _menuItem('assets/icons/contact_outlined.svg', l10n.myContactList,
                   onTap: () => Navigator.push(context,
@@ -319,9 +328,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               top: 52.h, left: 52.w,
               child: GestureDetector(
                 onTap: () async {
-                  await Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => EditProfileScreen(profile: _profile!)));
-                  _fetchProfile();
+                  final updated = await Navigator.push<bool>(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => EditProfileScreen(profile: _profile!),
+                    ),
+                  );
+                  if (updated == true) {
+                    await _fetchProfile();
+                  }
                 },
                 child: Container(
                   width: 28.w, height: 28.w,

@@ -24,6 +24,7 @@ import '../carpools/place_picker_map_screen.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final ProfileModel profile;
+
   const EditProfileScreen({super.key, required this.profile});
 
   @override
@@ -73,7 +74,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _bioCtrl          = TextEditingController(text: p.bio ?? '');
     _schoolCtrl = TextEditingController(text: p.schoolName ?? '');
     _emergencyCtrl    = TextEditingController(text: p.emergencyPhone ?? '');
-    _addressCtrl      = TextEditingController(text: p.location?.addressLine1 ?? '');
+    _addressCtrl      = TextEditingController(text: p.location?.displayAddress ?? '');
     _addressLine1Ctrl = TextEditingController(text: p.location?.addressLine1 ?? '');
     _cityCtrl         = TextEditingController(text: p.location?.city ?? '');
     _stateCtrl        = TextEditingController(text: p.location?.state ?? '');
@@ -263,7 +264,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ].where((e) => e != null && e.isNotEmpty).join(', ');
 
           _addressCtrl.text      = addressParts;
-          _addressLine1Ctrl.text = place.street ?? '';
+          _addressLine1Ctrl.text = (place.street?.trim().isNotEmpty == true)
+              ? place.street!.trim()
+              : (place.subLocality ?? place.locality ?? '').trim();
           _cityCtrl.text         = place.locality ?? '';
           _stateCtrl.text        = place.administrativeArea ?? '';
           _countryCtrl.text      = place.country ?? '';
@@ -301,15 +304,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       schoolName: _schoolCtrl.text.trim(),
       emergencyPhone: _emergencyCtrl.text.trim(),
       profilePicture: _pickedLocalPhotoPath != null ? _photoId : null,
-      address: {
-        if (_addressLine1Ctrl.text.isNotEmpty) 'addressLine1': _addressLine1Ctrl.text.trim(),
-        if (_cityCtrl.text.isNotEmpty)         'city':         _cityCtrl.text.trim(),
-        if (_stateCtrl.text.isNotEmpty)        'state':        _stateCtrl.text.trim(),
-        if (_countryCtrl.text.isNotEmpty)      'country':      _countryCtrl.text.trim(),
-        if (_zipCtrl.text.isNotEmpty)          'zipCode':      _zipCtrl.text.trim(),
-        if (_latitude != null)                 'latitude':     _latitude,
-        if (_longitude != null)                'longitude':    _longitude,
-      },
+      address: _buildAddressPayload(),
     );
 
     if (!mounted) return;
@@ -317,13 +312,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() => _isSubmitting = false);
 
     if (response['success'] == true) {
+      final name = _nameCtrl.text.trim();
+      await AppStorage.saveUserName(name);
+      if (!mounted) return;
+
       AppSnackBar.show(
         context: context,
         message: context.l10n.profileUpdatedSuccess,
         backgroundColor: Colors.green,
       );
-      Navigator.pop(context);
+      Navigator.pop(context, true);
     } else {
+      if (!mounted) return;
       AppSnackBar.show(
         context: context,
         message: response['message'] ?? context.l10n.failedToUpdateProfile,
@@ -352,12 +352,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _longitude = selected.longitude;
 
       _addressCtrl.text = selected.address;
-      _addressLine1Ctrl.text = selected.address.split(',').first.trim();
+      _addressLine1Ctrl.text = _primaryAddressLine(selected);
       _cityCtrl.text = selected.city ?? '';
       _stateCtrl.text = selected.state ?? '';
       _countryCtrl.text = selected.country ?? '';
       _zipCtrl.text = selected.zipCode ?? '';
     });
+  }
+
+  String _primaryAddressLine(SelectedPlace place) {
+    final line1 = place.address.split(',').first.trim();
+    return line1.isNotEmpty ? line1 : place.address.trim();
+  }
+
+  Map<String, dynamic> _buildAddressPayload() {
+    final line1 = _addressLine1Ctrl.text.trim().isNotEmpty
+        ? _addressLine1Ctrl.text.trim()
+        : _addressCtrl.text.split(',').first.trim();
+
+    return {
+      if (line1.isNotEmpty) 'addressLine1': line1,
+      if (_cityCtrl.text.isNotEmpty) 'city': _cityCtrl.text.trim(),
+      if (_stateCtrl.text.isNotEmpty) 'state': _stateCtrl.text.trim(),
+      if (_countryCtrl.text.isNotEmpty) 'country': _countryCtrl.text.trim(),
+      if (_zipCtrl.text.isNotEmpty) 'zipCode': _zipCtrl.text.trim(),
+      if (_latitude != null) 'latitude': _latitude,
+      if (_longitude != null) 'longitude': _longitude,
+    };
   }
 
 
@@ -577,6 +598,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             PlacesAutocompleteField(
               controller: _schoolCtrl,
               hintText: l10n.enterSchoolName,
+              mode: PlacesSearchMode.school,
               fillColor: const Color(0xFFF9FAFB),
               borderColor: const Color(0xFFD1D5DC),
               borderRadius: 14.23.r,

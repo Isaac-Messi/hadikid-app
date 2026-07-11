@@ -1,5 +1,7 @@
 import '../models/invited_parent_item.dart';
 import 'carpool_invite_helper.dart';
+import 'package:timezone_provider/timezone_provider.dart';
+
 import 'create_carpool_mapper.dart';
 
 class CarpoolDetailsParsed {
@@ -40,6 +42,18 @@ class CarpoolDetailsParsed {
 
 class CreateCarpoolFormHelper {
   CreateCarpoolFormHelper._();
+
+  static const _turkeyTimezone = 'Europe/Istanbul';
+  static final TimezoneProvider _timezoneProvider = TimezoneProvider();
+
+  /// Device IANA timezone for createCarpool (doc #67). Falls back to Turkey.
+  static Future<String> resolveDeviceTimezone() async {
+    try {
+      final timezone = await _timezoneProvider.getTimezone();
+      if (timezone.trim().isNotEmpty) return timezone.trim();
+    } catch (_) {}
+    return _turkeyTimezone;
+  }
 
   static const _serverOnlyKeys = {
     'id',
@@ -234,6 +248,7 @@ class CreateCarpoolFormHelper {
     required Set<String> selectedDays,
     required Set<String> selectedChildren,
     required List<InvitedParentItem> invitedParents,
+    required String timezone,
   }) {
     final trimmedNotes = notes.trim();
     final frequency = CreateCarpoolMapper.scheduleToApi(selectedSchedule);
@@ -271,6 +286,7 @@ class CreateCarpoolFormHelper {
         'estimatedArrivalTime':
         CreateCarpoolMapper.formatTimeForApi(selectedArrivalTime),
       'repeatRule': repeatRule,
+      'timezone': timezone,
       'selectedChildrenIds': selectedChildren.toList(),
       if (memberIds.isNotEmpty) 'memberIds': memberIds,
     };

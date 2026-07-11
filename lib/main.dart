@@ -1,5 +1,4 @@
 import 'dart:async';
-
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/routes/app_routes.dart';

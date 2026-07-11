@@ -5,7 +5,12 @@ import 'package:geolocator/geolocator.dart';
 /// Resolves the device's current location into a backend [address] payload.
 /// Returns null when location is unavailable (login still proceeds).
 class CurrentLocationHelper {
-  static Future<Map<String, dynamic>?> getCurrentAddress() async {
+  static const _positionTimeout = Duration(seconds: 8);
+  static const _geocodingTimeout = Duration(seconds: 4);
+
+  static Future<Map<String, dynamic>?> getCurrentAddress({
+    Duration positionTimeout = _positionTimeout,
+  }) async {
     try {
       if (!await Geolocator.isLocationServiceEnabled()) return null;
 
@@ -19,7 +24,10 @@ class CurrentLocationHelper {
       }
 
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: AppSettings.instance.locationSettings,
+        locationSettings: LocationSettings(
+          accuracy: AppSettings.instance.locationAccuracy,
+          timeLimit: positionTimeout,
+        ),
       );
 
       final address = <String, dynamic>{
@@ -31,7 +39,7 @@ class CurrentLocationHelper {
         final placemarks = await placemarkFromCoordinates(
           position.latitude,
           position.longitude,
-        );
+        ).timeout(_geocodingTimeout);
         if (placemarks.isNotEmpty) {
           final place = placemarks.first;
           final line1 = place.street?.trim();

@@ -1,11 +1,13 @@
+import 'dart:async';
+
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/deep_link_helper.dart';
 import '../../../core/app_storage.dart';
+import '../../../core/phone_launcher_helper.dart';
 import '../../../services/carpool_service.dart';
 import '../../../services/profile_service.dart';
 import '../../../theme/app_text_styles.dart';
@@ -320,13 +322,24 @@ class CarpoolActionButtons extends StatelessWidget {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(14.r),
                         onTap: () async {
+                          final phone = option.phone;
+                          final isEmergency = option.isEmergency;
+
                           Navigator.pop(sheetContext);
-                          if (option.phone.trim().isEmpty) {
-                            if (!context.mounted) return;
+
+                          // Opening the dialer while the sheet is still closing can
+                          // bounce straight back to this app on some Android devices.
+                          await Future<void>.delayed(
+                            const Duration(milliseconds: 300),
+                          );
+
+                          if (!context.mounted) return;
+
+                          if (phone.trim().isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  option.isEmergency
+                                  isEmergency
                                       ? l10n.couldNotOpenPhoneDialer
                                       : l10n.phoneNumberNotAvailable,
                                 ),
@@ -334,7 +347,8 @@ class CarpoolActionButtons extends StatelessWidget {
                             );
                             return;
                           }
-                          await _dialPhone(context, option.phone);
+
+                          await _dialPhone(context, phone);
                         },
                         child: Padding(
                           padding: EdgeInsets.symmetric(
@@ -427,23 +441,11 @@ class CarpoolActionButtons extends StatelessWidget {
   }
 
   Future<void> _dialPhone(BuildContext context, String phone) async {
-    final cleaned = phone.replaceAll(RegExp(r'[^\d+]'), '');
-    if (cleaned.isEmpty) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.couldNotOpenPhoneDialer)),
-      );
-      return;
-    }
-
-    final uri = Uri(scheme: 'tel', path: cleaned);
-
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-      return;
-    }
+    final launched = await PhoneLauncherHelper.dial(phone);
+    if (launched) return;
 
     if (!context.mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(context.l10n.couldNotOpenPhoneDialer)),
     );

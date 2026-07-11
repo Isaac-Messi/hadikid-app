@@ -347,31 +347,38 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
 
     setState(() => _isSubmitting = true);
 
-    final body = _isEditing
-        ? CreateCarpoolFormHelper.buildUpdateBody(
-      title: _titleCtrl.text,
-      notes: _notesCtrl.text,
-      pickupData: _pickupData,
-      dropoffData: _dropoffData,
-      pickupAddress: _pickupCtrl.text,
-      dropoffAddress: _destCtrl.text,
-      newMemberIds: newMemberIds,
-    )
-        : CreateCarpoolFormHelper.buildCreateBody(
-      title: _titleCtrl.text,
-      notes: _notesCtrl.text,
-      pickupData: _pickupData,
-      dropoffData: _dropoffData,
-      pickup: _pickupCtrl.text,
-      dropoff: _destCtrl.text,
-      selectedArrivalTime: _selectedArrivalTime,
-      selectedSchedule: _selectedSchedule,
-      selectedStartTime: _selectedStartTime,
-      selectedDate: _selectedDate,
-      selectedDays: _selectedDays,
-      selectedChildren: _selectedChildren,
-      invitedParents: _invitedParents,
-    );
+    final Map<String, dynamic> body;
+    if (_isEditing) {
+      body = CreateCarpoolFormHelper.buildUpdateBody(
+        title: _titleCtrl.text,
+        notes: _notesCtrl.text,
+        pickupData: _pickupData,
+        dropoffData: _dropoffData,
+        pickupAddress: _pickupCtrl.text,
+        dropoffAddress: _destCtrl.text,
+        newMemberIds: newMemberIds,
+      );
+    } else {
+      final timezone = await CreateCarpoolFormHelper.resolveDeviceTimezone();
+      if (!mounted) return;
+
+      body = CreateCarpoolFormHelper.buildCreateBody(
+        title: _titleCtrl.text,
+        notes: _notesCtrl.text,
+        pickupData: _pickupData,
+        dropoffData: _dropoffData,
+        pickup: _pickupCtrl.text,
+        dropoff: _destCtrl.text,
+        selectedArrivalTime: _selectedArrivalTime,
+        selectedSchedule: _selectedSchedule,
+        selectedStartTime: _selectedStartTime,
+        selectedDate: _selectedDate,
+        selectedDays: _selectedDays,
+        selectedChildren: _selectedChildren,
+        invitedParents: _invitedParents,
+        timezone: timezone,
+      );
+    }
 
     final result = _isEditing
         ? await CarpoolService.updateCarpool(
@@ -702,8 +709,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
         PlacesAutocompleteField(
           controller: controller,
           hintText: hint,
-          types: null,
-          components: 'country:tr',
+          mode: PlacesSearchMode.address,
           fillColor: _editableFillColor,
           borderRadius: 14.66.r,
           borderColor: const Color(0xFFD1D5DC),

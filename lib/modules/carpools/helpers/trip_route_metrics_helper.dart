@@ -2,6 +2,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../services/directions_service.dart';
+import 'trip_location_helper.dart';
 
 /// Remaining / planned distance and ETA for active carpool trips.
 class TripRouteMetrics {
@@ -106,12 +107,27 @@ abstract final class TripRouteMetricsHelper {
   /// driving to the pickup point — the driver is already at/near pickup.
   static TripRouteMetrics forTripInProgress({
     required LatLng? vehicle,
+    required LatLng? pickup,
     required LatLng? dropoff,
     DirectionsRoute? pickupToDropoffRoute,
     DirectionsRoute? vehicleToDropoffRoute,
   }) {
-    final plannedKm = pickupToDropoffRoute?.distanceKm;
-    final plannedMin = pickupToDropoffRoute?.durationMinutes;
+    double? straightLineKm(LatLng from, LatLng to) {
+      final meters = Geolocator.distanceBetween(
+        from.latitude,
+        from.longitude,
+        to.latitude,
+        to.longitude,
+      );
+      return meters / 1000;
+    }
+
+    final plannedKm = pickupToDropoffRoute?.distanceKm ??
+        (pickup != null && dropoff != null
+            ? straightLineKm(pickup, dropoff)
+            : null);
+    final plannedMin = pickupToDropoffRoute?.durationMinutes ??
+        TripLocationHelper.etaMinutes(plannedKm);
 
     if (vehicle == null) {
       return TripRouteMetrics(
@@ -123,10 +139,14 @@ abstract final class TripRouteMetricsHelper {
     }
 
     if (dropoff != null) {
-      final leg = vehicleToDropoffRoute;
+      final legKm = vehicleToDropoffRoute?.distanceKm ??
+          straightLineKm(vehicle, dropoff);
+      final legMin = vehicleToDropoffRoute?.durationMinutes ??
+          TripLocationHelper.etaMinutes(legKm);
+
       return TripRouteMetrics(
-        remainingDistanceKm: leg?.distanceKm,
-        remainingEtaMinutes: leg?.durationMinutes,
+        remainingDistanceKm: legKm,
+        remainingEtaMinutes: legMin,
         plannedDistanceKm: plannedKm,
         plannedEtaMinutes: plannedMin,
       );

@@ -148,6 +148,7 @@ class _AddChildScreenState extends State<AddChildScreen> {
             PlacesAutocompleteField(
               controller: _schoolCtrl,
               hintText: l10n.enterSchoolName,
+              mode: PlacesSearchMode.school,
               fillColor: Colors.white,
               borderColor: const Color(0xFFD1D5DC),
               borderRadius: 14.r,

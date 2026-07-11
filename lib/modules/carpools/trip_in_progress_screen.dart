@@ -2,13 +2,13 @@ import 'dart:async';
 import 'package:carpooling/core/app_settings.dart';
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart';
+import 'package:carpooling/core/phone_launcher_helper.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../services/carpool_service.dart';
 import '../../services/directions_service.dart';
 import '../../widgets/custom_delete_dialog.dart';
@@ -70,6 +70,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
 
   TripRouteMetrics get _routeMetrics => TripRouteMetricsHelper.forTripInProgress(
         vehicle: _vehicleLatLng,
+        pickup: _pickupLatLng,
         dropoff: _dropoffLatLng,
         pickupToDropoffRoute: _pickupToDropoffRoute,
         vehicleToDropoffRoute: _vehicleToDropoffRoute,
@@ -123,9 +124,12 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
             dropoff: dropoff,
           )
         : await DirectionsService.getRoute(pickup, dropoff);
+
+    final resolved = route ??
+        DirectionsService.buildStraightLineFallback(pickup, dropoff);
     if (!mounted) return;
 
-    setState(() => _pickupToDropoffRoute = route);
+    setState(() => _pickupToDropoffRoute = resolved);
     _scheduleRouteMetricsRefresh();
   }
 
@@ -151,6 +155,8 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
         _lastLegFetchPosition = vehicle;
         vehicleToDropoffRoute =
             await DirectionsRouteCache.getOrFetchLeg(vehicle, dropoff);
+        vehicleToDropoffRoute ??=
+            DirectionsService.buildStraightLineFallback(vehicle, dropoff);
       }
 
       if (!mounted) return;
@@ -231,21 +237,11 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   }
 
   Future<void> _dialPhone(String phone) async {
-    final l10n = context.l10n;
-    final cleaned = phone.replaceAll(RegExp(r'[^\d+]'), '');
-    if (cleaned.isEmpty) {
-      _showSnack(l10n.couldNotOpenPhoneDialer);
-      return;
-    }
-
-    final uri = Uri(scheme: 'tel', path: cleaned);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-      return;
-    }
+    final launched = await PhoneLauncherHelper.dial(phone);
+    if (launched) return;
 
     if (!mounted) return;
-    _showSnack(l10n.couldNotOpenPhoneDialer);
+    _showSnack(context.l10n.couldNotOpenPhoneDialer);
   }
 
   Future<void> _startDriverLocationTracking() async {

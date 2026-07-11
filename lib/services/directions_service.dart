@@ -1,10 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 
 import '../core/app_credentials.dart';
+import '../modules/carpools/helpers/trip_location_helper.dart';
 
 class DirectionsRoute {
   const DirectionsRoute({
@@ -23,6 +25,8 @@ class DirectionsRoute {
   }
 
   double get distanceKm => distanceMeters / 1000;
+
+  bool get isStraightLineFallback => points.length == 2;
 }
 
 class DirectionsService {
@@ -81,7 +85,41 @@ class DirectionsService {
     if (validRoutesApi != null) return validRoutesApi;
 
     final legacyRoute = await _getLegacyDirectionsRoute(origin, destination);
-    return _validRoute(legacyRoute);
+    final validLegacy = _validRoute(legacyRoute);
+    if (validLegacy != null) return validLegacy;
+
+    return null;
+  }
+
+  /// Returns a real driving route when available, otherwise a straight-line estimate.
+  static Future<DirectionsRoute> getRouteOrFallback(
+    LatLng origin,
+    LatLng destination,
+  ) async {
+    final route = await getRoute(origin, destination);
+    return route ?? buildStraightLineFallback(origin, destination);
+  }
+
+  /// Used when Directions/Routes APIs are unavailable (e.g. invalid API key).
+  static DirectionsRoute buildStraightLineFallback(
+    LatLng origin,
+    LatLng destination,
+  ) {
+    final distanceMeters = Geolocator.distanceBetween(
+      origin.latitude,
+      origin.longitude,
+      destination.latitude,
+      destination.longitude,
+    ).round();
+
+    final distanceKm = distanceMeters / 1000;
+    final etaMinutes = TripLocationHelper.etaMinutes(distanceKm) ?? 1;
+
+    return DirectionsRoute(
+      points: [origin, destination],
+      durationSeconds: etaMinutes * 60,
+      distanceMeters: distanceMeters > 0 ? distanceMeters : 1,
+    );
   }
 
   static DirectionsRoute? _validRoute(DirectionsRoute? route) {
@@ -110,12 +148,31 @@ class DirectionsService {
     LatLng origin,
     LatLng destination,
   ) async {
+    final aware = await _computeRoutesApiRoute(
+      origin,
+      destination,
+      routingPreference: 'TRAFFIC_AWARE',
+    );
+    if (_validRoute(aware) != null) return aware;
+
+    return _computeRoutesApiRoute(
+      origin,
+      destination,
+      routingPreference: 'TRAFFIC_UNAWARE',
+    );
+  }
+
+  static Future<DirectionsRoute?> _computeRoutesApiRoute(
+    LatLng origin,
+    LatLng destination, {
+    required String routingPreference,
+  }) async {
     try {
       final response = await http.post(
         Uri.parse(_routesUrl),
         headers: {
           'Content-Type': 'application/json',
-          'X-Goog-Api-Key': AppCredentials.googleMapsApiKey,
+          'X-Goog-Api-Key': AppCredentials.googleMapsHttpKey,
           'X-Goog-FieldMask':
               'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline',
         },
@@ -137,7 +194,7 @@ class DirectionsService {
             },
           },
           'travelMode': 'DRIVE',
-          'routingPreference': 'TRAFFIC_AWARE',
+          'routingPreference': routingPreference,
           'computeAlternativeRoutes': false,
         }),
       );
@@ -179,14 +236,33 @@ class DirectionsService {
     LatLng origin,
     LatLng destination,
   ) async {
+    final basic = await _legacyDirectionsRequest(
+      origin,
+      destination,
+      includeTraffic: false,
+    );
+    if (_validRoute(basic) != null) return basic;
+
+    return _legacyDirectionsRequest(
+      origin,
+      destination,
+      includeTraffic: true,
+    );
+  }
+
+  static Future<DirectionsRoute?> _legacyDirectionsRequest(
+    LatLng origin,
+    LatLng destination, {
+    required bool includeTraffic,
+  }) async {
     try {
       final uri = Uri.parse(
         'https://maps.googleapis.com/maps/api/directions/json'
         '?origin=${origin.latitude},${origin.longitude}'
         '&destination=${destination.latitude},${destination.longitude}'
         '&mode=driving'
-        '&departure_time=now'
-        '&key=${AppCredentials.googleMapsApiKey}',
+        '${includeTraffic ? '&departure_time=now' : ''}'
+        '&key=${AppCredentials.googleMapsHttpKey}',
       );
 
       final response = await http.get(uri);

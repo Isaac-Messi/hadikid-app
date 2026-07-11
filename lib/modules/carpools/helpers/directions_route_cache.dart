@@ -47,7 +47,7 @@ abstract final class DirectionsRouteCache {
 
     final future = DirectionsService.getRoute(from, to).then((route) {
       _inFlight.remove(key);
-      if (route != null) {
+      if (route != null && !route.isStraightLineFallback) {
         _memory[key] = route;
         _trimMemory();
       }

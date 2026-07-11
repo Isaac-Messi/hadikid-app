@@ -77,8 +77,8 @@ class _ChildDetailScreenState extends State<ChildDetailScreen> {
         titleSpacing: 8.w,
         leading: Padding(
           padding: EdgeInsets.only(left: 24.w),
-          child: GestureDetector(
-            onTap: () => Navigator.pop(context),
+            child: GestureDetector(
+            onTap: () => Navigator.pop(context, _currentChild),
             child: Container(
               decoration: const BoxDecoration(color: Color(0xFFF3F4F6), shape: BoxShape.circle),
               child: Icon(Icons.arrow_back, size: 22.sp, color: const Color(0xFF364153)),

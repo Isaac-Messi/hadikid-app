@@ -12,7 +12,13 @@ class EditProfileEntryScreen extends StatefulWidget {
 }
 
 class _EditProfileEntryScreenState extends State<EditProfileEntryScreen> {
-  late final Future<Map<String, dynamic>> _future = ProfileService.getProfile();
+  late Future<Map<String, dynamic>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = ProfileService.getProfile();
+  }
 
   @override
   Widget build(BuildContext context) {

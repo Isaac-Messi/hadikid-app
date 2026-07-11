@@ -305,11 +305,14 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
           )
         : await DirectionsService.getRoute(pickup, dropoff);
 
+    final resolved = route ??
+        await DirectionsService.getRouteOrFallback(pickup, dropoff);
+
     if (!mounted) return;
 
     setState(() {
-      _pickupToDropoffRoute = route;
-      final points = route?.points ?? [];
+      _pickupToDropoffRoute = resolved;
+      final points = resolved.points;
       _pickupToDropoffPoints = points.length >= 2
           ? DirectionsService.anchorRouteEndpoints(points, pickup, dropoff)
           : points;
@@ -330,6 +333,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       id: 'pickup_to_dropoff',
       points: _pickupToDropoffPoints,
       color: const Color(0xFF155DFC),
+      isEstimated: _pickupToDropoffRoute?.isStraightLineFallback ?? false,
     );
     setState(() => _polylines = polylines);
   }
@@ -348,6 +352,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     required String id,
     required List<LatLng> points,
     required Color color,
+    bool isEstimated = false,
   }) {
     if (points.length < 2) return;
 
@@ -357,7 +362,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         points: points,
         color: color,
         width: 5,
-        geodesic: false,
+        geodesic: isEstimated,
+        patterns: isEstimated
+            ? <PatternItem>[
+                PatternItem.dash(20),
+                PatternItem.gap(12),
+              ]
+            : <PatternItem>[],
       ),
     );
   }
@@ -378,6 +389,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         id: 'pickup_to_dropoff',
         points: _pickupToDropoffPoints,
         color: const Color(0xFF155DFC),
+        isEstimated: _pickupToDropoffRoute?.isStraightLineFallback ?? false,
       );
 
       final vehicle = _vehiclePosition;

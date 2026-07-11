@@ -9,7 +9,7 @@ import '../../../services/directions_service.dart';
 /// only hits Directions API once until pickup/dropoff coordinates change.
 abstract final class CarpoolRouteCache {
   static final Map<String, DirectionsRoute> _memory = {};
-  static const _prefsPrefix = 'carpool_route_cache_';
+  static const _prefsPrefix = 'carpool_route_cache_v2_';
 
   static String cacheKey({
     required String carpoolId,
@@ -20,6 +20,11 @@ abstract final class CarpoolRouteCache {
     return '${carpoolId}_'
         '${coord(pickup.latitude)}_${coord(pickup.longitude)}_'
         '${coord(dropoff.latitude)}_${coord(dropoff.longitude)}';
+  }
+
+  static bool _isCacheable(DirectionsRoute? route) {
+    if (route == null) return false;
+    return !route.isStraightLineFallback;
   }
 
   static Future<DirectionsRoute?> getOrFetch({
@@ -36,17 +41,35 @@ abstract final class CarpoolRouteCache {
     );
 
     final cached = _memory[key] ?? await _readFromDisk(key);
-    if (cached != null) {
-      _memory[key] = cached;
+    if (_isCacheable(cached)) {
+      _memory[key] = cached!;
       return cached;
     }
 
     final route = await DirectionsService.getRoute(pickup, dropoff);
-    if (route == null) return null;
+    if (!_isCacheable(route)) return null;
 
-    _memory[key] = route;
+    _memory[key] = route!;
     await _writeToDisk(key, route);
     return route;
+  }
+
+  static Future<void> clearAll() async {
+    _memory.clear();
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final keys = prefs
+          .getKeys()
+          .where(
+            (key) =>
+                key.startsWith(_prefsPrefix) ||
+                key.startsWith('carpool_route_cache_'),
+          )
+          .toList();
+      for (final key in keys) {
+        await prefs.remove(key);
+      }
+    } catch (_) {}
   }
 
   static Future<DirectionsRoute?> _readFromDisk(String key) async {
@@ -54,7 +77,9 @@ abstract final class CarpoolRouteCache {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString('$_prefsPrefix$key');
       if (raw == null || raw.isEmpty) return null;
-      return _routeFromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final route = _routeFromJson(jsonDecode(raw) as Map<String, dynamic>);
+      if (!_isCacheable(route)) return null;
+      return route;
     } catch (_) {
       return null;
     }

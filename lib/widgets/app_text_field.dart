@@ -13,6 +13,8 @@ class AppTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
+  final void Function(String)? onSubmitted;
+  final TextInputAction? textInputAction;
   final Color? fillColor;
   final Color? borderColor;
   final int? maxLines;
@@ -34,6 +36,8 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.validator,
     this.onChanged,
+    this.onSubmitted,
+    this.textInputAction,
     this.fillColor,
     this.borderColor,
     this.maxLines = 1,
@@ -54,6 +58,8 @@ class AppTextField extends StatelessWidget {
       keyboardType: keyboardType,
       validator: validator,
       onChanged: onChanged,
+      onFieldSubmitted: onSubmitted,
+      textInputAction: textInputAction,
       maxLines: maxLines,
       readOnly: readOnly,
       onTap: onTap,
