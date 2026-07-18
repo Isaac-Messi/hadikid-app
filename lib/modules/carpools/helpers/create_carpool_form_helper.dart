@@ -256,6 +256,7 @@ class CreateCarpoolFormHelper {
 
     final repeatRule = <String, dynamic>{
       'frequency': frequency,
+      'timezone': timezone,
       if (frequency == 'CUSTOM' && selectedDays.isNotEmpty)
         'weekdays': selectedDays.toList(),
       if (endDate != null) 'endDate': endDate,
@@ -286,7 +287,6 @@ class CreateCarpoolFormHelper {
         'estimatedArrivalTime':
         CreateCarpoolMapper.formatTimeForApi(selectedArrivalTime),
       'repeatRule': repeatRule,
-      'timezone': timezone,
       'selectedChildrenIds': selectedChildren.toList(),
       if (memberIds.isNotEmpty) 'memberIds': memberIds,
     };

@@ -127,12 +127,21 @@ class CustomHttp {
       String endpoint, {
         String? token,
         bool withAuth = false,
+        Map<String, String>? queryParameters,
       }) async {
     try {
       String? authToken = token;
       if (withAuth) authToken = await AppStorage.getAccessToken();
 
-      final url = Uri.parse('${AppCredentials.domain}$endpoint');
+      var url = Uri.parse('${AppCredentials.domain}$endpoint');
+      if (queryParameters != null && queryParameters.isNotEmpty) {
+        url = url.replace(
+          queryParameters: <String, String>{
+            ...url.queryParameters,
+            ...queryParameters,
+          },
+        );
+      }
       final headers = {
         'Content-Type': 'application/json',
         if (authToken != null) 'Authorization': 'Bearer $authToken',

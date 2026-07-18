@@ -402,13 +402,53 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
     } else {
       AppSnackBar.show(
         context: context,
-        message: result['message'] ??
-            (_isEditing
-                ? context.l10n.failedToUpdateCarpool
-                : context.l10n.failedToCreateCarpool),
+        message: _apiErrorMessage(
+          result,
+          fallback: _isEditing
+              ? context.l10n.failedToUpdateCarpool
+              : context.l10n.failedToCreateCarpool,
+        ),
         backgroundColor: Colors.redAccent,
       );
     }
+  }
+
+  String _apiErrorMessage(
+    Map<String, dynamic> result, {
+    required String fallback,
+  }) {
+    final message = result['message']?.toString().trim();
+    final errors = result['errors'] ?? result['error'] ?? result['data'];
+
+    String? detail;
+    if (errors is List && errors.isNotEmpty) {
+      detail = errors
+          .map((e) {
+            if (e is Map) {
+              final path = e['path'] ?? e['field'] ?? e['property'];
+              final msg = e['message'] ?? e['msg'] ?? e['error'];
+              if (path != null && msg != null) return '$path: $msg';
+              return msg?.toString() ?? e.toString();
+            }
+            return e.toString();
+          })
+          .where((s) => s.trim().isNotEmpty)
+          .join('\n');
+    } else if (errors is Map && errors.isNotEmpty) {
+      detail = errors.entries
+          .map((e) => '${e.key}: ${e.value}')
+          .join('\n');
+    }
+
+    if (message != null &&
+        message.isNotEmpty &&
+        detail != null &&
+        detail.isNotEmpty) {
+      return '$message\n$detail';
+    }
+    if (message != null && message.isNotEmpty) return message;
+    if (detail != null && detail.isNotEmpty) return detail;
+    return fallback;
   }
 
   Future<void> _pickDate() async {
@@ -672,6 +712,7 @@ class _CreateCarpoolScreenState extends State<CreateCarpoolScreen> {
                   PrimaryButton(
                     text: _isEditing ? context.l10n.updateCarpool : context.l10n.createCarpool,
                     fontWeight: FontWeight.w600,
+                    isLoading: _isSubmitting,
                     onPressed: (_isSubmitting || _isLoadingDetails)
                         ? null
                         : _submitCarpool,

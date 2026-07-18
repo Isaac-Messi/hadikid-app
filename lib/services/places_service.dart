@@ -1,7 +1,6 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-import '../core/app_credentials.dart';
+
+import 'google_map_service.dart';
 
 class PlaceSuggestion {
   final String placeId;
@@ -33,8 +32,6 @@ class SelectedPlace {
 }
 
 class PlacesService {
-  static const _base = 'https://maps.googleapis.com/maps/api/place';
-
   static Future<List<PlaceSuggestion>> search(
     String query, {
     String? types,
@@ -69,35 +66,25 @@ class PlacesService {
     String? components,
     required String language,
   }) async {
-    final qp = <String, String>{
-      'input': query,
-      'key': AppCredentials.googleMapsHttpKey,
-      'language': language,
-      if (types != null && types.trim().isNotEmpty) 'types': types,
-      if (components != null && components.trim().isNotEmpty) 'components': components,
-    };
-    final uri = Uri.parse('$_base/autocomplete/json').replace(queryParameters: qp);
-
     try {
-      final res = await http.get(uri);
-      final data = jsonDecode(res.body) as Map<String, dynamic>;
-      final status = data['status']?.toString() ?? '';
+      final call = await GoogleMapService.placeAutocomplete(
+        input: query.trim(),
+        types: types,
+        components: components,
+        language: language,
+      );
 
-      if (status != 'OK' && status != 'ZERO_RESULTS') {
-        _logFailure('Places Autocomplete', status, data['error_message']);
-        return [];
-      }
-
-      return (data['predictions'] as List<dynamic>? ?? [])
+      return call.dataList
           .map(
-            (p) => PlaceSuggestion(
-              placeId: p['place_id']?.toString() ?? '',
-              description: p['description']?.toString() ?? '',
+            (item) => PlaceSuggestion(
+              placeId: item.placeId?.trim() ?? '',
+              description: item.address?.trim() ?? '',
             ),
           )
           .where((p) => p.placeId.isNotEmpty && p.description.isNotEmpty)
           .toList();
-    } catch (_) {
+    } catch (error) {
+      _logFailure('Places Autocomplete', error.toString());
       return [];
     }
   }
@@ -121,200 +108,75 @@ class PlacesService {
   }) async {
     if (query.trim().length < 2) return [];
 
-    final params = <String, String>{
-      'address': query.trim(),
-      'language': 'tr',
-      'key': AppCredentials.googleMapsHttpKey,
-    };
-    if (countryCode != null && countryCode.trim().isNotEmpty) {
-      params['components'] = 'country:${countryCode.trim().toUpperCase()}';
-    }
-
-    final uri = Uri.parse('https://maps.googleapis.com/maps/api/geocode/json')
-        .replace(queryParameters: params);
-
     try {
-      final res = await http.get(uri);
-      final data = jsonDecode(res.body) as Map<String, dynamic>;
-      if (data['status']?.toString() != 'OK') return [];
+      final data = await GoogleMapService.geocode(
+        address: query.trim(),
+        components: countryCode != null && countryCode.trim().isNotEmpty
+            ? 'country:${countryCode.trim().toUpperCase()}'
+            : null,
+        language: 'tr',
+      );
 
-      final results = data['results'] as List<dynamic>? ?? [];
-      final places = <SelectedPlace>[];
-      final seen = <String>{};
-
-      for (final raw in results) {
-        if (places.length >= maxResults) break;
-        if (raw is! Map<String, dynamic>) continue;
-
-        final place = _selectedPlaceFromGeocodeResult(raw);
-        if (place == null) continue;
-
-        final key =
-            '${place.latitude.toStringAsFixed(4)}_${place.longitude.toStringAsFixed(4)}';
-        if (seen.contains(key)) continue;
-        seen.add(key);
-        places.add(place);
-      }
-
-      return places;
-    } catch (_) {
+      final place = _selectedPlaceFromData(data);
+      if (place == null || maxResults <= 0) return [];
+      return [place];
+    } catch (error) {
+      _logFailure('Geocode', error.toString());
       return [];
     }
-  }
-
-  static SelectedPlace? _selectedPlaceFromGeocodeResult(
-    Map<String, dynamic> result,
-  ) {
-    final geometry = result['geometry']?['location'] as Map<String, dynamic>?;
-    if (geometry == null) return null;
-
-    final lat = geometry['lat'];
-    final lng = geometry['lng'];
-    if (lat == null || lng == null) return null;
-
-    String? streetNumber;
-    String? route;
-    String? subpremise;
-    String? city;
-    String? state;
-    String? country;
-    String? zipCode;
-
-    for (final component
-        in (result['address_components'] as List<dynamic>? ?? [])) {
-      final map = component as Map<String, dynamic>;
-      final types = (map['types'] as List<dynamic>? ?? []).cast<String>();
-      final longName = map['long_name']?.toString();
-      if (longName == null || longName.isEmpty) continue;
-
-      if (types.contains('street_number')) {
-        streetNumber = longName;
-      } else if (types.contains('route')) {
-        route = longName;
-      } else if (types.contains('subpremise')) {
-        subpremise = longName;
-      } else if (types.contains('locality')) {
-        city = longName;
-      } else if (types.contains('administrative_area_level_1')) {
-        state = longName;
-      } else if (types.contains('country')) {
-        country = longName;
-      } else if (types.contains('postal_code')) {
-        zipCode = longName;
-      }
-    }
-
-    final addressLine1Parts = <String>[
-      if (streetNumber != null && streetNumber.isNotEmpty) streetNumber,
-      if (route != null && route.isNotEmpty) route,
-    ];
-
-    final addressLine1 = addressLine1Parts.isNotEmpty
-        ? addressLine1Parts.join(' ')
-        : result['formatted_address']?.toString() ?? '';
-
-    return SelectedPlace(
-      address: result['formatted_address']?.toString() ?? addressLine1,
-      latitude: (lat as num).toDouble(),
-      longitude: (lng as num).toDouble(),
-      addressLine2: subpremise,
-      city: city,
-      state: state,
-      country: country,
-      zipCode: zipCode,
-    );
   }
 
   static Future<SelectedPlace?> getPlaceDetails(String placeId) async {
     if (placeId.trim().isEmpty) return null;
 
-    final uri = Uri.parse(
-      '$_base/details/json'
-          '?place_id=${Uri.encodeComponent(placeId)}'
-          '&fields=formatted_address,geometry,address_components'
-          '&key=${AppCredentials.googleMapsHttpKey}',
-    );
-
     try {
-      final res = await http.get(uri);
-      final data = jsonDecode(res.body) as Map<String, dynamic>;
-      final status = data['status']?.toString() ?? '';
-
-      if (status != 'OK') {
-        return null;
-      }
-
-      final result = data['result'] as Map<String, dynamic>?;
-      if (result == null) return null;
-
-      final geometry = result['geometry']?['location'] as Map<String, dynamic>?;
-      if (geometry == null) return null;
-
-      final lat = geometry['lat'];
-      final lng = geometry['lng'];
-      if (lat == null || lng == null) return null;
-
-      String? streetNumber;
-      String? route;
-      String? subpremise;
-      String? city;
-      String? state;
-      String? country;
-      String? zipCode;
-
-      for (final component in (result['address_components'] as List<dynamic>? ?? [])) {
-        final map = component as Map<String, dynamic>;
-        final types = (map['types'] as List<dynamic>? ?? []).cast<String>();
-        final longName = map['long_name']?.toString();
-
-        if (longName == null || longName.isEmpty) continue;
-
-        if (types.contains('street_number')) {
-          streetNumber = longName;
-        } else if (types.contains('route')) {
-          route = longName;
-        } else if (types.contains('subpremise')) {
-          subpremise = longName;
-        } else if (types.contains('locality')) {
-          city = longName;
-        } else if (types.contains('administrative_area_level_1')) {
-          state = longName;
-        } else if (types.contains('country')) {
-          country = longName;
-        } else if (types.contains('postal_code')) {
-          zipCode = longName;
-        }
-      }
-
-      final addressLine1Parts = <String>[
-        if (streetNumber != null && streetNumber.isNotEmpty) streetNumber,
-        if (route != null && route.isNotEmpty) route,
-      ];
-
-      final addressLine1 = addressLine1Parts.isNotEmpty
-          ? addressLine1Parts.join(' ')
-          : result['formatted_address']?.toString() ?? '';
-
-      return SelectedPlace(
-        address: result['formatted_address']?.toString() ?? addressLine1,
-        latitude: (lat as num).toDouble(),
-        longitude: (lng as num).toDouble(),
-        addressLine2: subpremise,
-        city: city,
-        state: state,
-        country: country,
-        zipCode: zipCode,
+      final data = await GoogleMapService.placeDetails(
+        placeId: placeId.trim(),
+        fields: 'geometry,formatted_address,address_components',
+        language: 'tr',
       );
-    } catch (_) {
+      return _selectedPlaceFromData(data);
+    } catch (error) {
+      _logFailure('Place Details', error.toString());
       return null;
     }
   }
 
-  static void _logFailure(String api, String status, dynamic message) {
-    if (!kDebugMode) return;
-    debugPrint(
-      '[PlacesService] $api failed ($status)'
-      '${message == null ? '' : ': $message'}',
+  static Future<SelectedPlace?> reverseGeocode({
+    required double latitude,
+    required double longitude,
+    String language = 'tr',
+  }) async {
+    try {
+      final data = await GoogleMapService.geocode(
+        latLng: '$latitude,$longitude',
+        language: language,
+      );
+      return _selectedPlaceFromData(data);
+    } catch (error) {
+      _logFailure('Reverse Geocode', error.toString());
+      return null;
+    }
+  }
+
+  static SelectedPlace? _selectedPlaceFromData(GoogleMapPlaceData? data) {
+    if (data == null) return null;
+    final lat = data.latitude;
+    final lng = data.longitude;
+    if (lat == null || lng == null) return null;
+
+    final address = data.address?.trim();
+    if (address == null || address.isEmpty) return null;
+
+    return SelectedPlace(
+      address: address,
+      latitude: lat,
+      longitude: lng,
     );
+  }
+
+  static void _logFailure(String api, String message) {
+    if (!kDebugMode) return;
+    debugPrint('[PlacesService] $api failed: $message');
   }
 }
