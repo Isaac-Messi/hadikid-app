@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
@@ -28,7 +27,6 @@ class DirectionsRoute {
 
 class DirectionsService {
   static final Map<String, Future<DirectionsRoute?>> _inFlight = {};
-  static String? _lastApiFailureSummary;
 
   static String _requestKey(LatLng origin, LatLng destination) {
     String coord(double value) => value.toStringAsFixed(5);
@@ -76,67 +74,28 @@ class DirectionsService {
     LatLng destination,
   ) async {
     try {
-      final originStr = '${origin.latitude},${origin.longitude}';
-      final destStr = '${destination.latitude},${destination.longitude}';
-
       final call = await GoogleMapService.getDirections(
-        origin: originStr,
-        destination: destStr,
+        origin: '${origin.latitude},${origin.longitude}',
+        destination: '${destination.latitude},${destination.longitude}',
         mode: 'driving',
       );
 
       final data = call.data;
-      if (data == null) {
-        _lastApiFailureSummary =
-            'Backend directions failed — success=${call.success}, '
-            'statusCode=${call.statusCode}, message=${call.message}. '
-            'URL: ${call.requestUrl}';
-        _logAllApisFailed();
-        return null;
-      }
+      if (data == null) return null;
 
       final encoded = data.polyline?.trim() ?? '';
       final points = encoded.isEmpty ? <LatLng>[] : _decodePolyline(encoded);
       final distanceMeters = data.distanceMeters ?? 0;
       final durationSeconds = data.durationSeconds ?? 0;
 
-      final missing = <String>[];
-      if (encoded.isEmpty) missing.add('polyline');
-      if (points.length < 2) {
-        missing.add('decodedPoints(<2, got ${points.length})');
-      }
-      if (distanceMeters <= 0) missing.add('distanceMeters');
-      if (durationSeconds <= 0) missing.add('durationSeconds');
-
-      final route = DirectionsRoute(
-        points: points,
-        durationSeconds: durationSeconds,
-        distanceMeters: distanceMeters,
+      return _validRoute(
+        DirectionsRoute(
+          points: points,
+          durationSeconds: durationSeconds,
+          distanceMeters: distanceMeters,
+        ),
       );
-
-      final valid = _validRoute(route);
-      if (valid == null) {
-        _lastApiFailureSummary =
-            'Backend directions response incomplete — missing/invalid: '
-            '${missing.join(', ')}. URL: ${call.requestUrl}';
-        if (kDebugMode) {
-          debugPrint(
-            '[DirectionsService] Incomplete directions data for backend:',
-          );
-          debugPrint('  missing: ${missing.join(', ')}');
-          debugPrint('  polyline empty: ${encoded.isEmpty}');
-          debugPrint('  decoded points: ${points.length}');
-          debugPrint('  distanceMeters: $distanceMeters');
-          debugPrint('  durationSeconds: $durationSeconds');
-        }
-        _logAllApisFailed();
-        return null;
-      }
-
-      return valid;
-    } catch (error) {
-      _lastApiFailureSummary = error.toString();
-      _logAllApisFailed();
+    } catch (_) {
       return null;
     }
   }
@@ -147,14 +106,8 @@ class DirectionsService {
     LatLng destination,
   ) async {
     final route = await getRoute(origin, destination);
-    if (route != null) {
-      _logRouteSuccess(route);
-      return route;
-    }
-
-    final fallback = buildStraightLineFallback(origin, destination);
-    _logUsingStraightLineFallback(fallback);
-    return fallback;
+    if (route != null) return route;
+    return buildStraightLineFallback(origin, destination);
   }
 
   /// Used when Directions API is unavailable.
@@ -199,56 +152,6 @@ class DirectionsService {
       anchored.last = destination;
     }
     return anchored;
-  }
-
-  static void _logAllApisFailed() {
-    if (!kDebugMode) return;
-    debugPrint(
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    );
-    debugPrint(
-      '[DirectionsService] NO ROAD ROUTE — backend directions failed',
-    );
-    if (_lastApiFailureSummary != null) {
-      debugPrint('Last error: $_lastApiFailureSummary');
-    }
-    debugPrint(
-      'Map will use ESTIMATED straight dashed line until backend returns a route.',
-    );
-    debugPrint(
-      'Share the BACKEND DEBUG block above with the backend developer.',
-    );
-    debugPrint(
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    );
-  }
-
-  static void _logRouteSuccess(DirectionsRoute route) {
-    if (!kDebugMode) return;
-    debugPrint(
-      '[DirectionsService] ROAD ROUTE OK — ${route.points.length} points, '
-      '${route.distanceKm.toStringAsFixed(1)} km, ${route.durationMinutes} min',
-    );
-  }
-
-  static void _logUsingStraightLineFallback(DirectionsRoute fallback) {
-    if (!kDebugMode) return;
-    debugPrint(
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    );
-    debugPrint(
-      '[DirectionsService] USING ESTIMATED STRAIGHT LINE (not road polyline)',
-    );
-    debugPrint(
-      'Distance: ${fallback.distanceKm.toStringAsFixed(1)} km | '
-      'ETA: ${fallback.durationMinutes} min',
-    );
-    if (_lastApiFailureSummary != null) {
-      debugPrint('Because: $_lastApiFailureSummary');
-    }
-    debugPrint(
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    );
   }
 
   static List<LatLng> _decodePolyline(String encoded) {

@@ -1,7 +1,6 @@
 import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/modules/carpools/route_map_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -99,14 +98,6 @@ class CarpoolDetailActionButtons extends StatelessWidget {
         carpoolView['carpoolId']?.toString() ??
         '';
 
-    if (kDebugMode) {
-      debugPrint('[TrackLive] tap carpoolId=$carpoolId');
-      debugPrint('[TrackLive] raw status=${rawCarpool['status']}');
-      debugPrint('[TrackLive] raw activeRound=${rawCarpool['activeRound']}');
-      debugPrint('[TrackLive] raw round=${rawCarpool['round']}');
-      debugPrint('[TrackLive] raw currentRound=${rawCarpool['currentRound']}');
-    }
-
     Map<String, dynamic> freshRaw = rawCarpool;
     if (carpoolId.isNotEmpty) {
       showDialog<void>(
@@ -126,19 +117,9 @@ class CarpoolDetailActionButtons extends StatelessWidget {
       }
     }
 
-    if (kDebugMode) {
-      debugPrint('[TrackLive] fresh status=${freshRaw['status']}');
-      debugPrint('[TrackLive] fresh activeRound=${freshRaw['activeRound']}');
-      debugPrint('[TrackLive] fresh round=${freshRaw['round']}');
-      debugPrint('[TrackLive] fresh currentRound=${freshRaw['currentRound']}');
-    }
-
     final displayStatus =
         CarpoolDisplayHelper.resolveDisplayStatus(freshRaw).label;
     final inProgress = CarpoolDetailMapper.isRoundInProgress(freshRaw);
-    if (kDebugMode) {
-      debugPrint('[TrackLive] displayStatus=$displayStatus inProgress=$inProgress');
-    }
 
     if (displayStatus == 'Completed') {
       ScaffoldMessenger.of(context).showSnackBar(

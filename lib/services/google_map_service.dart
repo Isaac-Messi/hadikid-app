@@ -1,7 +1,3 @@
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
-
 import '../core/app_credentials.dart';
 import '../core/custom_http.dart';
 
@@ -54,7 +50,6 @@ class GoogleMapPlaceData {
   }
 }
 
-/// Raw backend call result — useful for debug logs shared with backend team.
 class GoogleMapApiCallResult {
   const GoogleMapApiCallResult({
     required this.endpoint,
@@ -86,40 +81,6 @@ class GoogleMapService {
         .toString();
   }
 
-  static void logBackendDebug({
-    required String title,
-    required GoogleMapApiCallResult result,
-    String? extra,
-    bool onlyOnFailure = false,
-  }) {
-    if (!kDebugMode) return;
-    if (onlyOnFailure && result.success) return;
-
-    final rawJson = const JsonEncoder.withIndent('  ').convert(result.raw);
-    final clipped = rawJson.length > 2500
-        ? '${rawJson.substring(0, 2500)}\n... (truncated)'
-        : rawJson;
-
-    debugPrint(
-      '━━━━━━━━━━━━━━━━ BACKEND DEBUG (copy to backend) ━━━━━━━━━━━━━━━━',
-    );
-    debugPrint(title);
-    debugPrint('Endpoint: ${result.endpoint}');
-    debugPrint('Request URL: ${result.requestUrl}');
-    debugPrint('Auth: Bearer <access_token>');
-    debugPrint('success: ${result.success}');
-    debugPrint('statusCode: ${result.statusCode}');
-    debugPrint('message: ${result.message}');
-    if (extra != null && extra.isNotEmpty) {
-      debugPrint(extra);
-    }
-    debugPrint('Response JSON:');
-    debugPrint(clipped);
-    debugPrint(
-      '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━',
-    );
-  }
-
   static Future<GoogleMapApiCallResult> getDirections({
     required String origin,
     required String destination,
@@ -143,26 +104,12 @@ class GoogleMapService {
       queryParameters: query,
     );
 
-    final data = _parseObjectData(raw);
-    final result = GoogleMapApiCallResult(
+    return GoogleMapApiCallResult(
       endpoint: 'GET $endpoint',
       requestUrl: url,
       raw: raw,
-      data: data,
+      data: _parseObjectData(raw),
     );
-
-    logBackendDebug(
-      title: '[GoogleMap] DIRECTIONS call',
-      result: result,
-      extra: data == null
-          ? 'Parsed data: null (success!=true or data missing)'
-          : 'Parsed fields → '
-              'polyline=${_polylinePreview(data.polyline)} | '
-              'distanceMeters=${data.distanceMeters} | '
-              'durationSeconds=${data.durationSeconds}',
-    );
-
-    return result;
   }
 
   static Future<GoogleMapApiCallResult> placeAutocomplete({
@@ -185,7 +132,6 @@ class GoogleMapService {
         'sessiontoken': sessionToken,
     };
     const endpoint = '/google-map/place/autocomplete';
-
     final url = _buildUrl(endpoint, query);
 
     final raw = await CustomHttp.get(
@@ -206,30 +152,12 @@ class GoogleMapService {
       }
     }
 
-    final result = GoogleMapApiCallResult(
+    return GoogleMapApiCallResult(
       endpoint: 'GET $endpoint',
       requestUrl: url,
       raw: raw,
       dataList: list,
     );
-
-    logBackendDebug(
-      title: '[GoogleMap] PLACE AUTOCOMPLETE call',
-      result: result,
-      extra: 'Parsed suggestions: ${list.length}'
-          '${types == null || types.isEmpty ? '' : ' | types=$types'}',
-      onlyOnFailure: true,
-    );
-
-    if (kDebugMode && result.success) {
-      debugPrint(
-        '[GoogleMap] autocomplete OK — ${list.length} results'
-        '${types == null || types.isEmpty ? '' : ' ($types)'}'
-        ' for "${input.length > 24 ? '${input.substring(0, 24)}…' : input}"',
-      );
-    }
-
-    return result;
   }
 
   /// Dedicated school autocomplete: `/google-map/school/autocomplete`
@@ -270,28 +198,12 @@ class GoogleMapService {
       }
     }
 
-    final result = GoogleMapApiCallResult(
+    return GoogleMapApiCallResult(
       endpoint: 'GET $endpoint',
       requestUrl: url,
       raw: raw,
       dataList: list,
     );
-
-    logBackendDebug(
-      title: '[GoogleMap] SCHOOL AUTOCOMPLETE call',
-      result: result,
-      extra: 'Parsed schools: ${list.length}',
-      onlyOnFailure: true,
-    );
-
-    if (kDebugMode && result.success) {
-      debugPrint(
-        '[GoogleMap] school autocomplete OK — ${list.length} results'
-        ' for "${input.length > 24 ? '${input.substring(0, 24)}…' : input}"',
-      );
-    }
-
-    return result;
   }
 
   static Future<GoogleMapPlaceData?> placeDetails({
@@ -308,7 +220,6 @@ class GoogleMapService {
         'sessiontoken': sessionToken,
     };
     const endpoint = '/google-map/place/details';
-    final url = _buildUrl(endpoint, query);
 
     final raw = await CustomHttp.get(
       endpoint,
@@ -316,21 +227,7 @@ class GoogleMapService {
       queryParameters: query,
     );
 
-    final data = _parseObjectData(raw);
-    logBackendDebug(
-      title: '[GoogleMap] PLACE DETAILS call',
-      result: GoogleMapApiCallResult(
-        endpoint: 'GET $endpoint',
-        requestUrl: url,
-        raw: raw,
-        data: data,
-      ),
-      extra: data == null
-          ? 'Parsed data: null'
-          : 'lat=${data.latitude}, lng=${data.longitude}, address=${data.address}',
-    );
-
-    return data;
+    return _parseObjectData(raw);
   }
 
   static Future<GoogleMapPlaceData?> geocode({
@@ -355,7 +252,6 @@ class GoogleMapService {
       if (language != null && language.isNotEmpty) 'language': language,
     };
     const endpoint = '/google-map/geocode';
-    final url = _buildUrl(endpoint, query);
 
     final raw = await CustomHttp.get(
       endpoint,
@@ -363,18 +259,7 @@ class GoogleMapService {
       queryParameters: query,
     );
 
-    final data = _parseObjectData(raw);
-    logBackendDebug(
-      title: '[GoogleMap] GEOCODE call',
-      result: GoogleMapApiCallResult(
-        endpoint: 'GET $endpoint',
-        requestUrl: url,
-        raw: raw,
-        data: data,
-      ),
-    );
-
-    return data;
+    return _parseObjectData(raw);
   }
 
   static GoogleMapPlaceData? _parseObjectData(Map<String, dynamic> result) {
@@ -382,11 +267,5 @@ class GoogleMapService {
     final data = result['data'];
     if (data is! Map) return null;
     return GoogleMapPlaceData.fromJson(Map<String, dynamic>.from(data));
-  }
-
-  static String _polylinePreview(String? polyline) {
-    if (polyline == null || polyline.isEmpty) return 'null/empty';
-    if (polyline.length <= 40) return polyline;
-    return '${polyline.substring(0, 40)}... (len=${polyline.length})';
   }
 }

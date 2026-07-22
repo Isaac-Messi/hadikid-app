@@ -1,7 +1,4 @@
 import 'dart:math';
-
-import 'package:flutter/foundation.dart';
-
 import '../core/app_settings.dart';
 import 'google_map_service.dart';
 
@@ -80,7 +77,6 @@ class PlacesService {
       return preferSchools ? _rankSchoolSuggestions(primary) : primary;
     }
 
-    // Retry without type/country filters if first pass is empty.
     if (comps != null || (types != null && types.trim().isNotEmpty)) {
       final fallback = await _searchOnce(
         query,
@@ -130,8 +126,8 @@ class PlacesService {
         final map = Map<String, dynamic>.from(item);
         final name = map['name']?.toString().trim() ?? '';
         final address = map['address']?.toString().trim();
-        final placeId = (map['placeId'] ?? map['place_id'])?.toString().trim() ??
-            '';
+        final placeId =
+            (map['placeId'] ?? map['place_id'])?.toString().trim() ?? '';
 
         final description = name.isNotEmpty
             ? name
@@ -156,8 +152,7 @@ class PlacesService {
       }
 
       return results;
-    } catch (error) {
-      _logFailure('School Autocomplete', error.toString());
+    } catch (_) {
       return [];
     }
   }
@@ -191,13 +186,11 @@ class PlacesService {
           )
           .where((p) => p.placeId.isNotEmpty && p.description.isNotEmpty)
           .toList();
-    } catch (error) {
-      _logFailure('Places Autocomplete', error.toString());
+    } catch (_) {
       return [];
     }
   }
 
-  /// Prefer school / university / college style results for school fields.
   static List<PlaceSuggestion> _rankSchoolSuggestions(
     List<PlaceSuggestion> items,
   ) {
@@ -278,8 +271,7 @@ class PlacesService {
       final place = _selectedPlaceFromData(data);
       if (place == null || maxResults <= 0) return [];
       return [place];
-    } catch (error) {
-      _logFailure('Geocode', error.toString());
+    } catch (_) {
       return [];
     }
   }
@@ -298,8 +290,7 @@ class PlacesService {
         sessionToken: sessionToken,
       );
       return _selectedPlaceFromData(data);
-    } catch (error) {
-      _logFailure('Place Details', error.toString());
+    } catch (_) {
       return null;
     }
   }
@@ -315,8 +306,7 @@ class PlacesService {
         language: language ?? mapsLanguage,
       );
       return _selectedPlaceFromData(data);
-    } catch (error) {
-      _logFailure('Reverse Geocode', error.toString());
+    } catch (_) {
       return null;
     }
   }
@@ -341,10 +331,5 @@ class PlacesService {
       latitude: lat,
       longitude: lng,
     );
-  }
-
-  static void _logFailure(String api, String message) {
-    if (!kDebugMode) return;
-    debugPrint('[PlacesService] $api failed: $message');
   }
 }
