@@ -14,7 +14,7 @@ enum PlacesSearchMode {
   /// Streets, cities, areas — geocode suggestions + address fallback.
   address,
 
-  /// Schools and similar establishments — establishment suggestions only.
+  /// Schools — dedicated `/google-map/school/autocomplete` endpoint.
   school,
 }
 
@@ -74,12 +74,20 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
   List<SelectedPlace> _geocodeItems = const [];
   String _lastQuery = '';
   bool _hasSearched = false;
+  String _sessionToken = PlacesService.newSessionToken();
 
   bool get _isAddressMode => widget.mode == PlacesSearchMode.address;
 
+  /// Docs: geocode for address; school mode uses dedicated school endpoint.
   String? get _placesTypes =>
-      widget.types ??
-      (_isAddressMode ? 'geocode' : 'establishment');
+      widget.types ?? (_isAddressMode ? 'geocode' : null);
+
+  String? get _components =>
+      widget.components ?? PlacesService.defaultComponents;
+
+  void _rotateSessionToken() {
+    _sessionToken = PlacesService.newSessionToken();
+  }
 
   @override
   void initState() {
@@ -129,11 +137,23 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
         _geocodeItems = const [];
       });
 
-      final results = await PlacesService.search(
-        query,
-        types: _placesTypes,
-        components: widget.components,
-      );
+      final List<PlaceSuggestion> results;
+      if (_isAddressMode) {
+        results = await PlacesService.search(
+          query,
+          types: _placesTypes,
+          components: _components,
+          language: PlacesService.mapsLanguage,
+          sessionToken: _sessionToken,
+        );
+      } else {
+        // Dedicated backend school autocomplete endpoint.
+        results = await PlacesService.searchSchools(
+          query,
+          language: PlacesService.mapsLanguage,
+          sessionToken: _sessionToken,
+        );
+      }
 
       if (!mounted || _lastQuery != query) return;
 
@@ -149,7 +169,7 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
       if (_isAddressMode && query.length >= _minGeocodeLength) {
         final places = await AddressGeocodingHelper.searchList(
           query,
-          preferTurkey: widget.components != null,
+          preferTurkey: _components?.contains('country:tr') == true,
         );
         if (!mounted || _lastQuery != query) return;
         setState(() {
@@ -176,6 +196,7 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
       _geocodeItems = const [];
       _isLoading = false;
     });
+    _rotateSessionToken();
     widget.onPlaceSelected?.call(place);
   }
 
@@ -190,7 +211,7 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
 
     final places = await AddressGeocodingHelper.searchList(
       query,
-      preferTurkey: widget.components != null,
+      preferTurkey: _components?.contains('country:tr') == true,
       maxResults: 1,
     );
 
@@ -212,23 +233,28 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
       _isLoading = true;
     });
 
+    // School mode: suggestion text is enough (name field).
     if (!_isAddressMode) {
       widget.controller.text = item.description;
       setState(() => _isLoading = false);
+      _rotateSessionToken();
       widget.onPlaceSelected?.call(null);
       return;
     }
 
+    // Address mode: resolve lat/lng via Place Details (docs).
     SelectedPlace? place;
-    if (widget.onPlaceSelected != null) {
-      place = await PlacesService.getPlaceDetails(item.placeId);
-      place ??= await AddressGeocodingHelper.resolve(item.description);
-    }
+    place = await PlacesService.getPlaceDetails(
+      item.placeId,
+      sessionToken: _sessionToken,
+    );
+    place ??= await AddressGeocodingHelper.resolve(item.description);
 
     if (!mounted) return;
 
     widget.controller.text = place?.address ?? item.description;
     setState(() => _isLoading = false);
+    _rotateSessionToken();
     widget.onPlaceSelected?.call(place);
   }
 
@@ -260,13 +286,31 @@ class _PlacesAutocompleteFieldState extends State<PlacesAutocompleteField> {
                   ),
                   SizedBox(width: 10.w),
                   Expanded(
-                    child: Text(
-                      item.description,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.school.copyWith(
-                        color: const Color(0xFF111827),
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.school.copyWith(
+                            color: const Color(0xFF111827),
+                          ),
+                        ),
+                        if (item.subtitle != null &&
+                            item.subtitle!.trim().isNotEmpty) ...[
+                          SizedBox(height: 2.h),
+                          Text(
+                            item.subtitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.school.copyWith(
+                              color: const Color(0xFF6A7282),
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                 ],

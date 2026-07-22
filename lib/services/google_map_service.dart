@@ -29,11 +29,15 @@ class GoogleMapPlaceData {
     return GoogleMapPlaceData(
       latitude: _asDouble(json['latitude']),
       longitude: _asDouble(json['longitude']),
-      address: json['address']?.toString(),
+      address: (json['address'] ??
+              json['description'] ??
+              json['formattedAddress'] ??
+              json['name'])
+          ?.toString(),
       polyline: json['polyline']?.toString(),
       distanceMeters: _asInt(json['distanceMeters']),
       durationSeconds: _asInt(json['durationSeconds']),
-      placeId: json['placeId']?.toString(),
+      placeId: (json['placeId'] ?? json['place_id'])?.toString(),
     );
   }
 
@@ -86,8 +90,10 @@ class GoogleMapService {
     required String title,
     required GoogleMapApiCallResult result,
     String? extra,
+    bool onlyOnFailure = false,
   }) {
     if (!kDebugMode) return;
+    if (onlyOnFailure && result.success) return;
 
     final rawJson = const JsonEncoder.withIndent('  ').convert(result.raw);
     final clipped = rawJson.length > 2500
@@ -179,6 +185,7 @@ class GoogleMapService {
         'sessiontoken': sessionToken,
     };
     const endpoint = '/google-map/place/autocomplete';
+
     final url = _buildUrl(endpoint, query);
 
     final raw = await CustomHttp.get(
@@ -211,7 +218,78 @@ class GoogleMapService {
       result: result,
       extra: 'Parsed suggestions: ${list.length}'
           '${types == null || types.isEmpty ? '' : ' | types=$types'}',
+      onlyOnFailure: true,
     );
+
+    if (kDebugMode && result.success) {
+      debugPrint(
+        '[GoogleMap] autocomplete OK — ${list.length} results'
+        '${types == null || types.isEmpty ? '' : ' ($types)'}'
+        ' for "${input.length > 24 ? '${input.substring(0, 24)}…' : input}"',
+      );
+    }
+
+    return result;
+  }
+
+  /// Dedicated school autocomplete: `/google-map/school/autocomplete`
+  /// Response items: `{ name, address? }` (placeId optional).
+  static Future<GoogleMapApiCallResult> schoolAutocomplete({
+    required String input,
+    String? location,
+    String? radius,
+    String? language,
+    String? sessionToken,
+  }) async {
+    final query = <String, String>{
+      'input': input,
+      if (location != null && location.isNotEmpty) 'location': location,
+      if (radius != null && radius.isNotEmpty) 'radius': radius,
+      if (language != null && language.isNotEmpty) 'language': language,
+      if (sessionToken != null && sessionToken.isNotEmpty)
+        'sessiontoken': sessionToken,
+    };
+    const endpoint = '/google-map/school/autocomplete';
+    final url = _buildUrl(endpoint, query);
+
+    final raw = await CustomHttp.get(
+      endpoint,
+      withAuth: true,
+      queryParameters: query,
+    );
+
+    final list = <GoogleMapPlaceData>[];
+    final data = raw['data'];
+    if (raw['success'] == true && data is List) {
+      for (final item in data) {
+        if (item is Map) {
+          list.add(
+            GoogleMapPlaceData.fromJson(Map<String, dynamic>.from(item)),
+          );
+        }
+      }
+    }
+
+    final result = GoogleMapApiCallResult(
+      endpoint: 'GET $endpoint',
+      requestUrl: url,
+      raw: raw,
+      dataList: list,
+    );
+
+    logBackendDebug(
+      title: '[GoogleMap] SCHOOL AUTOCOMPLETE call',
+      result: result,
+      extra: 'Parsed schools: ${list.length}',
+      onlyOnFailure: true,
+    );
+
+    if (kDebugMode && result.success) {
+      debugPrint(
+        '[GoogleMap] school autocomplete OK — ${list.length} results'
+        ' for "${input.length > 24 ? '${input.substring(0, 24)}…' : input}"',
+      );
+    }
 
     return result;
   }

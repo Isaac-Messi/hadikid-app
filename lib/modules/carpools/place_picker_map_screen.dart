@@ -106,7 +106,11 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
       }
 
       setState(() => _loading = true);
-      final results = await PlacesService.search(query);
+      final results = await PlacesService.search(
+        query,
+        types: 'geocode',
+        language: PlacesService.mapsLanguage,
+      );
 
       if (!mounted || _searchCtrl.text.trim() != query) return;
 
@@ -148,7 +152,11 @@ class _PlacePickerMapScreenState extends State<PlacePickerMapScreen> {
       _showSuggestions = false;
     });
 
-    final results = await PlacesService.search(query);
+    final results = await PlacesService.search(
+      query,
+      types: 'geocode',
+      language: PlacesService.mapsLanguage,
+    );
 
     if (!mounted) return;
 

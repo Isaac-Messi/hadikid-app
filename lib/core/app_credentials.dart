@@ -2,8 +2,7 @@ class AppCredentials {
   /// Local DevTunnel backend (Google Map proxy + app APIs).
   /// Switch back to production when deploying:
   /// `https://api.hadikid.com/api/v1` / `https://api.hadikid.com`
-  static const String domain =
-      'https://plbck79v-1543.inc1.devtunnels.ms/api/v1';
+  static const String domain = 'https://plbck79v-1543.inc1.devtunnels.ms/api/v1';
   static const String socketUrl = 'https://plbck79v-1543.inc1.devtunnels.ms';
   static const String onesignalAppId = '85ed2975-9b38-4f18-a4b5-ee80918c80c0';
 

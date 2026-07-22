@@ -152,9 +152,6 @@ class _AddChildScreenState extends State<AddChildScreen> {
               fillColor: Colors.white,
               borderColor: const Color(0xFFD1D5DC),
               borderRadius: 14.r,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]')),
-              ],
               prefixIcon: SvgPicture.asset(
                 'assets/icons/school_outlined.svg',
                 width: 20.sp,

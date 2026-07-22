@@ -84,6 +84,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _openEditProfile() async {
+    final profile = _profile;
+    if (_isLoading || profile == null) return;
+
+    final updated = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditProfileScreen(profile: profile),
+      ),
+    );
+    if (updated == true && mounted) {
+      await _fetchProfile();
+    }
+  }
+
   Future<void> _openChildDetail(ChildModel child) async {
     await Navigator.push(
       context,
@@ -170,17 +185,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildSection(l10n.account, [
 
               _menuItem('assets/icons/person_outline.svg', l10n.editProfile,
-                  onTap: () async {
-                    final updated = await Navigator.push<bool>(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => EditProfileScreen(profile: _profile!),
-                      ),
-                    );
-                    if (updated == true) {
-                      await _fetchProfile();
-                    }
-                  }),
+                  onTap: _openEditProfile),
 
               _menuItem('assets/icons/contact_outlined.svg', l10n.myContactList,
                   onTap: () => Navigator.push(context,
@@ -327,17 +332,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Positioned(
               top: 52.h, left: 52.w,
               child: GestureDetector(
-                onTap: () async {
-                  final updated = await Navigator.push<bool>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => EditProfileScreen(profile: _profile!),
-                    ),
-                  );
-                  if (updated == true) {
-                    await _fetchProfile();
-                  }
-                },
+                onTap: _openEditProfile,
                 child: Container(
                   width: 28.w, height: 28.w,
                   padding: EdgeInsets.all(6.w),

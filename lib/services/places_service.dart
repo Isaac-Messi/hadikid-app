@@ -1,12 +1,20 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
+import '../core/app_settings.dart';
 import 'google_map_service.dart';
 
 class PlaceSuggestion {
   final String placeId;
   final String description;
+  final String? subtitle;
 
-  PlaceSuggestion({required this.placeId, required this.description});
+  PlaceSuggestion({
+    required this.placeId,
+    required this.description,
+    this.subtitle,
+  });
 }
 
 class SelectedPlace {
@@ -32,32 +40,126 @@ class SelectedPlace {
 }
 
 class PlacesService {
+  /// Language for Google Map proxy (`en` / `tr` / `bn` per docs).
+  static String get mapsLanguage {
+    final code = AppSettings.instance.languageCode.trim().toLowerCase();
+    if (code.isEmpty) return 'en';
+    return code;
+  }
+
+  /// Country bias when app language is Turkish (HadiKid TR market).
+  static String? get defaultComponents {
+    return mapsLanguage == 'tr' ? 'country:tr' : null;
+  }
+
   static Future<List<PlaceSuggestion>> search(
     String query, {
     String? types,
     String? components,
-    String language = 'tr',
+    String? language,
+    String? sessionToken,
+    String? location,
+    String? radius,
+    bool preferSchools = false,
   }) async {
     if (query.trim().length < 2) return [];
+
+    final lang = language ?? mapsLanguage;
+    final comps = components ?? defaultComponents;
 
     final primary = await _searchOnce(
       query,
       types: types,
-      components: components,
-      language: language,
+      components: comps,
+      language: lang,
+      sessionToken: sessionToken,
+      location: location,
+      radius: radius,
     );
-    if (primary.isNotEmpty) return primary;
+    if (primary.isNotEmpty) {
+      return preferSchools ? _rankSchoolSuggestions(primary) : primary;
+    }
 
-    if (components != null || (types != null && types.trim().isNotEmpty)) {
-      return _searchOnce(
+    // Retry without type/country filters if first pass is empty.
+    if (comps != null || (types != null && types.trim().isNotEmpty)) {
+      final fallback = await _searchOnce(
         query,
         types: null,
         components: null,
-        language: language,
+        language: lang,
+        sessionToken: sessionToken,
+        location: location,
+        radius: radius,
       );
+      return preferSchools ? _rankSchoolSuggestions(fallback) : fallback;
     }
 
     return primary;
+  }
+
+  /// School search via dedicated backend endpoint.
+  /// `GET /google-map/school/autocomplete`
+  static Future<List<PlaceSuggestion>> searchSchools(
+    String query, {
+    String? language,
+    String? sessionToken,
+    String? location,
+    String? radius,
+  }) async {
+    if (query.trim().length < 2) return [];
+
+    try {
+      final call = await GoogleMapService.schoolAutocomplete(
+        input: query.trim(),
+        language: language ?? mapsLanguage,
+        sessionToken: sessionToken,
+        location: location,
+        radius: radius,
+      );
+
+      if (!call.success) return const [];
+
+      final data = call.raw['data'];
+      if (data is! List) return const [];
+
+      final results = <PlaceSuggestion>[];
+      final seen = <String>{};
+
+      for (final item in data) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final name = map['name']?.toString().trim() ?? '';
+        final address = map['address']?.toString().trim();
+        final placeId = (map['placeId'] ?? map['place_id'])?.toString().trim() ??
+            '';
+
+        final description = name.isNotEmpty
+            ? name
+            : (address != null && address.isNotEmpty ? address : '');
+        if (description.isEmpty) continue;
+
+        final key = description.toLowerCase();
+        if (seen.contains(key)) continue;
+        seen.add(key);
+
+        results.add(
+          PlaceSuggestion(
+            placeId: placeId.isNotEmpty ? placeId : 'school:$key',
+            description: description,
+            subtitle: (address != null &&
+                    address.isNotEmpty &&
+                    address.toLowerCase() != description.toLowerCase())
+                ? address
+                : null,
+          ),
+        );
+      }
+
+      return results;
+    } catch (error) {
+      _logFailure('School Autocomplete', error.toString());
+      return [];
+    }
   }
 
   static Future<List<PlaceSuggestion>> _searchOnce(
@@ -65,6 +167,9 @@ class PlacesService {
     String? types,
     String? components,
     required String language,
+    String? sessionToken,
+    String? location,
+    String? radius,
   }) async {
     try {
       final call = await GoogleMapService.placeAutocomplete(
@@ -72,6 +177,9 @@ class PlacesService {
         types: types,
         components: components,
         language: language,
+        sessionToken: sessionToken,
+        location: location,
+        radius: radius,
       );
 
       return call.dataList
@@ -87,6 +195,52 @@ class PlacesService {
       _logFailure('Places Autocomplete', error.toString());
       return [];
     }
+  }
+
+  /// Prefer school / university / college style results for school fields.
+  static List<PlaceSuggestion> _rankSchoolSuggestions(
+    List<PlaceSuggestion> items,
+  ) {
+    if (items.isEmpty) return items;
+
+    const keywords = [
+      'school',
+      'college',
+      'university',
+      'okul',
+      'lise',
+      'üniversite',
+      'universite',
+      'anaokul',
+      'kreş',
+      'kres',
+      'ilkokul',
+      'ortaokul',
+      'academy',
+      'institut',
+      'lycee',
+      'lycée',
+    ];
+
+    int score(PlaceSuggestion item) {
+      final text = item.description.toLowerCase();
+      var s = 0;
+      for (final k in keywords) {
+        if (text.contains(k)) s += 10;
+      }
+      if (text.contains('airport') ||
+          text.contains('mall') ||
+          text.contains('hospital') ||
+          text.contains('hastane') ||
+          text.contains('havaalan')) {
+        s -= 20;
+      }
+      return s;
+    }
+
+    final ranked = [...items]..sort((a, b) => score(b).compareTo(score(a)));
+    final preferred = ranked.where((i) => score(i) > 0).toList();
+    return preferred.isNotEmpty ? preferred : ranked;
   }
 
   static Future<SelectedPlace?> geocodeAddress(
@@ -109,12 +263,16 @@ class PlacesService {
     if (query.trim().length < 2) return [];
 
     try {
+      final resolvedCountry = countryCode?.trim().isNotEmpty == true
+          ? countryCode!.trim().toUpperCase()
+          : (mapsLanguage == 'tr' ? 'TR' : null);
+
       final data = await GoogleMapService.geocode(
         address: query.trim(),
-        components: countryCode != null && countryCode.trim().isNotEmpty
-            ? 'country:${countryCode.trim().toUpperCase()}'
+        components: resolvedCountry != null
+            ? 'country:$resolvedCountry'
             : null,
-        language: 'tr',
+        language: mapsLanguage,
       );
 
       final place = _selectedPlaceFromData(data);
@@ -126,14 +284,18 @@ class PlacesService {
     }
   }
 
-  static Future<SelectedPlace?> getPlaceDetails(String placeId) async {
-    if (placeId.trim().isEmpty) return null;
+  static Future<SelectedPlace?> getPlaceDetails(
+    String placeId, {
+    String? sessionToken,
+  }) async {
+    if (placeId.trim().isEmpty || placeId.startsWith('school:')) return null;
 
     try {
       final data = await GoogleMapService.placeDetails(
         placeId: placeId.trim(),
-        fields: 'geometry,formatted_address,address_components',
-        language: 'tr',
+        fields: 'geometry,formatted_address,address_components,name',
+        language: mapsLanguage,
+        sessionToken: sessionToken,
       );
       return _selectedPlaceFromData(data);
     } catch (error) {
@@ -145,18 +307,24 @@ class PlacesService {
   static Future<SelectedPlace?> reverseGeocode({
     required double latitude,
     required double longitude,
-    String language = 'tr',
+    String? language,
   }) async {
     try {
       final data = await GoogleMapService.geocode(
         latLng: '$latitude,$longitude',
-        language: language,
+        language: language ?? mapsLanguage,
       );
       return _selectedPlaceFromData(data);
     } catch (error) {
       _logFailure('Reverse Geocode', error.toString());
       return null;
     }
+  }
+
+  static String newSessionToken() {
+    final rand = Random.secure();
+    final bytes = List<int>.generate(16, (_) => rand.nextInt(256));
+    return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
   static SelectedPlace? _selectedPlaceFromData(GoogleMapPlaceData? data) {

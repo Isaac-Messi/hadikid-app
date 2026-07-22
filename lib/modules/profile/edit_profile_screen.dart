@@ -602,9 +602,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               fillColor: const Color(0xFFF9FAFB),
               borderColor: const Color(0xFFD1D5DC),
               borderRadius: 14.23.r,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z\s.]')),
-              ],
               prefixIcon: Padding(
                 padding: const EdgeInsets.all(0),
                 child: SvgPicture.asset(
