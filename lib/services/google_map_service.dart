@@ -7,6 +7,11 @@ class GoogleMapPlaceData {
     this.latitude,
     this.longitude,
     this.address,
+    this.addressLine2,
+    this.city,
+    this.state,
+    this.country,
+    this.zipCode,
     this.polyline,
     this.distanceMeters,
     this.durationSeconds,
@@ -16,25 +21,89 @@ class GoogleMapPlaceData {
   final double? latitude;
   final double? longitude;
   final String? address;
+  final String? addressLine2;
+  final String? city;
+  final String? state;
+  final String? country;
+  final String? zipCode;
   final String? polyline;
   final int? distanceMeters;
   final int? durationSeconds;
   final String? placeId;
 
   factory GoogleMapPlaceData.fromJson(Map<String, dynamic> json) {
+    final components = _parseAddressComponents(json);
+    final address = (json['address'] ??
+            json['description'] ??
+            json['formattedAddress'] ??
+            json['formatted_address'] ??
+            json['name'])
+        ?.toString();
+
     return GoogleMapPlaceData(
-      latitude: _asDouble(json['latitude']),
-      longitude: _asDouble(json['longitude']),
-      address: (json['address'] ??
-              json['description'] ??
-              json['formattedAddress'] ??
-              json['name'])
-          ?.toString(),
+      latitude: _asDouble(json['latitude'] ?? json['lat']),
+      longitude: _asDouble(json['longitude'] ?? json['lng']),
+      address: address,
+      addressLine2: _nonEmpty(
+            json['addressLine2'] ?? json['address_line_2']) ??
+          components['addressLine2'],
+      city: _nonEmpty(json['city'] ?? json['locality']) ?? components['city'],
+      state: _nonEmpty(
+            json['state'] ??
+                json['administrativeArea'] ??
+                json['administrative_area']) ??
+          components['state'],
+      country: _nonEmpty(json['country']) ?? components['country'],
+      zipCode: _nonEmpty(
+            json['zipCode'] ?? json['postal_code'] ?? json['postalCode']) ??
+          components['zipCode'],
       polyline: json['polyline']?.toString(),
       distanceMeters: _asInt(json['distanceMeters']),
       durationSeconds: _asInt(json['durationSeconds']),
       placeId: (json['placeId'] ?? json['place_id'])?.toString(),
     );
+  }
+
+  static String? _nonEmpty(dynamic value) {
+    final text = value?.toString().trim();
+    if (text == null || text.isEmpty) return null;
+    return text;
+  }
+
+  /// Parses Google Places `address_components` / `addressComponents`.
+  static Map<String, String?> _parseAddressComponents(
+    Map<String, dynamic> json,
+  ) {
+    final raw = json['address_components'] ?? json['addressComponents'];
+    if (raw is! List) return const {};
+
+    String? find(List<String> types) {
+      for (final item in raw) {
+        if (item is! Map) continue;
+        final map = Map<String, dynamic>.from(item);
+        final itemTypes = (map['types'] is List)
+            ? (map['types'] as List).map((e) => e.toString()).toList()
+            : const <String>[];
+        if (!types.any(itemTypes.contains)) continue;
+        final name =
+            (map['long_name'] ?? map['longName'] ?? map['short_name'] ?? map['shortName'])
+                ?.toString()
+                .trim();
+        if (name != null && name.isNotEmpty) return name;
+      }
+      return null;
+    }
+
+    return {
+      'city': find(['locality']) ??
+          find(['postal_town']) ??
+          find(['sublocality', 'sublocality_level_1']) ??
+          find(['administrative_area_level_2']),
+      'state': find(['administrative_area_level_1']),
+      'country': find(['country']),
+      'zipCode': find(['postal_code']),
+      'addressLine2': find(['subpremise']),
+    };
   }
 
   static double? _asDouble(dynamic value) {

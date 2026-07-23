@@ -151,7 +151,13 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
 
       DirectionsRoute? vehicleToDropoffRoute;
 
-      if (vehicle != null && dropoff != null) {
+      if (vehicle != null &&
+          dropoff != null &&
+          TripRouteMetricsHelper.isVehicleNearTrip(
+            vehicle: vehicle,
+            pickup: _pickupLatLng,
+            dropoff: dropoff,
+          )) {
         _lastLegFetchPosition = vehicle;
         vehicleToDropoffRoute =
             await DirectionsRouteCache.getOrFetchLeg(vehicle, dropoff);

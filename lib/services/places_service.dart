@@ -326,10 +326,38 @@ class PlacesService {
     final address = data.address?.trim();
     if (address == null || address.isEmpty) return null;
 
+    final parsed = _parseStructuredAddress(address);
+
     return SelectedPlace(
       address: address,
       latitude: lat,
       longitude: lng,
+      addressLine2: data.addressLine2,
+      city: data.city ?? parsed['city'],
+      state: data.state ?? parsed['state'],
+      country: data.country ?? parsed['country'],
+      zipCode: data.zipCode ?? parsed['zipCode'],
     );
+  }
+
+  /// Fallback when API omits city/state/country (e.g. "Dhaka, Bangladesh").
+  static Map<String, String?> _parseStructuredAddress(String address) {
+    final parts = address
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return const {};
+    if (parts.length == 1) {
+      return {'city': parts.first};
+    }
+    if (parts.length == 2) {
+      return {'city': parts[0], 'country': parts[1]};
+    }
+    return {
+      'city': parts[parts.length - 3],
+      'state': parts[parts.length - 2],
+      'country': parts.last,
+    };
   }
 }

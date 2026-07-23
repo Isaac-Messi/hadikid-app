@@ -370,12 +370,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ? _addressLine1Ctrl.text.trim()
         : _addressCtrl.text.split(',').first.trim();
 
+    // Always send structured fields so a new place replaces stale city/state/
+    // country (e.g. emulator GPS Mountain View left behind after picking Dhaka).
     return {
       if (line1.isNotEmpty) 'addressLine1': line1,
-      if (_cityCtrl.text.isNotEmpty) 'city': _cityCtrl.text.trim(),
-      if (_stateCtrl.text.isNotEmpty) 'state': _stateCtrl.text.trim(),
-      if (_countryCtrl.text.isNotEmpty) 'country': _countryCtrl.text.trim(),
-      if (_zipCtrl.text.isNotEmpty) 'zipCode': _zipCtrl.text.trim(),
+      'city': _cityCtrl.text.trim(),
+      'state': _stateCtrl.text.trim(),
+      'country': _countryCtrl.text.trim(),
+      'zipCode': _zipCtrl.text.trim(),
       if (_latitude != null) 'latitude': _latitude,
       if (_longitude != null) 'longitude': _longitude,
     };

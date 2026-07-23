@@ -7,7 +7,7 @@ class AppCredentials {
   static const String onesignalAppId = '85ed2975-9b38-4f18-a4b5-ee80918c80c0';
 
   /// Native Android Maps SDK only (map tiles in AndroidManifest).
-  static const String googleMapsAndroidKey = 'AIzaSyDkALL28JElXpKksCStEbTIV2cxAIgLyYg';
+  static const String googleMapsAndroidKey = 'AIzaSyCXWOTO0zT9lzJouHP8LIA0bJR0PlLAhdU';
 
   /// Kept for compatibility; HTTP Maps calls now go through backend proxy.
   static const String googleMapsHttpKey = googleMapsAndroidKey;

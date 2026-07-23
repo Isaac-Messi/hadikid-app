@@ -26,6 +26,10 @@ class TripRouteMetrics {
 abstract final class TripRouteMetricsHelper {
   static const pickupReachedMeters = 150.0;
 
+  /// Ignore GPS that is nowhere near the trip (emulator default / wrong region).
+  /// e.g. Mountain View device location vs Dhaka pickup → ~12,000 km.
+  static const maxVehicleAwayFromTripKm = 80.0;
+
   static bool hasReachedPickup({
     required LatLng? vehicle,
     required LatLng? pickup,
@@ -41,6 +45,35 @@ abstract final class TripRouteMetricsHelper {
     return meters <= pickupReachedMeters;
   }
 
+  static double _straightLineKm(LatLng from, LatLng to) {
+    final meters = Geolocator.distanceBetween(
+      from.latitude,
+      from.longitude,
+      to.latitude,
+      to.longitude,
+    );
+    return meters / 1000;
+  }
+
+  /// True when the device is near pickup or dropoff (same city / corridor).
+  static bool isVehicleNearTrip({
+    required LatLng vehicle,
+    LatLng? pickup,
+    LatLng? dropoff,
+  }) {
+    double? nearestKm;
+    void consider(LatLng? point) {
+      if (point == null) return;
+      final km = _straightLineKm(vehicle, point);
+      nearestKm = nearestKm == null || km < nearestKm! ? km : nearestKm;
+    }
+
+    consider(pickup);
+    consider(dropoff);
+    if (nearestKm == null) return false;
+    return nearestKm! <= maxVehicleAwayFromTripKm;
+  }
+
   /// Live map tracking: GPS proximity decides whether pickup leg is done.
   static TripRouteMetrics forLiveTracking({
     required LatLng? vehicle,
@@ -53,13 +86,15 @@ abstract final class TripRouteMetricsHelper {
     final plannedKm = pickupToDropoffRoute?.distanceKm;
     final plannedMin = pickupToDropoffRoute?.durationMinutes;
 
+    final planned = TripRouteMetrics(
+      remainingDistanceKm: plannedKm,
+      remainingEtaMinutes: plannedMin,
+      plannedDistanceKm: plannedKm,
+      plannedEtaMinutes: plannedMin,
+    );
+
     if (vehicle == null) {
-      return TripRouteMetrics(
-        remainingDistanceKm: plannedKm,
-        remainingEtaMinutes: plannedMin,
-        plannedDistanceKm: plannedKm,
-        plannedEtaMinutes: plannedMin,
-      );
+      return planned;
     }
 
     if (pickup == null || dropoff == null) {
@@ -67,6 +102,14 @@ abstract final class TripRouteMetricsHelper {
         plannedDistanceKm: plannedKm,
         plannedEtaMinutes: plannedMin,
       );
+    }
+
+    if (!isVehicleNearTrip(
+      vehicle: vehicle,
+      pickup: pickup,
+      dropoff: dropoff,
+    )) {
+      return planned;
     }
 
     if (!hasReachedPickup(vehicle: vehicle, pickup: pickup)) {
@@ -93,18 +136,16 @@ abstract final class TripRouteMetricsHelper {
       }
     }
 
-    return TripRouteMetrics(
-      remainingDistanceKm: plannedKm,
-      remainingEtaMinutes: plannedMin,
-      plannedDistanceKm: plannedKm,
-      plannedEtaMinutes: plannedMin,
-    );
+    return planned;
   }
 
   /// Driver trip screen: remaining distance/ETA to final destination.
   ///
   /// Pickup phase here means the pickup checklist (children boarding), not
   /// driving to the pickup point — the driver is already at/near pickup.
+  ///
+  /// If live GPS is far from the trip (wrong region / emulator), fall back to
+  /// the planned pickup→dropoff route so ETA matches View on Map.
   static TripRouteMetrics forTripInProgress({
     required LatLng? vehicle,
     required LatLng? pickup,
@@ -112,47 +153,41 @@ abstract final class TripRouteMetricsHelper {
     DirectionsRoute? pickupToDropoffRoute,
     DirectionsRoute? vehicleToDropoffRoute,
   }) {
-    double? straightLineKm(LatLng from, LatLng to) {
-      final meters = Geolocator.distanceBetween(
-        from.latitude,
-        from.longitude,
-        to.latitude,
-        to.longitude,
-      );
-      return meters / 1000;
-    }
-
     final plannedKm = pickupToDropoffRoute?.distanceKm ??
         (pickup != null && dropoff != null
-            ? straightLineKm(pickup, dropoff)
+            ? _straightLineKm(pickup, dropoff)
             : null);
     final plannedMin = pickupToDropoffRoute?.durationMinutes ??
         TripLocationHelper.etaMinutes(plannedKm);
 
-    if (vehicle == null) {
-      return TripRouteMetrics(
-        remainingDistanceKm: plannedKm,
-        remainingEtaMinutes: plannedMin,
-        plannedDistanceKm: plannedKm,
-        plannedEtaMinutes: plannedMin,
-      );
+    final planned = TripRouteMetrics(
+      remainingDistanceKm: plannedKm,
+      remainingEtaMinutes: plannedMin,
+      plannedDistanceKm: plannedKm,
+      plannedEtaMinutes: plannedMin,
+    );
+
+    if (vehicle == null || dropoff == null) {
+      return planned;
     }
 
-    if (dropoff != null) {
-      final legKm = vehicleToDropoffRoute?.distanceKm ??
-          straightLineKm(vehicle, dropoff);
-      final legMin = vehicleToDropoffRoute?.durationMinutes ??
-          TripLocationHelper.etaMinutes(legKm);
-
-      return TripRouteMetrics(
-        remainingDistanceKm: legKm,
-        remainingEtaMinutes: legMin,
-        plannedDistanceKm: plannedKm,
-        plannedEtaMinutes: plannedMin,
-      );
+    final gpsUsable = isVehicleNearTrip(
+      vehicle: vehicle,
+      pickup: pickup,
+      dropoff: dropoff,
+    );
+    if (!gpsUsable) {
+      return planned;
     }
+
+    final legKm =
+        vehicleToDropoffRoute?.distanceKm ?? _straightLineKm(vehicle, dropoff);
+    final legMin = vehicleToDropoffRoute?.durationMinutes ??
+        TripLocationHelper.etaMinutes(legKm);
 
     return TripRouteMetrics(
+      remainingDistanceKm: legKm,
+      remainingEtaMinutes: legMin,
       plannedDistanceKm: plannedKm,
       plannedEtaMinutes: plannedMin,
     );
