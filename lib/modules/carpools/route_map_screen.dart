@@ -64,7 +64,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   Set<Polyline> _polylines = {};
   List<LatLng> _pickupToDropoffPoints = [];
   DirectionsRoute? _pickupToDropoffRoute;
-  DirectionsRoute? _vehicleToPickupRoute;
   DirectionsRoute? _vehicleToDropoffRoute;
   LatLng? _lastLegFetchPosition;
   bool _isLoadingRoutes = false;
@@ -80,11 +79,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
   LatLng get _initialCameraTarget =>
       _pickupLatLng ?? _dropoffLatLng ?? _defaultPosition;
-
-  bool get _hasReachedPickup => TripRouteMetricsHelper.hasReachedPickup(
-        vehicle: _vehiclePosition,
-        pickup: _pickupLatLng,
-      );
 
   TripRouteMetrics get _routeMetrics {
     if (!_isLiveMode) {
@@ -428,12 +422,12 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     if (_isLoadingRoutes) return;
     _isLoadingRoutes = true;
 
-    DirectionsRoute? vehicleToPickupRoute;
     DirectionsRoute? vehicleToDropoffRoute;
 
     try {
       final polylines = <Polyline>{};
 
+      // Planned trip route (cached once) — blue.
       _addPolylineIfValid(
         polylines: polylines,
         id: 'pickup_to_dropoff',
@@ -455,30 +449,14 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
           )) {
         _lastLegFetchPosition = vehicle;
 
-        // Always needed for live distance/ETA card: driver → destination.
-        vehicleToDropoffRoute =
+        // Single live leg for green polyline + distance/ETA card.
+        // Avoids a second Directions hit (driver → pickup).
+        final fetched =
             await DirectionsRouteCache.getOrFetchLeg(vehicle, dropoff);
+        vehicleToDropoffRoute = fetched ?? _vehicleToDropoffRoute;
 
-        if (!_hasReachedPickup && pickup != null) {
-          vehicleToPickupRoute =
-              await DirectionsRouteCache.getOrFetchLeg(vehicle, pickup);
-          final legPoints = vehicleToPickupRoute?.points ?? [];
-
-          _addPolylineIfValid(
-            polylines: polylines,
-            id: 'driver_to_pickup',
-            points: legPoints.length >= 2
-                ? DirectionsService.anchorRouteEndpoints(
-                    legPoints,
-                    vehicle,
-                    pickup,
-                  )
-                : legPoints,
-            color: const Color(0xFF009966),
-          );
-        } else {
-          final legPoints = vehicleToDropoffRoute?.points ?? [];
-
+        final legPoints = vehicleToDropoffRoute?.points ?? [];
+        if (legPoints.isNotEmpty) {
           _addPolylineIfValid(
             polylines: polylines,
             id: 'driver_to_dropoff',
@@ -489,7 +467,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
                     dropoff,
                   )
                 : legPoints,
-            color: const Color(0xFF3B82F6),
+            color: const Color(0xFF009966),
           );
         }
       }
@@ -497,7 +475,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       if (!mounted) return;
       setState(() {
         _polylines = polylines;
-        _vehicleToPickupRoute = vehicleToPickupRoute;
         _vehicleToDropoffRoute = vehicleToDropoffRoute;
       });
     } finally {

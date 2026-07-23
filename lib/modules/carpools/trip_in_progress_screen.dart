@@ -160,9 +160,10 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
             dropoff: dropoff,
           )) {
         _lastLegFetchPosition = vehicle;
-        vehicleToDropoffRoute =
+        final fetched =
             await DirectionsRouteCache.getOrFetchLeg(vehicle, dropoff);
-        vehicleToDropoffRoute ??=
+        vehicleToDropoffRoute = fetched ??
+            _vehicleToDropoffRoute ??
             DirectionsService.buildStraightLineFallback(vehicle, dropoff);
       }
 
