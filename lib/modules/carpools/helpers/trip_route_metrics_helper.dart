@@ -74,69 +74,24 @@ abstract final class TripRouteMetricsHelper {
     return nearestKm! <= maxVehicleAwayFromTripKm;
   }
 
-  /// Live map tracking: GPS proximity decides whether pickup leg is done.
+  /// Live map tracking distance/ETA for members (and driver map view).
+  ///
+  /// Card always shows **driver current location → destination**.
+  /// Map polylines may still draw pickup legs separately.
   static TripRouteMetrics forLiveTracking({
     required LatLng? vehicle,
     required LatLng? pickup,
     required LatLng? dropoff,
     DirectionsRoute? pickupToDropoffRoute,
-    DirectionsRoute? vehicleToPickupRoute,
     DirectionsRoute? vehicleToDropoffRoute,
   }) {
-    final plannedKm = pickupToDropoffRoute?.distanceKm;
-    final plannedMin = pickupToDropoffRoute?.durationMinutes;
-
-    final planned = TripRouteMetrics(
-      remainingDistanceKm: plannedKm,
-      remainingEtaMinutes: plannedMin,
-      plannedDistanceKm: plannedKm,
-      plannedEtaMinutes: plannedMin,
-    );
-
-    if (vehicle == null) {
-      return planned;
-    }
-
-    if (pickup == null || dropoff == null) {
-      return TripRouteMetrics(
-        plannedDistanceKm: plannedKm,
-        plannedEtaMinutes: plannedMin,
-      );
-    }
-
-    if (!isVehicleNearTrip(
+    return forTripInProgress(
       vehicle: vehicle,
       pickup: pickup,
       dropoff: dropoff,
-    )) {
-      return planned;
-    }
-
-    if (!hasReachedPickup(vehicle: vehicle, pickup: pickup)) {
-      final toPickup = vehicleToPickupRoute;
-      if (toPickup != null && pickupToDropoffRoute != null) {
-        return TripRouteMetrics(
-          remainingDistanceKm:
-              toPickup.distanceKm + pickupToDropoffRoute.distanceKm,
-          remainingEtaMinutes:
-              toPickup.durationMinutes + pickupToDropoffRoute.durationMinutes,
-          plannedDistanceKm: plannedKm,
-          plannedEtaMinutes: plannedMin,
-        );
-      }
-    } else {
-      final toDropoff = vehicleToDropoffRoute;
-      if (toDropoff != null) {
-        return TripRouteMetrics(
-          remainingDistanceKm: toDropoff.distanceKm,
-          remainingEtaMinutes: toDropoff.durationMinutes,
-          plannedDistanceKm: plannedKm,
-          plannedEtaMinutes: plannedMin,
-        );
-      }
-    }
-
-    return planned;
+      pickupToDropoffRoute: pickupToDropoffRoute,
+      vehicleToDropoffRoute: vehicleToDropoffRoute,
+    );
   }
 
   /// Driver trip screen: remaining distance/ETA to final destination.

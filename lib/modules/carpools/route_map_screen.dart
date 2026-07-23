@@ -95,7 +95,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       pickup: _pickupLatLng,
       dropoff: _dropoffLatLng,
       pickupToDropoffRoute: _pickupToDropoffRoute,
-      vehicleToPickupRoute: _vehicleToPickupRoute,
       vehicleToDropoffRoute: _vehicleToDropoffRoute,
     );
   }
@@ -396,10 +395,20 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       final pickup = _pickupLatLng;
       final dropoff = _dropoffLatLng;
 
-      if (vehicle != null && pickup != null && dropoff != null) {
+      if (vehicle != null &&
+          dropoff != null &&
+          TripRouteMetricsHelper.isVehicleNearTrip(
+            vehicle: vehicle,
+            pickup: pickup,
+            dropoff: dropoff,
+          )) {
         _lastLegFetchPosition = vehicle;
 
-        if (!_hasReachedPickup) {
+        // Always needed for live distance/ETA card: driver → destination.
+        vehicleToDropoffRoute =
+            await DirectionsRouteCache.getOrFetchLeg(vehicle, dropoff);
+
+        if (!_hasReachedPickup && pickup != null) {
           vehicleToPickupRoute =
               await DirectionsRouteCache.getOrFetchLeg(vehicle, pickup);
           final legPoints = vehicleToPickupRoute?.points ?? [];
@@ -417,8 +426,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
             color: const Color(0xFF009966),
           );
         } else {
-          vehicleToDropoffRoute =
-              await DirectionsRouteCache.getOrFetchLeg(vehicle, dropoff);
           final legPoints = vehicleToDropoffRoute?.points ?? [];
 
           _addPolylineIfValid(
@@ -439,13 +446,8 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
       if (!mounted) return;
       setState(() {
         _polylines = polylines;
-        if (!_hasReachedPickup) {
-          _vehicleToPickupRoute = vehicleToPickupRoute;
-          _vehicleToDropoffRoute = null;
-        } else {
-          _vehicleToDropoffRoute = vehicleToDropoffRoute;
-          _vehicleToPickupRoute = null;
-        }
+        _vehicleToPickupRoute = vehicleToPickupRoute;
+        _vehicleToDropoffRoute = vehicleToDropoffRoute;
       });
     } finally {
       _isLoadingRoutes = false;
