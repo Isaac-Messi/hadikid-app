@@ -5,6 +5,7 @@ import 'package:carpooling/modules/profile/subscription_screen.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import '../../core/app_storage.dart';
@@ -169,20 +170,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
       backgroundColor: AppColors.bg,
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // ── One gradient card (header + stats + premium) ──
-            _buildTopCard(context),
+      body: Column(
+        children: [
+          ColoredBox(
+            color: Colors.white,
+            child: SizedBox(
+              height: MediaQuery.paddingOf(context).top,
+              width: double.infinity,
+            ),
+          ),
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  // ── One gradient card (header + stats + premium) ──
+                  _buildTopCard(context),
 
-            SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
 
-            // ── Body sections ──
-            _buildMyChildren(context),
-            SizedBox(height: 24.h),
-            _buildSection(l10n.account, [
+                  // ── Body sections ──
+                  _buildMyChildren(context),
+                  SizedBox(height: 24.h),
+                  _buildSection(l10n.account, [
 
               _menuItem('assets/icons/person_outline.svg', l10n.editProfile,
                   onTap: _openEditProfile),
@@ -253,10 +270,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             SizedBox(height: 20.h),
             const LogoutButton(),
             SizedBox(height: 30.h),
-          ],
-        ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
       bottomNavigationBar: const AppBottomNav(currentIndex: 4),
+    ),
     );
   }
 
@@ -266,33 +287,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.only(
-        top: 48.h,
+        top: 24.h,
         left: 24.w,
         right: 24.w,
-        bottom: 24.h),
+        bottom: 24.h,
+      ),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           stops: [0.0, 1.0],
-          colors: [ Color(0xFF66B2A3), Color(0xFF2A8D79),
+          colors: [
+            Color(0xFF66B2A3),
+            Color(0xFF2A8D79),
           ],
         ),
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(24.r),
-          bottomRight: Radius.circular(24.r)),
-        boxShadow:AppColors.shadow),
-      child: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Colors.white))
-          : Column(
-        children: [
-          _buildProfileRow(),
-          SizedBox(height: 24.h),
-          _buildStatsRow(),
-          SizedBox(height: 24.h),
-          _buildPremiumBanner(context),
-        ],
+          bottomRight: Radius.circular(24.r),
+        ),
+        boxShadow: AppColors.shadow,
       ),
+      child: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: Colors.white),
+            )
+          : Column(
+              children: [
+                _buildProfileRow(),
+                SizedBox(height: 24.h),
+                _buildStatsRow(),
+                SizedBox(height: 24.h),
+                _buildPremiumBanner(context),
+              ],
+            ),
     );
   }
 

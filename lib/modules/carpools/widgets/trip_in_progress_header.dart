@@ -26,100 +26,111 @@ class TripInProgressHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final topInset = MediaQuery.paddingOf(context).top;
 
-    return Container(
-      padding: EdgeInsets.only(top: 60.h, bottom: 24.h),
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Color(0xFF66B2A3), Color(0xFF2A8D79)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return Column(
+      children: [
+        ColoredBox(
+          color: Colors.white,
+          child: SizedBox(height: topInset, width: double.infinity),
         ),
-      ),
-      child: Column(
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.w),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                GestureDetector(
-                  onTap: onBack,
-                  child: Container(
-                    padding: EdgeInsets.all(10.w),
-                    decoration: const BoxDecoration(
-                      color: Color(0x33FFFFFF),
-                      shape: BoxShape.circle,
+        Container(
+          padding: EdgeInsets.only(top: 16.h, bottom: 24.h),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [Color(0xFF66B2A3), Color(0xFF2A8D79)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    GestureDetector(
+                      onTap: onBack,
+                      child: Container(
+                        padding: EdgeInsets.all(10.w),
+                        decoration: const BoxDecoration(
+                          color: Color(0x33FFFFFF),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.arrow_back,
+                          size: 20.sp,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                    child: Icon(
-                      Icons.arrow_back,
-                      size: 20.sp,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-                SizedBox(width: 16.w),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                    SizedBox(width: 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
-                            width: 8.w,
-                            height: 8.w,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                width: 8.w,
+                                height: 8.w,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              SizedBox(width: 8.w),
+                              Text(
+                                l10n.tripInProgress,
+                                style: AppTextStyles.action.copyWith(
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ],
                           ),
-                          SizedBox(width: 8.w),
+                          SizedBox(height: 4.h),
                           Text(
-                            l10n.tripInProgress,
-                            style: AppTextStyles.action.copyWith(
+                            title,
+                            style: AppTextStyles.heading.copyWith(
                               color: Colors.white,
                             ),
                           ),
                         ],
                       ),
-                      SizedBox(height: 4.h),
-                      Text(
-                        title,
-                        style: AppTextStyles.heading.copyWith(
-                          color: Colors.white,
-                        ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 24.h),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24.w),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _TripStatItem(
+                        value: '$progressCount/$totalChildren',
+                        label: isPickupPhase ? l10n.pickedUp : l10n.droppedOff,
                       ),
-                    ],
-                  ),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: _TripStatItem(value: etaText, label: l10n.eta),
+                    ),
+                    SizedBox(width: 12.w),
+                    Expanded(
+                      child: _TripStatItem(
+                        value: remainingText,
+                        label: l10n.remaining,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          SizedBox(height: 24.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 24.w),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _TripStatItem(
-                    value: '$progressCount/$totalChildren',
-                    label: isPickupPhase ? l10n.pickedUp : l10n.droppedOff,
-                  ),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(child: _TripStatItem(value: etaText, label: l10n.eta)),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: _TripStatItem(
-                    value: remainingText,
-                    label: l10n.remaining,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

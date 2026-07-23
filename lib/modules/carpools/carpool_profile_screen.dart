@@ -2,6 +2,7 @@ import 'package:carpooling/core/l10n_extension.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:carpooling/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_svg/svg.dart';
@@ -286,10 +287,30 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          statusBarColor: Colors.white,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
+        ),
+        child: Scaffold(
+          backgroundColor: const Color(0xFFF9FAFB),
+          body: Column(
+            children: [
+              ColoredBox(
+                color: Colors.white,
+                child: SizedBox(
+                  height: MediaQuery.paddingOf(context).top,
+                  width: double.infinity,
+                ),
+              ),
+              const Expanded(
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -300,9 +321,25 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
         ? _profileData['image'].toString()
         : widget.familyData['image']?.toString() ?? '';
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
-      body: RefreshIndicator(
+      body: Column(
+        children: [
+          ColoredBox(
+            color: Colors.white,
+            child: SizedBox(
+              height: MediaQuery.paddingOf(context).top,
+              width: double.infinity,
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
         onRefresh: _refreshAll,
         color: AppColors.primary,
         child: SingleChildScrollView(
@@ -320,7 +357,7 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
                   color: AppColors.primary,
                   width: double.infinity,
                   child: Padding(
-                    padding: EdgeInsets.only(top: 48.h, left: 24.w),
+                    padding: EdgeInsets.only(top: 16.h, left: 24.w),
                     child: Align(
                       alignment: Alignment.topLeft,
                       child: GestureDetector(
@@ -483,6 +520,10 @@ class _CarpoolProfileScreenState extends State<CarpoolProfileScreen> {
         ),
         ),
       ),
+          ),
+        ],
+      ),
+    ),
     );
   }
 

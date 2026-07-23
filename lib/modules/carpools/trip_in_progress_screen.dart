@@ -5,6 +5,7 @@ import 'package:carpooling/modules/carpools/widgets/carpool_action_buttons.dart'
 import 'package:carpooling/core/phone_launcher_helper.dart';
 import 'package:carpooling/theme/app_colors.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:geolocator/geolocator.dart';
@@ -607,9 +608,15 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    return Scaffold(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.white,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
+      ),
+      child: Scaffold(
       backgroundColor: const Color(0xFFF9FAFB),
-      extendBodyBehindAppBar: true,
+      extendBodyBehindAppBar: false,
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : Column(
@@ -667,6 +674,7 @@ class _TripInProgressScreenState extends State<TripInProgressScreen> {
                 ),
               ],
             ),
+    ),
     );
   }
 }
