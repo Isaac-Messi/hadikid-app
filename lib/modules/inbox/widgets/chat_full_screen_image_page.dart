@@ -33,11 +33,15 @@ class ChatFullScreenImagePage extends StatelessWidget {
         localPath != null && File(localPath!).existsSync();
 
     try {
-      if (!await Gal.hasAccess(toAlbum: true)) {
-        await Gal.requestAccess(toAlbum: true);
-      }
-      if (!await Gal.hasAccess(toAlbum: true)) {
-        throw Exception('Gallery permission denied');
+      // iOS needs Photos access. Android 10+ saves via MediaStore without
+      // READ_MEDIA_* (Play Photo/Video policy).
+      if (Platform.isIOS) {
+        if (!await Gal.hasAccess(toAlbum: true)) {
+          await Gal.requestAccess(toAlbum: true);
+        }
+        if (!await Gal.hasAccess(toAlbum: true)) {
+          throw Exception('Gallery permission denied');
+        }
       }
 
       if (hasLocal) {

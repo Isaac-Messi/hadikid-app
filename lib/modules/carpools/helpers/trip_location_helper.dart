@@ -12,10 +12,34 @@ abstract final class TripLocationHelper {
 
   static Map<String, double>? readCoords(dynamic location) {
     if (location is! Map) return null;
-    final lat = _parseCoordinate(location['latitude'] ?? location['lat']);
-    final lng = _parseCoordinate(location['longitude'] ?? location['lng']);
-    if (lat == null || lng == null) return null;
-    return {'lat': lat, 'lng': lng};
+    final map = Map<String, dynamic>.from(location);
+
+    final lat = _parseCoordinate(
+      map['latitude'] ?? map['lat'] ?? map['vehicleLatitude'],
+    );
+    final lng = _parseCoordinate(
+      map['longitude'] ?? map['lng'] ?? map['vehicleLongitude'],
+    );
+    if (lat != null && lng != null) {
+      return {'lat': lat, 'lng': lng};
+    }
+
+    for (final key in [
+      'location',
+      'coords',
+      'position',
+      'data',
+      'vehicleLocation',
+      'lastVehicleLocation',
+      'driverLocation',
+    ]) {
+      final nested = map[key];
+      if (nested is Map) {
+        final fromNested = readCoords(nested);
+        if (fromNested != null) return fromNested;
+      }
+    }
+    return null;
   }
 
   static LatLng? readLatLng(dynamic location) {

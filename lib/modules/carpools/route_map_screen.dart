@@ -55,10 +55,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
   Timer? _driverLocationTimer;
   Timer? _polylineRefreshTimer;
+  Timer? _vehiclePollTimer;
 
   final VehicleLocationSocketService _socketService =
       VehicleLocationSocketService();
   BitmapDescriptor? _vehicleMarkerIcon;
+  BitmapDescriptor? _pickupMarkerIcon;
+  BitmapDescriptor? _dropoffMarkerIcon;
 
   Set<Polyline> _polylines = {};
   List<LatLng> _pickupToDropoffPoints = [];
@@ -121,8 +124,10 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     if (!mounted) return;
 
     if (_isLiveMode) {
-      unawaited(_loadVehicleMarkerIcon());
+      unawaited(_loadMapMarkerIcons());
       await _initTracking();
+    } else {
+      unawaited(_loadMapMarkerIcons());
     }
   }
 
@@ -174,17 +179,43 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         'driver_raw_name': driverMember?['rawName']?.toString() ??
             CarpoolDetailMapper.resolveDriverName(data),
       };
+
+      final seededVehicle = TripLocationHelper.readLatLng(
+        data['vehicleLocation'] ??
+            data['lastVehicleLocation'] ??
+            data['driverLocation'],
+      );
+      if (_isLiveMode && seededVehicle != null) {
+        _vehiclePosition = seededVehicle;
+      }
     });
 
     _scheduleFitCameraToRoute();
     await _loadPickupToDropoffRoute();
+    if (_isLiveMode && _vehiclePosition != null) {
+      _schedulePolylineRefresh();
+    }
   }
 
-  Future<void> _loadVehicleMarkerIcon() async {
+  Future<void> _loadMapMarkerIcons() async {
     try {
-      final icon = await MapMarkerHelper.vehicleMarkerFromCarPng();
+      final results = await Future.wait([
+        MapMarkerHelper.vehicleMarkerFromCarPng(size: 72),
+        MapMarkerHelper.placePinMarker(
+          color: const Color(0xFF22C55E),
+          size: 56,
+        ),
+        MapMarkerHelper.placePinMarker(
+          color: const Color(0xFFEF4444),
+          size: 56,
+        ),
+      ]);
       if (!mounted) return;
-      setState(() => _vehicleMarkerIcon = icon);
+      setState(() {
+        _vehicleMarkerIcon = results[0];
+        _pickupMarkerIcon = results[1];
+        _dropoffMarkerIcon = results[2];
+      });
     } catch (_) {}
   }
 
@@ -192,6 +223,7 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   void dispose() {
     _driverLocationTimer?.cancel();
     _polylineRefreshTimer?.cancel();
+    _vehiclePollTimer?.cancel();
     _socketService.disconnect();
     super.dispose();
   }
@@ -224,6 +256,41 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
 
     if (isDriver) {
       await _startDriverLocationUpdatesIfNeeded();
+    } else {
+      _startMemberVehiclePolling();
+    }
+  }
+
+  /// Fallback when socket updates are delayed/missed: refresh carpool details
+  /// so member live tracking stays near driver GPS → destination metrics.
+  void _startMemberVehiclePolling() {
+    _vehiclePollTimer?.cancel();
+    _vehiclePollTimer = Timer.periodic(
+      const Duration(seconds: 8),
+      (_) => _pollVehicleLocationFromDetails(),
+    );
+    unawaited(_pollVehicleLocationFromDetails());
+  }
+
+  Future<void> _pollVehicleLocationFromDetails() async {
+    final carpoolId = _carpoolId;
+    if (carpoolId.isEmpty || !mounted) return;
+
+    final result = await CarpoolService.getCarpoolDetails(carpoolId);
+    if (!mounted || result['success'] != true) return;
+
+    final data = result['data'] as Map<String, dynamic>? ?? {};
+    final next = TripLocationHelper.readLatLng(
+      data['vehicleLocation'] ??
+          data['lastVehicleLocation'] ??
+          data['driverLocation'],
+    );
+    if (next == null) return;
+
+    final moved = DirectionsRouteCache.hasMovedEnough(_vehiclePosition, next);
+    setState(() => _vehiclePosition = next);
+    if (moved) {
+      _schedulePolylineRefresh();
     }
   }
 
@@ -532,10 +599,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         Marker(
           markerId: const MarkerId('pickup'),
           position: _pickupLatLng!,
+          anchor: const Offset(0.5, 1.0),
+          zIndexInt: 2,
           infoWindow: InfoWindow(title: context.l10n.pickup),
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueGreen,
-          ),
+          icon: _pickupMarkerIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueGreen,
+              ),
         ),
       );
     }
@@ -545,10 +615,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         Marker(
           markerId: const MarkerId('destination'),
           position: _dropoffLatLng!,
+          anchor: const Offset(0.5, 1.0),
+          zIndexInt: 2,
           infoWindow: InfoWindow(title: context.l10n.destination),
-          icon: BitmapDescriptor.defaultMarkerWithHue(
-            BitmapDescriptor.hueRed,
-          ),
+          icon: _dropoffMarkerIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(
+                BitmapDescriptor.hueRed,
+              ),
         ),
       );
     }
@@ -559,8 +632,8 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
           markerId: const MarkerId('vehicle'),
           position: _vehiclePosition!,
           anchor: const Offset(0.5, 1.0),
-          flat: true,
-          zIndexInt: 3,
+          flat: false,
+          zIndexInt: 10,
           icon: _vehicleMarkerIcon ??
               BitmapDescriptor.defaultMarkerWithHue(
                 BitmapDescriptor.hueAzure,
