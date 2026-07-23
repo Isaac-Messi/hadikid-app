@@ -60,8 +60,6 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
   final VehicleLocationSocketService _socketService =
       VehicleLocationSocketService();
   BitmapDescriptor? _vehicleMarkerIcon;
-  BitmapDescriptor? _pickupMarkerIcon;
-  BitmapDescriptor? _dropoffMarkerIcon;
 
   Set<Polyline> _polylines = {};
   List<LatLng> _pickupToDropoffPoints = [];
@@ -124,10 +122,8 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     if (!mounted) return;
 
     if (_isLiveMode) {
-      unawaited(_loadMapMarkerIcons());
+      unawaited(_loadVehicleMarkerIcon());
       await _initTracking();
-    } else {
-      unawaited(_loadMapMarkerIcons());
     }
   }
 
@@ -197,25 +193,13 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
     }
   }
 
-  Future<void> _loadMapMarkerIcons() async {
+  Future<void> _loadVehicleMarkerIcon() async {
     try {
-      final results = await Future.wait([
-        MapMarkerHelper.vehicleMarkerFromCarPng(size: 72),
-        MapMarkerHelper.placePinMarker(
-          color: const Color(0xFF22C55E),
-          size: 56,
-        ),
-        MapMarkerHelper.placePinMarker(
-          color: const Color(0xFFEF4444),
-          size: 56,
-        ),
-      ]);
+      final icon = await MapMarkerHelper.vehicleMarkerFromCarPng(
+        logicalSize: 56,
+      );
       if (!mounted) return;
-      setState(() {
-        _vehicleMarkerIcon = results[0];
-        _pickupMarkerIcon = results[1];
-        _dropoffMarkerIcon = results[2];
-      });
+      setState(() => _vehicleMarkerIcon = icon);
     } catch (_) {}
   }
 
@@ -599,13 +583,10 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         Marker(
           markerId: const MarkerId('pickup'),
           position: _pickupLatLng!,
-          anchor: const Offset(0.5, 1.0),
-          zIndexInt: 2,
           infoWindow: InfoWindow(title: context.l10n.pickup),
-          icon: _pickupMarkerIcon ??
-              BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueGreen,
-              ),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueGreen,
+          ),
         ),
       );
     }
@@ -615,13 +596,10 @@ class _RouteMapScreenState extends State<RouteMapScreen> {
         Marker(
           markerId: const MarkerId('destination'),
           position: _dropoffLatLng!,
-          anchor: const Offset(0.5, 1.0),
-          zIndexInt: 2,
           infoWindow: InfoWindow(title: context.l10n.destination),
-          icon: _dropoffMarkerIcon ??
-              BitmapDescriptor.defaultMarkerWithHue(
-                BitmapDescriptor.hueRed,
-              ),
+          icon: BitmapDescriptor.defaultMarkerWithHue(
+            BitmapDescriptor.hueRed,
+          ),
         ),
       );
     }
